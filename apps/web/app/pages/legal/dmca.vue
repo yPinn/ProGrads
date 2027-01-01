@@ -19,9 +19,10 @@ useSeoMeta({
         <AppCard as="section">
           <h2 class="font-serif text-title-sm tracking-tight">收錄範圍</h2>
           <p class="text-default mt-2">
-            ProGrads 僅收錄<strong>官方已公開</strong>的考古題:政府公文性質的國家考試可完整收錄;
-            學校官方公開的考題依各校條款附上來源連結。附上來源連結不等於取得重製授權——我們不會
-            完整照搬單一校系的大量考題,價值放在標準解答與知識點解析(原創內容)上。
+            ProGrads
+            僅收錄<strong>官方已公開</strong>的考古題,並附上官方來源連結;部分考卷的來源仍在補齊。
+            官方或他人撰寫的詳解不轉載;試題中引用的第三方文章,收到權利人通知即取下。
+            標準解答與知識點解析由本站產生。
           </p>
         </AppCard>
 
