@@ -13,11 +13,10 @@ pnpm install                               # 完成後 Husky hooks 會自動安�
 pnpm build                                # 產生 Prisma client 與共用套件，seed 與 sync 需要
 docker compose up -d postgres             # 本機 Postgres（host 5433，僅綁 localhost）
 cp packages/db/.env.example packages/db/.env   # 設 DATABASE_URL
-cp apps/api/.env.example apps/api/.env         # DATABASE_URL 帳密改成與上一行相同
-pnpm --filter @prograds/db db:migrate     # 套用 migration（建表）
-pnpm --filter @prograds/db db:seed        # 灌參照資料（分類/學校/系所）
-cp tools/content-sync/.env.example tools/content-sync/.env  # 設 DATABASE_URL + CONTENT_DIR（指向 ProGrads-content）
-pnpm sync                                 # 同步內容 → DB；需先 seed，且需私有 content repo 權限
+cp apps/api/.env.example apps/api/.env         # 本機預設值可直接使用
+cp tools/content-sync/.env.example tools/content-sync/.env  # 有私有 content repo 權限才需設 CONTENT_DIR
+pnpm env:check                            # 確認上面的 .env 齊全且彼此一致
+pnpm db:refresh                           # 建表、灌參照資料、同步內容（沒設 CONTENT_DIR 會略過內容）
 pnpm dev                                  # 前端 http://localhost:3000、API http://localhost:8088/api/v1（docs 於 /api/v1/docs）
 ```
 
@@ -55,9 +54,19 @@ pnpm dev                                  # 前端 http://localhost:3000、API h
 | -------------------- | ---------------------------------------------------------- |
 | `pnpm sync`          | content → DB 同步（題目/招生/報名統計/師資；需先 seed）    |
 | `pnpm sync:prune`    | 同步並刪除已從 content repo 移除且帶 `sourcePath` 的資料   |
-| `pnpm db:refresh`    | 一鍵 `migrate deploy → seed → sync`（空庫/重置用）         |
+| `pnpm db:refresh`    | 一鍵 `migrate deploy → seed → sync`，不會清空既有資料      |
 | `pnpm content:check` | 檢查 `../ProGrads-content` 的排版與全部內容契約（免 DB）   |
 | `pnpm content:fix`   | 對 `../ProGrads-content` 跑 prettier + markdownlint 並寫入 |
+
+### 本機環境
+
+| 指令             | 用途                                                                       |
+| ---------------- | -------------------------------------------------------------------------- |
+| `pnpm env:check` | 比對各 `.env` 與 `.env.example`：缺少、過期、互相不一致；只印變數名稱      |
+| `pnpm clean`     | 刪除建置產物與快取；不動 `.env`、`node_modules`、資料庫。先停掉 dev server |
+| `pnpm purge`     | pnpm 內建：刪除所有 `node_modules`，之後要重跑 `pnpm install`              |
+
+`.env.example` 的規則：沒註解的變數必填，註解掉的選填。新增或移除環境變數時要同步更新，`env:check` 以它為準。
 
 ## 分支與發布
 

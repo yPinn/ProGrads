@@ -17,6 +17,7 @@ TypeScript + tsx 執行的 workspace 套件。流程見
   輸出請放在 content repo 的 gitignored `images/raw/questions/...` 或 `images/raw/admissions/...`。
 - **`exam-solvers`**（`@prograds/exam-solvers`）：計算量大的考題，以程式驗證答案，見 [README](./exam-solvers/README.md)。
 - **`font-subset`**：標題明體子集化，不在 workspace 內，見 [README](./font-subset/README.md)。
+- **`check-env.mjs`**、**`clean.mjs`**：root 的 `pnpm env:check` 與 `pnpm clean`，見 [CONTRIBUTING](../CONTRIBUTING.md) §本機環境。
 - **`wait-for-pages-ci.mjs`**：Cloudflare Pages 建置前等待 CI 通過，見 [docs/01](../docs/01-architecture.md) §部署拓樸。
 
 ## 工具腳本標準

@@ -7,8 +7,8 @@
     "solve": "tsx",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "test": "tsx src/run-cases.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsx src/run-cases.ts"
   },
   "devDependencies": {
     "@types/node": "^25.9.13",

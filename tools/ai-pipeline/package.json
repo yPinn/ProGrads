@@ -8,8 +8,8 @@
     "list-unreviewed": "tsx --env-file-if-exists=.env src/list-unreviewed.ts",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "test": "tsx --test \"src/**/*.spec.ts\"",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "tsx --test \"src/**/*.spec.ts\""
   },
   "dependencies": {
     "gray-matter": "^4.0.3"

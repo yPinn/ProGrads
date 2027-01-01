@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
-import { validateEnv } from "./env.js";
+import { envSchema, validateEnv } from "./env.js";
 
 describe("validateEnv", () => {
   it("applies defaults when required env is provided", () => {
@@ -16,6 +17,14 @@ describe("validateEnv", () => {
       THROTTLE_TTL: 60_000,
       THROTTLE_LIMIT: 100,
     });
+  });
+
+  // `pnpm env:check` compares local files with the example, so the example must be complete.
+  it("has every variable in .env.example", () => {
+    const example = readFileSync(new URL("../../.env.example", import.meta.url), "utf8");
+    const listed = [...example.matchAll(/^(?:# )?([A-Z][A-Z0-9_]*)=/gm)].map((match) => match[1]);
+    const { NODE_ENV: _setByTooling, ...variables } = envSchema.shape;
+    expect(listed.sort()).toEqual(Object.keys(variables).sort());
   });
 
   it("coerces PORT from a string", () => {
