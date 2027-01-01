@@ -10,7 +10,7 @@
   工作流程與規格：生成 [PROMPT-generate.md](./ai-pipeline/PROMPT-generate.md) / 複查
   [PROMPT-review.md](./ai-pipeline/PROMPT-review.md)。
   `CONTENT_DIR` 設在 `tools/ai-pipeline/.env`。
-- **`pdf-extract`**（`@prograds/pdf-extract`）：PDF → PNG 頁面圖片（`to-images`）、切割區域（`crop`）、依頁碼拆檔（`split`），供 AI 視覺萃取用。
+- **`pdf-extract`**（`@prograds/pdf-extract`）：PDF → PNG 頁面圖片（`to-images`）、切割區域（`crop`）、依頁碼拆檔（`split`），也供政大簡章工具逐頁讀取文字。
   執行：`pnpm --filter @prograds/pdf-extract to-images <pdf路徑> [output-dir]`。
   輸出請放在 content repo 的 gitignored `images/raw/questions/...` 或 `images/raw/admissions/...`。
 - **[`exam-solvers`](./exam-solvers/README.md)**（`@prograds/exam-solvers`）：計算量大的考題，以程式驗證答案。
@@ -83,6 +83,17 @@ CLI 行為需一致：
 - 缺必要參數時輸出 `Usage:` 並以 non-zero exit code 結束。
 - 找不到輸入檔、env 未設定、資料契約不符時，錯誤訊息需指出可修正的欄位或路徑。
 - 會修改外部狀態的工具應提供 dry-run、preview 或明確驗證流程；若目前不支援 dry-run，README/PROMPT 必須列出修改前後的驗證指令。
+
+## 政大考試入學分則草稿
+
+先備妥私有 repo 的 `sources/nccu.yml` 與清單所列 PDF。從公開 repo 根目錄指定內容目錄、西元學年和新的私有輸出目錄。工具會核對檔案雜湊和頁數，不連網、不寫入資料庫。
+
+```bash
+pnpm --filter @prograds/content-sync draft-nccu ../ProGrads-content 2027 ../nccu-draft --previous
+pnpm --filter @prograds/content-sync validate admissions ../nccu-draft/admissions
+```
+
+到 `../nccu-draft/reports/nccu-2027.md` 查頁碼、略過的組別和待核對項目。依[招生操作規格](./content-sync/PROMPT-admissions.md#政大分則初稿)核對並補齊 `../nccu-draft/admissions/2027/nccu/departments.yml` 後再驗證。草稿或報告已存在時須改用新目錄。同步不完整的檔案會移除漏列的組別。
 
 ## 內容契約驗證
 

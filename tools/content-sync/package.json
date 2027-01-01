@@ -16,6 +16,7 @@
     "sync": "tsx src/index.ts",
     "sync:prune": "tsx src/index.ts --prune",
     "validate": "tsx src/validate.ts",
+    "draft-nccu": "tsx src/draft-nccu.ts",
     "check-sources": "tsx src/sources/cli.ts check",
     "fetch-sources": "tsx src/sources/cli.ts fetch",
     "import-source": "tsx src/sources/cli.ts import",
