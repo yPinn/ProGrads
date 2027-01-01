@@ -247,6 +247,17 @@ const reportDialogOpen = computed({
             整卷連續作答，作答時答案與解析隱藏；按「交卷」後揭曉正解、標準解析並自動批改（申論／計算題不計分，供自行對照）。
           </p>
 
+          <p v-if="paper.sourceUrl" class="text-muted text-caption mb-section">
+            題目來源：
+            <a
+              :href="paper.sourceUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="focus-ring hover:text-default underline underline-offset-2"
+              >{{ paper.exam.school.name }}公開試題</a
+            >
+          </p>
+
           <ol class="space-y-section">
             <li v-for="q in paper.questions" :key="q.externalId">
               <!-- 題組共用篇章:每組僅在首題上方呈現一次。 -->

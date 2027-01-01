@@ -97,6 +97,16 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onArrowNav));
             <p class="text-muted text-small mt-1">
               {{ q.exam.school.name }} {{ q.exam.year }} ·
               {{ ADMISSION_TYPE_LABELS[q.exam.admissionType] }} · 第 {{ q.number }} 題
+              <template v-if="q.sourceUrl">
+                ·
+                <a
+                  :href="q.sourceUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="focus-ring hover:text-default underline underline-offset-2"
+                  >官方原始試題</a
+                >
+              </template>
             </p>
           </header>
 

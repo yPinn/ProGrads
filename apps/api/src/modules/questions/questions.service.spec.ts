@@ -104,6 +104,7 @@ describe("QuestionsService.getPaperTest", () => {
       id: "es1",
       slug: "dsa-2024",
       name: "資料結構與演算法",
+      sourceUrl: "https://example.edu/paper.pdf",
       metadata: { durationMinutes: 100 },
       subjects: [subjectLink],
       departments: [{ department: dept }, { department: dept }],
@@ -170,6 +171,7 @@ describe("QuestionsService.getPaperTest", () => {
     expect(findPaperById).toHaveBeenCalledWith("es1");
     expect(paper.examSubject.name).toBe("資料結構與演算法");
     expect(paper.durationMinutes).toBe(100); // lifted from ExamSubject.metadata
+    expect(paper.sourceUrl).toBe("https://example.edu/paper.pdf");
 
     // duplicate department links collapse to one
     expect(paper.examSubject.departments).toHaveLength(1);

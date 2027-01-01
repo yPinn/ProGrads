@@ -274,6 +274,7 @@ const paperTest = {
     ],
   },
   exam: questionSummary.exam,
+  sourceUrl: "https://example.edu/paper.pdf",
   durationMinutes: 100,
   questions: [
     {

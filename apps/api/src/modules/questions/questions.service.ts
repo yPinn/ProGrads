@@ -160,6 +160,7 @@ export class QuestionsService {
         admissionType: es.exam.admissionType,
         school: mapSchool(es.exam.school),
       },
+      sourceUrl: es.sourceUrl || null,
       durationMinutes: metaNumber(es.metadata, "durationMinutes"),
       questions: es.questions.map((q) => {
         const group = metaString(q.metadata, "group");

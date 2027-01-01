@@ -148,6 +148,8 @@ export const PaperTestSchema = z.object({
     departments: z.array(DepartmentSchema).describe("考此卷的系所"),
   }),
   exam: QuestionExamRefSchema.describe("考卷的精簡資訊(校×年×入學管道)"),
+  // Defaults to null so the web app also accepts an API release that predates this field.
+  sourceUrl: z.string().nullable().default(null).describe("官方試題來源 URL;未知為 null"),
   durationMinutes: z
     .number()
     .int()
