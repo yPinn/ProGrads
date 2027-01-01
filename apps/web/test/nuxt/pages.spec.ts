@@ -1,9 +1,11 @@
 import { describe, it, expect, vi } from "vitest";
+import { useRouter } from "#app";
 import { mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime";
 import { currentAcademicYear } from "~/utils/academic-year";
 import SchedulesPage from "~/pages/schedules.vue";
 import QuestionsPage from "~/pages/questions/index.vue";
 import IndexPage from "~/pages/index.vue";
+import AdmissionsPage from "~/pages/admissions/index.vue";
 import QuestionPage from "~/pages/questions/[externalId].vue";
 
 // The Nuxt test app is a singleton across mountSuspended calls, so its QueryClient cache
@@ -106,6 +108,88 @@ describe("question page", () => {
     expect(wrapper.text()).not.toContain("正解");
     expect(wrapper.find("input:checked").exists()).toBe(false);
   }, 20_000);
+});
+
+describe("admissions page", () => {
+  const round = {
+    year: 2026,
+    admissionType: "exam",
+    admissionCode: "901",
+    applicantType: "一般生",
+    quota: 7,
+    applicants: 100,
+    admitted: null,
+    resultBatch: null,
+    methods: ["written"],
+    calculator: false,
+    writtenWeight: 100,
+    reviewWeight: null,
+    interviewWeight: null,
+    interviewAt: null,
+    tiebreak: [],
+    sourceUrl: "https://ee.example.com/",
+    season: null,
+    papers: [
+      {
+        name: "演算法卷",
+        section: null,
+        weight: null,
+        note: null,
+        subjects: [
+          { id: "s1", slug: "algorithms", name: "演算法" },
+          { id: "s2", slug: "control", name: "控制系統" },
+        ],
+      },
+    ],
+  };
+  const school = { id: "sc1", slug: "ntu", name: "臺灣大學" };
+
+  it("opens the department in the URL and links only subjects that have questions", async () => {
+    registerEndpoint("/schools", () => ({ data: [school] }));
+    registerEndpoint("/departments", () => ({
+      data: [
+        { id: "d1", slug: "ee", name: "電機工程學系", schoolId: "sc1", trackId: null, school },
+      ],
+    }));
+    registerEndpoint("/questions/facets", () => ({
+      data: {
+        subjects: [{ id: "s1", slug: "algorithms", name: "演算法", paperCount: 3 }],
+        schools: [school],
+        years: [2026],
+      },
+    }));
+    registerEndpoint("/admissions", () => ({
+      data: [{ id: "g1", code: "a", name: "甲組", displayOrder: 0, rounds: [round] }],
+    }));
+
+    const wrapper = await mountSuspended(AdmissionsPage, {
+      route: "/admissions?school=ntu&dept=ee",
+    });
+    await vi.waitFor(() => expect(wrapper.text()).toContain("甲組"));
+    expect(wrapper.get("h1").text()).toBe("臺灣大學 電機工程學系");
+    expect(wrapper.text()).toContain("7.0%");
+    expect(wrapper.find('a[href="/questions?subject=algorithms"]').exists()).toBe(true);
+    expect(wrapper.find('a[href="/questions?subject=control"]').exists()).toBe(false);
+  });
+
+  it("puts the department on screen into the comparison and keeps it in the URL", async () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const wrapper = await mountSuspended(AdmissionsPage, {
+      route: "/admissions?school=ntu&dept=ee",
+    });
+    await wrapper
+      .findAll("button")
+      .find((button) => button.text() === "並排")
+      ?.trigger("click");
+    await vi.waitFor(() => expect(wrapper.find("table").exists()).toBe(true));
+    expect(useRouter().currentRoute.value.query).toMatchObject({ view: "side", cmp: "ntu.ee" });
+    expect(wrapper.get("table").text()).toContain("電機工程學系");
+    vi.unstubAllGlobals();
+  });
 });
 
 describe("index page", () => {

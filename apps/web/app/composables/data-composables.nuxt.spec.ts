@@ -6,6 +6,7 @@ import { useQuestions } from "./useQuestions";
 import { useQuestionPapers } from "./useQuestionPapers";
 import { useQuestion } from "./useQuestion";
 import { useAdmissions } from "./useAdmissions";
+import { useAdmissionCompare } from "./useAdmissionCompare";
 import { useFaculty } from "./useFaculty";
 import { useTracks } from "./useTracks";
 import { useSchools } from "./useSchools";
@@ -141,6 +142,32 @@ describe("useAdmissions", () => {
     const { result } = await runComposable(() => useAdmissions({ school: "ntu", dept: "csie" }));
     await vi.waitFor(() => expect(result.isSuccess.value).toBe(true));
     expect(result.data.value).toEqual([admissionGroup]);
+  });
+});
+
+describe("useAdmissionCompare", () => {
+  it("loads each picked department and falls back to the slug for its name", async () => {
+    registerEndpoint("/admissions", () => ({ data: [admissionGroup] }));
+    registerEndpoint("/departments", () => ({
+      data: [
+        {
+          id: "d1",
+          slug: "ee",
+          name: "電機工程學系",
+          schoolId: "sc1",
+          trackId: null,
+          school: { id: "sc1", slug: "nycu", name: "陽明交通大學" },
+        },
+      ],
+    }));
+    const { result } = await runComposable(() => useAdmissionCompare(["nycu.ee", "nycu.unknown"]));
+    expect(result.value.map((c) => c.pending)).toEqual([true, true]);
+    await vi.waitFor(() =>
+      expect(result.value.map((c) => c.deptName)).toEqual(["電機工程學系", "unknown"]),
+    );
+    await vi.waitFor(() => expect(result.value[1]?.groups).toEqual([admissionGroup]));
+    expect(result.value.some((c) => c.failed)).toBe(false);
+    await result.value[0]?.retry();
   });
 });
 
