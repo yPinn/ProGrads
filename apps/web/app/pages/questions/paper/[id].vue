@@ -6,7 +6,8 @@ import { usePaperTest } from "~/composables/usePaperTest";
 import { useStopwatch } from "~/composables/useStopwatch";
 import { QUESTION_TYPE_LABELS } from "~/utils/question-labels";
 import { ADMISSION_TYPE_LABELS } from "~/utils/admission-labels";
-import { isAutoGradable } from "~/utils/paper-grading";
+import { allowsSeveral, answerLine, isAnswerRight, isAutoGradable } from "~/utils/paper-grading";
+import { fitsBoard, splitPoints } from "~/utils/question-stem";
 import { icons } from "~/utils/icons";
 import type { PaperTestQuestion } from "@prograds/shared";
 // KaTeX styles this route's MDC-rendered math; scoped here so it code-splits with the page.
@@ -34,37 +35,26 @@ const timer = useStopwatch();
 const answers = ref<Record<string, string[]>>({});
 const submitted = ref(false);
 
-// Start the clock once the paper arrives (and not after a finished attempt). Client-only: the
-// watcher still fires during SSR once the prefetched query resolves, but setInterval has no
-// business running on the server.
-watch(paper, (p) => {
-  if (import.meta.client && p && !submitted.value && !timer.running.value) timer.start();
-});
-
-function toggleChoice(qid: string, label: string): void {
-  if (submitted.value) return;
-  const cur = answers.value[qid] ?? [];
-  const next = cur.includes(label) ? cur.filter((l) => l !== label) : [...cur, label];
-  answers.value = { ...answers.value, [qid]: next };
-}
-const isSelected = (qid: string, label: string): boolean =>
-  (answers.value[qid] ?? []).includes(label);
-
-const gradable = computed(() => (paper.value?.questions ?? []).filter(isAutoGradable));
-const answeredCount = computed(
-  () => gradable.value.filter((q) => (answers.value[q.externalId] ?? []).length > 0).length,
+// Start the clock once the paper arrives (and not after a finished attempt). Immediate, because on
+// a direct visit the paper is already there when the client takes over. Client-only: an interval has
+// no business running on the server.
+watch(
+  paper,
+  (p) => {
+    if (import.meta.client && p && !submitted.value && !timer.running.value) timer.start();
+  },
+  { immediate: true },
 );
 
-const correctLabels = (q: PaperTestQuestion): string[] =>
-  q.choices
-    .filter((c) => c.isCorrect)
-    .map((c) => c.label)
-    .sort();
-function isQuestionCorrect(q: PaperTestQuestion): boolean {
-  const picked = [...(answers.value[q.externalId] ?? [])].sort();
-  const answer = correctLabels(q);
-  return picked.length === answer.length && picked.every((l, i) => l === answer[i]);
+const picksOf = (q: PaperTestQuestion): string[] => answers.value[q.externalId] ?? [];
+function setPicks(q: PaperTestQuestion, labels: string[]): void {
+  answers.value = { ...answers.value, [q.externalId]: labels };
 }
+
+const gradable = computed(() => (paper.value?.questions ?? []).filter(isAutoGradable));
+const answeredCount = computed(() => gradable.value.filter((q) => picksOf(q).length > 0).length);
+
+const isQuestionCorrect = (q: PaperTestQuestion): boolean => isAnswerRight(q, picksOf(q));
 // Weight by the paper's declared 配分; unmarked/uniform papers (points: null) fall back to 1 so
 // scoring is unchanged for the common case where every question is worth the same.
 const questionPoints = (q: PaperTestQuestion): number => q.points ?? 1;
@@ -146,16 +136,19 @@ const passageAnchors = computed(() => {
   return anchors;
 });
 
-// After submit, classify a choice for colour/marker: correct answer, the user's wrong pick, else muted.
-function choiceState(
-  q: PaperTestQuestion,
-  label: string,
-  isCorrect: boolean,
-): "correct" | "wrong" | "muted" {
-  if (!isAutoGradable(q)) return "muted";
-  if (isCorrect) return "correct";
-  return isSelected(q.externalId, label) ? "wrong" : "muted";
-}
+// Stems as shown: marks moved beside the number, long ones on paper instead of the blackboard.
+const sheets = computed(() =>
+  (paper.value?.questions ?? []).map((q) => {
+    const { points, body } = splitPoints(q.contentMd);
+    return {
+      q,
+      points: q.points === null ? points : `${q.points} 分`,
+      body,
+      onBoard: fitsBoard(body),
+      multiple: allowsSeveral(q, paper.value?.questions),
+    };
+  }),
+);
 
 // One shared dialog for the whole paper (not one per question) — reportingQuestionId tracks
 // which question it's currently reporting on; closing the dialog clears it back to null.
@@ -190,9 +183,9 @@ const reportDialogOpen = computed({
           >
             <div class="flex flex-wrap items-center justify-between gap-control">
               <div class="min-w-0">
-                <p class="font-serif text-body tracking-tight truncate">
+                <h1 class="font-serif text-body tracking-tight truncate">
                   {{ paper.examSubject.name }}
-                </p>
+                </h1>
                 <p class="text-muted text-caption">
                   {{ paper.exam.school.name }} {{ paper.exam.year }} ·
                   {{ ADMISSION_TYPE_LABELS[paper.exam.admissionType] }} ·
@@ -220,14 +213,13 @@ const reportDialogOpen = computed({
                 <template v-else>
                   <!-- Some papers have no auto-gradable questions;
                        "得分 0/0" would read as a zero score rather than "not applicable". -->
-                  <AppBadge
+                  <p
                     v-if="gradable.length > 0"
-                    intent="count"
-                    size="lg"
-                    class="tabular-nums"
+                    class="text-error-ink relative text-title-sm font-semibold tabular-nums"
                   >
-                    得分 {{ score }}/{{ totalPoints }}
-                  </AppBadge>
+                    得分 {{ score }}<span class="text-muted text-small">／{{ totalPoints }}</span>
+                    <PenMark kind="underline" class="absolute -bottom-2 left-0 h-2 w-full" />
+                  </p>
                   <AppBadge v-else intent="meta" size="lg">本卷無自動計分題目</AppBadge>
                   <AppButton intent="secondary" size="sm" @click="restart">再測一次</AppButton>
                 </template>
@@ -237,38 +229,40 @@ const reportDialogOpen = computed({
 
           <p
             v-if="!submitted && overtime"
-            class="text-error-ink text-small mb-section flex items-center gap-2"
+            class="text-error-ink text-small mb-2 flex items-center gap-2"
             role="status"
           >
             <UIcon :name="icons.overtime" class="shrink-0" aria-hidden="true" />
             已超過本卷限時 {{ paper.durationMinutes }} 分鐘，建議交卷。
           </p>
-          <p v-else-if="!submitted" class="text-muted text-caption mb-section">
-            整卷連續作答，作答時答案與解析隱藏；按「交卷」後揭曉正解、標準解析並自動批改（申論／計算題不計分，供自行對照）。
+          <p v-else-if="!submitted" class="text-muted text-small mb-2 select-none">
+            作答時不顯示答案，交卷後批改選擇題並附上解析。申論與計算題不計分，供自行對照。
           </p>
 
-          <p v-if="paper.sourceUrl" class="text-muted text-caption mb-section">
+          <p v-if="paper.sourceUrl" class="text-muted text-small mb-section">
             題目來源：
             <AppLink :to="paper.sourceUrl" inline>{{ paper.exam.school.name }}公開試題</AppLink>
           </p>
 
           <ol class="space-y-section">
-            <li v-for="q in paper.questions" :key="q.externalId">
-              <!-- 題組共用篇章:每組僅在首題上方呈現一次。 -->
+            <li v-for="({ q, points, body, onBoard, multiple }, i) in sheets" :key="q.externalId">
+              <!-- 題組共用篇章：每組僅在首題上方呈現一次。 -->
               <QuestionPassage
                 v-if="passageAnchors.has(q.externalId) && q.groupPassageMd"
                 :value="q.groupPassageMd"
-                class="mb-3"
+                label="共用篇章"
+                class="mb-section"
               />
 
-              <div class="mb-2 flex items-center gap-2">
-                <span class="font-serif text-title-sm tracking-tight">第 {{ q.number }} 題</span>
+              <div class="mb-2 flex items-center gap-2 select-none">
+                <h2 class="font-serif text-title-sm tracking-tight">第 {{ q.number }} 題</h2>
+                <span v-if="points" class="text-muted text-small tabular-nums">{{ points }}</span>
                 <AppBadge intent="meta" size="sm">{{ QUESTION_TYPE_LABELS[q.type] }}</AppBadge>
-                <UIcon
+                <PenMark
                   v-if="submitted && isAutoGradable(q)"
-                  :name="isQuestionCorrect(q) ? icons.correct : icons.wrong"
-                  :class="isQuestionCorrect(q) ? 'text-primary' : 'text-error'"
-                  aria-hidden="true"
+                  :kind="isQuestionCorrect(q) ? 'check' : 'cross'"
+                  :seed="i"
+                  class="text-error-ink size-7"
                 />
                 <IconButton
                   :icon="icons.report"
@@ -278,76 +272,39 @@ const reportDialogOpen = computed({
                 />
               </div>
 
-              <p v-if="q.choices.length && !isAutoGradable(q)" class="text-muted text-small mb-2">
+              <p
+                v-if="!submitted && q.choices.length && !isAutoGradable(q)"
+                class="text-muted text-small mb-2 select-none"
+              >
                 本題答案有爭議，不計入成績。
               </p>
-              <RenderBoundary label="題幹">
-                <AppBoard :value="q.contentMd" />
+              <RenderBoundary v-if="onBoard" label="題幹">
+                <AppBoard :value="body" class="p-5 sm:p-6" />
               </RenderBoundary>
+              <QuestionPassage v-else :value="body" label="題目" />
 
-              <!-- 選項:作答前可點選(複選以多次點擊切換);交卷後標示正解與作答對錯。 -->
-              <ul v-if="q.choices.length" class="mt-4 space-y-2">
-                <li v-for="c in q.choices" :key="c.label">
-                  <button
-                    type="button"
-                    :disabled="submitted"
-                    :aria-pressed="isSelected(q.externalId, c.label)"
-                    class="focus-ring flex w-full items-start gap-2 rounded-card border p-control text-left transition-colors"
-                    :class="[
-                      (!submitted || !isAutoGradable(q)) && isSelected(q.externalId, c.label)
-                        ? 'border-primary bg-primary/5'
-                        : 'border-default',
-                      !submitted ? 'hover:border-default/80 cursor-pointer' : 'cursor-default',
-                      submitted && choiceState(q, c.label, c.isCorrect) === 'correct'
-                        ? 'border-primary bg-primary/10'
-                        : '',
-                      submitted && choiceState(q, c.label, c.isCorrect) === 'wrong'
-                        ? 'border-error bg-error/10'
-                        : '',
-                    ]"
-                    @click="toggleChoice(q.externalId, c.label)"
-                  >
-                    <span
-                      class="shrink-0 font-medium"
-                      :class="[
-                        submitted && choiceState(q, c.label, c.isCorrect) === 'correct'
-                          ? 'text-primary'
-                          : '',
-                        submitted && choiceState(q, c.label, c.isCorrect) === 'wrong'
-                          ? 'text-error-ink'
-                          : '',
-                      ]"
-                      >({{ c.label }})</span
-                    >
-                    <MDC :value="c.contentMd" unwrap="p" class="prose prose-sm max-w-none" />
-                    <UIcon
-                      v-if="submitted && choiceState(q, c.label, c.isCorrect) === 'correct'"
-                      :name="icons.correct"
-                      class="text-primary ml-auto shrink-0"
-                      aria-label="正解"
-                    />
-                    <UIcon
-                      v-else-if="submitted && choiceState(q, c.label, c.isCorrect) === 'wrong'"
-                      :name="icons.wrong"
-                      class="text-error ml-auto shrink-0"
-                      aria-label="你的選擇(錯誤)"
-                    />
-                  </button>
-                </li>
-              </ul>
-
-              <!-- 標準解析:交卷後才揭曉。 -->
-              <section v-if="submitted && q.explanation" class="mt-4">
-                <h3 class="font-serif text-body mb-2 tracking-tight">標準解析</h3>
-                <RenderBoundary label="解析">
-                  <AppBoard :value="q.explanation.standardAnswer" size="sm" />
-                </RenderBoundary>
-                <p class="text-muted text-caption mt-2">
-                  AI 生成解析,僅供參考。<span v-if="!q.choices.length"
-                    >申論／計算題不計分,請自行對照。</span
-                  >
+              <!-- 交卷後才揭曉：選項批改、結果與標準解析。 -->
+              <AppCard v-if="q.choices.length || (submitted && q.explanation)" class="mt-3 sm:p-6">
+                <QuestionChoices
+                  v-if="q.choices.length"
+                  :model-value="picksOf(q)"
+                  :choices="q.choices"
+                  :name="q.externalId"
+                  :multiple="multiple"
+                  :revealed="submitted"
+                  :graded="isAutoGradable(q)"
+                  @update:model-value="setPicks(q, $event)"
+                />
+                <p v-if="submitted && q.choices.length" class="mt-4 font-semibold">
+                  {{ answerLine(q, picksOf(q)) }}
                 </p>
-              </section>
+                <QuestionAnswer
+                  v-if="submitted && q.explanation"
+                  :explanation="q.explanation"
+                  as="h3"
+                  :class="q.choices.length && 'border-default mt-6 border-t pt-6'"
+                />
+              </AppCard>
             </li>
           </ol>
 
@@ -365,7 +322,7 @@ const reportDialogOpen = computed({
     <UModal
       v-model:open="showUnansweredConfirm"
       title="還有題目未作答"
-      :description="`還有 ${unansweredCount} 題未作答,確定要交卷嗎?`"
+      :description="`還有 ${unansweredCount} 題未作答，確定要交卷嗎？`"
     >
       <template #footer="{ close }">
         <div class="flex w-full justify-end gap-2">

@@ -65,39 +65,47 @@ describe("questions page", () => {
   });
 });
 
-describe("question page", () => {
-  it("keeps the correct choice unmarked until the answer is shown", async () => {
-    registerEndpoint("/questions/q-1", () => ({
-      data: {
-        ...paperSummary.questions[0],
-        sourceUrl: null,
-        licenseStatus: "school_official",
-        contentMd: "題幹",
-        groupPassageMd: null,
-        exam: paperSummary.exam,
-        examSubject: { ...paperSummary.examSubject, subjects: paperSummary.subjects },
-        subjects: paperSummary.subjects,
-        choices: [
-          { label: "A", contentMd: "選項甲", isCorrect: true },
-          { label: "B", contentMd: "選項乙", isCorrect: false },
-        ],
-        explanation: null,
-        prev: null,
-        next: null,
-      },
-    }));
-    const wrapper = await mountSuspended(QuestionPage, { route: "/questions/q-1" });
-    await vi.waitFor(() => expect(wrapper.text()).toContain("(A)"));
-    expect(wrapper.find("li.text-primary").exists()).toBe(false);
-    expect(wrapper.find('[aria-label="正解"]').exists()).toBe(false);
+const question = {
+  ...paperSummary.questions[0],
+  sourceUrl: null,
+  licenseStatus: "school_official",
+  contentMd: "題幹",
+  groupPassageMd: null,
+  exam: paperSummary.exam,
+  examSubject: { ...paperSummary.examSubject, subjects: paperSummary.subjects },
+  subjects: paperSummary.subjects,
+  choices: [
+    { label: "A", contentMd: "選項甲", isCorrect: true },
+    { label: "B", contentMd: "選項乙", isCorrect: false },
+  ],
+  explanation: null,
+  prev: null,
+  next: null,
+};
 
-    await wrapper
-      .findAll("button")
-      .find((button) => button.text() === "顯示答案")
-      ?.trigger("click");
-    expect(wrapper.get("li.text-primary").text()).toContain("(A)");
-    expect(wrapper.find('[aria-label="正解"]').exists()).toBe(true);
-  });
+describe("question page", () => {
+  it("marks the choices only after the answer is shown, and starts over on request", async () => {
+    registerEndpoint("/questions/q-1", () => ({ data: question }));
+    const wrapper = await mountSuspended(QuestionPage, { route: "/questions/q-1" });
+    // The first Markdown render loads the parser, which takes longer than the default second.
+    await vi.waitFor(() => expect(wrapper.text()).toContain("選項乙"), 15_000);
+    const press = (label: string) =>
+      wrapper
+        .findAll("button")
+        .find((button) => button.text() === label)
+        ?.trigger("click");
+
+    await wrapper.findAll("input")[1]?.setValue();
+    expect(wrapper.text()).not.toContain("正解");
+
+    await press("顯示答案");
+    expect(wrapper.text()).toContain("你選 B，正解 A");
+    expect(wrapper.get("input").attributes("disabled")).toBeDefined();
+
+    await press("重新作答");
+    expect(wrapper.text()).not.toContain("正解");
+    expect(wrapper.find("input:checked").exists()).toBe(false);
+  }, 20_000);
 });
 
 describe("index page", () => {

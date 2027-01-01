@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { computed, ref, watch, onMounted, onBeforeUnmount } from "vue";
+import { computed, ref, watch, onMounted, onBeforeUnmount, useTemplateRef } from "vue";
 import { useRoute } from "vue-router";
 import { useNotFoundPage } from "~/composables/useNotFoundPage";
+import { usePaperTest } from "~/composables/usePaperTest";
 import { useQuestion } from "~/composables/useQuestion";
-import { QUESTION_TYPE_LABELS, REVIEW_STATUS_LABELS } from "~/utils/question-labels";
 import { ADMISSION_TYPE_LABELS } from "~/utils/admission-labels";
 import { icons } from "~/utils/icons";
+import { allowsSeveral, answerLine, isAnswerRight, isAutoGradable } from "~/utils/paper-grading";
+import { QUESTION_TYPE_LABELS } from "~/utils/question-labels";
+import { fitsBoard, markBlank, splitPoints } from "~/utils/question-stem";
 // KaTeX styles only this page's MDC-rendered math; scoped here so it code-splits with the route.
 import "katex/dist/katex.min.css";
 
@@ -14,16 +17,59 @@ const externalId = computed(() => String(route.params.externalId));
 
 const { data: q, isPending, isError, error, refetch, suspense } = useQuestion(externalId);
 
-// 標準解析預設收合(查閱頁不代答,但也不該一進頁面就把答案攤開);切題(上一題/下一題)時重新收合。
-const showAnswer = ref(false);
-// 有些選擇題只有正解、沒有解析,仍需要按鈕才能看到答案。
-const answerTitle = computed(() => {
-  if (q.value?.explanation) return "標準解析";
-  return q.value?.choices.some((c) => c.isCorrect) ? "答案" : null;
+// The whole paper only decides whether several choices may be picked (see allowsSeveral), so it
+// loads after the page and never holds it up.
+// shortcut: downloads a whole paper for one yes/no; drop it once the content files state it.
+const mounted = ref(false);
+onMounted(() => (mounted.value = true));
+const { data: paper } = usePaperTest(() => q.value?.examSubject.id ?? "", {
+  enabled: () => mounted.value && !!q.value?.choices.length,
 });
+const multiple = computed(() => !!q.value && allowsSeveral(q.value, paper.value?.questions));
+const graded = computed(() => !!q.value && isAutoGradable(q.value));
+
+// One question is a quick attempt: pick, show the answer, compare. Nothing is stored.
+const picks = ref<string[]>([]);
+const showAnswer = ref(false);
+const hasAnswer = computed(() => !!q.value && (!!q.value.explanation || !!q.value.choices.length));
+const isRight = computed(
+  () => graded.value && !!picks.value.length && !!q.value && isAnswerRight(q.value, picks.value),
+);
+const answerAction = computed(() => {
+  if (!showAnswer.value) return "顯示答案";
+  return picks.value.length ? "重新作答" : "收起答案";
+});
+const sheet = useTemplateRef<HTMLElement>("sheet");
+function toggleAnswer() {
+  showAnswer.value = !showAnswer.value;
+  if (!showAnswer.value) picks.value = [];
+  // From the bottom bar the choices can be off screen; go to them so the result shows at once.
+  const top = sheet.value?.getBoundingClientRect().top ?? 0;
+  if (showAnswer.value && top > window.innerHeight * 0.6) {
+    window.scrollBy({ top: top - 80, behavior: "smooth" });
+  }
+}
+
+const stem = computed(() => splitPoints(q.value?.contentMd ?? ""));
+const passage = computed(() => q.value?.groupPassageMd ?? "");
+// What fits goes on the blackboard; a shared passage or a long stem is printed on paper instead.
+const onPaper = computed(() => {
+  if (!q.value) return "";
+  if (passage.value) return markBlank(passage.value, q.value.number);
+  return fitsBoard(stem.value.body) ? "" : stem.value.body;
+});
+const source = computed(() =>
+  q.value ? `${q.value.exam.school.name} ${q.value.exam.year}，${q.value.examSubject.name}` : "",
+);
+const place = computed(() =>
+  [`第 ${q.value?.number} 題`, stem.value.points].filter(Boolean).join("，"),
+);
+
+const showPassage = ref(false);
 const showReportDialog = ref(false);
 watch(externalId, () => {
   showAnswer.value = false;
+  picks.value = [];
 });
 
 useNotFoundPage({ error, suspense }, "找不到題目");
@@ -41,9 +87,10 @@ useSeoMeta({
 });
 
 // Same-paper prev/next via arrow keys (prev/next come from the detail API). Ignore modifier
-// keys / already-handled events.
+// keys / already-handled events, and arrows that move between choices inside the answer sheet.
 function onArrowNav(e: KeyboardEvent) {
   if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.target instanceof HTMLInputElement) return;
   if (e.key === "ArrowLeft" && q.value?.prev) navigateTo(`/questions/${q.value.prev.externalId}`);
   else if (e.key === "ArrowRight" && q.value?.next)
     navigateTo(`/questions/${q.value.next.externalId}`);
@@ -53,143 +100,239 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onArrowNav));
 </script>
 
 <template>
-  <UContainer class="py-page">
-    <div class="mx-auto max-w-reading">
-      <AppLink to="/questions" class="text-muted text-small">← 回題庫</AppLink>
-
+  <div>
+    <UContainer class="max-w-176 py-0 sm:py-8 lg:max-w-(--ui-container)">
       <QueryState :pending="isPending" :error="isError ? error : null" @retry="refetch">
         <template #loading>
-          <div class="mt-6 space-y-3">
-            <USkeleton class="h-8 w-2/3" />
-            <USkeleton class="h-40 w-full" />
+          <div class="grid gap-8 py-6 lg:grid-cols-2">
+            <USkeleton class="h-72 w-full lg:h-110" />
+            <USkeleton class="h-72 w-full lg:h-110" />
           </div>
         </template>
 
-        <article v-if="q" class="mt-4">
-          <!-- 卷別(考科)為主角;學校×年度×管道×題號為出處,降為 muted。 -->
-          <header class="mb-4">
-            <p class="text-muted text-caption mb-1 tracking-eyebrow uppercase">卷別</p>
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h1 class="font-serif text-title-md tracking-tight">{{ q.examSubject.name }}</h1>
-              <AppBadge intent="meta">{{ QUESTION_TYPE_LABELS[q.type] }}</AppBadge>
-              <IconButton
-                :icon="icons.report"
-                label="回報此題錯誤"
-                class="ml-auto"
-                @click="showReportDialog = true"
-              />
-            </div>
-            <p class="text-muted text-small mt-1">
-              {{ q.exam.school.name }} {{ q.exam.year }} ·
-              {{ ADMISSION_TYPE_LABELS[q.exam.admissionType] }} · 第 {{ q.number }} 題
-              <template v-if="q.sourceUrl">
-                ·
-                <AppLink :to="q.sourceUrl" inline>官方原始試題</AppLink>
-              </template>
-            </p>
-          </header>
+        <article v-if="q">
+          <div
+            class="grid items-start gap-8"
+            :class="onPaper ? 'lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]' : 'lg:grid-cols-2'"
+          >
+            <!-- What to read: stays in view while the answer side scrolls. -->
+            <div class="@container min-w-0 lg:sticky lg:top-[calc(var(--spacing-nav)+1.5rem)]">
+              <QuestionPassage
+                v-if="onPaper"
+                :value="onPaper"
+                :label="passage ? '共用篇章' : '題目'"
+                scroll
+                :clamp="!!passage"
+                class="max-sm:-mx-5 max-sm:*:rounded-none max-sm:*:border-x-0"
+              >
+                <template #header>
+                  <h1>{{ source }}</h1>
+                  <p class="shrink-0 tabular-nums">{{ passage ? "共用篇章" : place }}</p>
+                </template>
+              </QuestionPassage>
+              <RenderBoundary v-else label="題幹">
+                <AppBoard
+                  :value="stem.body"
+                  class="px-5 py-6 max-sm:-mx-5 max-sm:rounded-none max-sm:border-x-0 sm:min-h-[42cqi] sm:p-8 lg:max-h-[calc(100dvh-var(--spacing-nav)-6.5rem)] lg:min-h-[75cqi] lg:overflow-y-auto"
+                >
+                  <template #header>
+                    <div
+                      class="text-small mb-4 flex justify-between gap-4 font-sans opacity-85 select-none"
+                    >
+                      <h1>{{ source }}</h1>
+                      <p class="shrink-0 tabular-nums">{{ place }}</p>
+                    </div>
+                  </template>
+                </AppBoard>
+              </RenderBoundary>
 
-          <!-- 考科練習標籤:點擊跳到該考科的跨校題庫(跨校練單科入口)。 -->
-          <div v-if="q.subjects.length" class="mb-3 flex flex-wrap items-center gap-1.5">
-            <span class="text-muted text-caption">考科</span>
-            <AppBadge
-              v-for="s in q.subjects"
-              :key="s.slug"
-              :to="`/questions?subject=${s.slug}`"
-              intent="tag"
-              :aria-label="`練習考科:${s.name}(跨校)`"
-            >
-              {{ s.name }}
-            </AppBadge>
+              <!-- Same-paper neighbours; also on the left and right arrow keys. -->
+              <nav
+                class="mt-3 flex items-center justify-between max-lg:hidden"
+                aria-label="同卷題目切換"
+              >
+                <AppButton
+                  intent="ghost"
+                  size="lg"
+                  class="-ml-3"
+                  :to="q.prev ? `/questions/${q.prev.externalId}` : undefined"
+                  :disabled="!q.prev"
+                  :icon="icons.prev"
+                  :aria-label="q.prev ? `上一題：第 ${q.prev.number} 題` : '已是本卷首題'"
+                >
+                  上一題
+                </AppButton>
+                <AppLink to="/questions" class="text-muted text-small">回題庫</AppLink>
+                <AppButton
+                  intent="ghost"
+                  size="lg"
+                  class="-mr-3"
+                  :to="q.next ? `/questions/${q.next.externalId}` : undefined"
+                  :disabled="!q.next"
+                  :trailing-icon="icons.next"
+                  :aria-label="q.next ? `下一題：第 ${q.next.number} 題` : '已是本卷末題'"
+                >
+                  下一題
+                </AppButton>
+              </nav>
+            </div>
+
+            <!-- What to do: the question itself when a passage fills the left, choices, answer. -->
+            <div class="min-w-0">
+              <RenderBoundary v-if="passage" label="題幹">
+                <AppBoard
+                  :value="stem.body"
+                  class="mb-4 p-5 max-sm:-mx-5 max-sm:mb-8 max-sm:rounded-none max-sm:border-x-0 sm:p-6"
+                >
+                  <template #header>
+                    <p class="text-small mb-3 font-sans tabular-nums opacity-85 select-none">
+                      {{ place }}
+                    </p>
+                  </template>
+                </AppBoard>
+              </RenderBoundary>
+
+              <section
+                ref="sheet"
+                aria-label="作答與解析"
+                class="border-default rounded-card sm:border sm:bg-(--surface-card) sm:p-8"
+                :class="onPaper && 'lg:p-6'"
+              >
+                <RenderBoundary v-if="q.choices.length" label="選項">
+                  <QuestionChoices
+                    :key="q.externalId"
+                    v-model="picks"
+                    :choices="q.choices"
+                    :name="q.externalId"
+                    :multiple="multiple"
+                    :revealed="showAnswer"
+                    :graded="graded"
+                    class="sm:-mt-3"
+                  />
+                </RenderBoundary>
+                <p v-else class="text-toned text-choice select-none">
+                  這一題沒有選項。先在紙上作答，再對照解析。
+                </p>
+
+                <AppButton
+                  v-if="hasAnswer"
+                  size="lg"
+                  class="mt-4 max-lg:hidden"
+                  :intent="showAnswer ? 'secondary' : 'primary'"
+                  @click="toggleAnswer"
+                >
+                  {{ answerAction }}
+                </AppButton>
+                <p v-else class="text-muted text-small mt-4 select-none">這一題還沒有解析。</p>
+
+                <p
+                  v-if="q.choices.length"
+                  role="status"
+                  class="text-body flex items-center gap-2 font-semibold"
+                  :class="showAnswer && 'mt-5'"
+                >
+                  <template v-if="showAnswer">
+                    <PenMark v-if="isRight" kind="check" class="text-error-ink size-6" />
+                    {{ answerLine(q, picks) }}
+                  </template>
+                </p>
+
+                <Transition name="fade">
+                  <QuestionAnswer
+                    v-if="showAnswer && q.explanation"
+                    :explanation="q.explanation"
+                    class="border-default mt-6 border-t pt-6"
+                  />
+                </Transition>
+              </section>
+            </div>
           </div>
 
-          <!-- 題組(閱讀/克漏字)共用篇章:存於題組首題的 metadata.passage,組內每題皆呈現。 -->
-          <QuestionPassage v-if="q.groupPassageMd" :value="q.groupPassageMd" class="mb-3" />
-
-          <!-- 題幹呈現為「黑板」:深色面在奶油頁上製造焦點與層次。<AppBoard> 把 MDC 內文映成粉筆色,
-               兩主題皆然,故不需 prose-invert。 -->
-          <RenderBoundary label="題幹">
-            <AppBoard :value="q.contentMd" />
-          </RenderBoundary>
-
-          <RenderBoundary v-if="q.choices.length" label="選項">
-            <ul class="mt-4 space-y-2">
-              <li
-                v-for="c in q.choices"
-                :key="c.label"
-                class="flex gap-2"
-                :class="showAnswer && c.isCorrect ? 'text-primary font-medium' : ''"
-              >
-                <span class="shrink-0">({{ c.label }})</span>
-                <MDC :value="c.contentMd" unwrap="p" class="prose prose-sm max-w-none" />
-                <UIcon
-                  v-if="showAnswer && c.isCorrect"
-                  :name="icons.correct"
-                  class="ml-auto shrink-0"
-                  aria-label="正解"
-                />
+          <footer
+            class="border-default text-muted text-small mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 border-t py-3"
+          >
+            <span class="select-none"
+              >{{ ADMISSION_TYPE_LABELS[q.exam.admissionType] }}，{{
+                QUESTION_TYPE_LABELS[q.type]
+              }}題</span
+            >
+            <ul v-if="q.subjects.length" class="flex flex-wrap gap-1.5" aria-label="考科">
+              <li v-for="s in q.subjects" :key="s.slug">
+                <AppBadge
+                  :to="`/questions?subject=${s.slug}`"
+                  :aria-label="`練習考科：${s.name}（跨校）`"
+                  >{{ s.name }}</AppBadge
+                >
               </li>
             </ul>
-          </RenderBoundary>
-
-          <section v-if="answerTitle" class="mt-6">
-            <!-- 按鈕固定在標題列(不隨展開/摺疊移動位置);預設收合,查閱頁仍以「先自己想」為主。 -->
-            <div class="flex items-center gap-2">
-              <SectionHeading>{{ answerTitle }}</SectionHeading>
-              <AppBadge v-if="q.explanation" intent="meta">{{
-                REVIEW_STATUS_LABELS[q.explanation.reviewStatus]
-              }}</AppBadge>
-              <AppButton
-                :intent="showAnswer ? 'ghost' : 'secondary'"
-                size="sm"
-                class="ml-auto"
-                @click="showAnswer = !showAnswer"
-                >{{ showAnswer ? "隱藏" : "顯示" }}{{ answerTitle }}</AppButton
-              >
-            </div>
-
-            <template v-if="showAnswer && q.explanation">
-              <!-- Explanation renders on the blackboard too (chalk prose + dark-green code),
-                   matching the stem; <AppBoard> applies the same treatment. -->
-              <RenderBoundary label="解析">
-                <AppBoard :value="q.explanation.standardAnswer" size="sm" class="mt-2" />
-              </RenderBoundary>
-              <p class="text-muted text-caption mt-3">AI 生成解析,僅供參考。</p>
-            </template>
-          </section>
-
-          <!-- 同卷上下題切換(依題序);頭/尾題對應端 disable。亦支援左右方向鍵。 -->
-          <nav
-            class="border-default mt-8 flex items-center justify-between gap-3 border-t pt-4"
-            aria-label="同卷題目切換"
-          >
+            <AppLink v-if="q.sourceUrl" :to="q.sourceUrl" class="sm:ml-auto">官方原始試題</AppLink>
             <AppButton
               intent="ghost"
-              :to="q.prev ? `/questions/${q.prev.externalId}` : undefined"
-              :disabled="!q.prev"
-              :icon="icons.prev"
-              :aria-label="q.prev ? `上一題:第 ${q.prev.number} 題` : '已是本卷首題'"
+              :icon="icons.report"
+              :class="!q.sourceUrl && 'sm:ml-auto'"
+              @click="showReportDialog = true"
+              >回報錯誤</AppButton
             >
-              上一題<span v-if="q.prev" class="text-muted ml-1">第 {{ q.prev.number }} 題</span>
-            </AppButton>
-            <AppButton
-              intent="ghost"
-              :to="q.next ? `/questions/${q.next.externalId}` : undefined"
-              :disabled="!q.next"
-              :trailing-icon="icons.next"
-              :aria-label="q.next ? `下一題:第 ${q.next.number} 題` : '已是本卷末題'"
-            >
-              <span v-if="q.next" class="text-muted mr-1">第 {{ q.next.number }} 題</span>下一題
-            </AppButton>
-          </nav>
+          </footer>
         </article>
       </QueryState>
+    </UContainer>
+
+    <!-- Small screens: the same controls within thumb reach. Sticky, not fixed, so it ends with the
+         question and never covers the site footer. -->
+    <div
+      v-if="q"
+      class="border-default sticky bottom-0 z-10 border-t bg-default pb-(--safe-bottom) lg:hidden"
+    >
+      <nav class="mx-auto flex max-w-176 items-center gap-2 px-3 py-2" aria-label="作答與切換題目">
+        <IconButton
+          :icon="icons.prev"
+          label="上一題"
+          :to="q.prev ? `/questions/${q.prev.externalId}` : undefined"
+          :disabled="!q.prev"
+        />
+        <AppButton
+          v-if="passage"
+          intent="ghost"
+          size="lg"
+          class="min-h-touch flex-1 justify-center"
+          @click="showPassage = true"
+          >看篇章</AppButton
+        >
+        <AppButton
+          size="lg"
+          class="min-h-touch flex-1 justify-center"
+          :intent="showAnswer ? 'secondary' : 'primary'"
+          :disabled="!hasAnswer"
+          @click="toggleAnswer"
+          >{{ answerAction }}</AppButton
+        >
+        <IconButton
+          :icon="icons.next"
+          label="下一題"
+          :to="q.next ? `/questions/${q.next.externalId}` : undefined"
+          :disabled="!q.next"
+        />
+      </nav>
     </div>
+
+    <USlideover
+      v-if="passage"
+      v-model:open="showPassage"
+      side="bottom"
+      title="共用篇章"
+      :description="source"
+      :ui="{ content: 'max-h-[80dvh]' }"
+    >
+      <template #body>
+        <QuestionText :value="onPaper" kind="passage" class="mx-auto" />
+      </template>
+    </USlideover>
 
     <ErrorReportDialog
       v-if="q"
       v-model:open="showReportDialog"
       :question-external-id="q.externalId"
     />
-  </UContainer>
+  </div>
 </template>

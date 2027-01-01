@@ -312,7 +312,7 @@ const demoState = ref<(typeof demoStates)[number]>("data");
           互動清單列 {{ n }} · hover 提亮
         </AppListRow>
       </AppList>
-      <AppBoard :prose="false">
+      <AppBoard>
         <p>Board 黑板面 · board-ink 粉筆字（解題題幹用）</p>
       </AppBoard>
     </section>
@@ -342,7 +342,7 @@ const demoState = ref<(typeof demoStates)[number]>("data");
         <blockquote>引用區塊範例。</blockquote>
       </div>
       <!-- Same prose on the blackboard surface → chalk text + chalk links (Board's .board.prose). -->
-      <AppBoard size="sm">
+      <AppBoard prose>
         <p>黑板題幹：<a href="#">連結</a> 與 <code>code</code> 在粉筆色下的呈現。</p>
       </AppBoard>
     </section>
