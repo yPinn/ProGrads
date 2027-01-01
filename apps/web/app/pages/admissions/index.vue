@@ -13,6 +13,7 @@ import { seasonLine } from "~/utils/admission-season";
 import {
   admissionFigures,
   channelLine,
+  choiceOptions,
   MAX_COMPARED,
   noPapersLine,
   parsePicks,
@@ -41,8 +42,9 @@ const school = computed({
   get: () => param("school"),
   set: (s) => void router.push(withParams({ school: s, dept: undefined })),
 });
+// A department means nothing without its school, so a link missing the school starts at the picker.
 const dept = computed({
-  get: () => param("dept"),
+  get: () => (school.value ? param("dept") : undefined),
   set: (d) => void router.push(withParams({ dept: d })),
 });
 
@@ -70,6 +72,14 @@ const view = computed({
     );
   },
 });
+// The department the reader came from, when a full comparison had no room for it.
+const leftOut = computed(
+  () =>
+    side.value &&
+    !!dept.value &&
+    picks.value.length >= MAX_COMPARED &&
+    !picks.value.includes(pickId(dept.value)),
+);
 function togglePick(id: string) {
   const cmp = picks.value.includes(id) ? picks.value.filter((p) => p !== id) : [...picks.value, id];
   void router.replace(withParams({ cmp: cmp.join(",") || undefined }));
@@ -297,6 +307,10 @@ const FIGURE_LABELS = ["名額", "報名人數", "錄取率"];
       </div>
 
       <template v-if="side">
+        <p v-if="leftOut" role="status" class="text-small mb-3">
+          對照已滿 {{ MAX_COMPARED }} 個，{{ schoolName }} {{ deptName }}
+          不在表中。移除一個後，就能從左側加入。
+        </p>
         <EmptyState v-if="!picks.length">從系所清單點選要對照的系所，可以跨校。</EmptyState>
         <AdmissionCompare
           v-else
@@ -360,6 +374,9 @@ const FIGURE_LABELS = ["名額", "報名人數", "錄取率"];
                     ></span
                   >
                   <span class="flex flex-wrap gap-x-4">
+                    <span v-if="choiceOptions(p)" class="text-muted text-small w-full">{{
+                      choiceOptions(p)
+                    }}</span>
                     <PracticeSubject
                       v-for="s in p.subjects"
                       :key="s.slug"

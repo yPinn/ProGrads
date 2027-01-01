@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import type { AdmissionRound } from "@prograds/shared";
+import type { AdmissionRound, AdmissionRoundPaper } from "@prograds/shared";
 import { computed } from "vue";
 import { useAdmissionCompare } from "~/composables/useAdmissionCompare";
 import {
   admissionFigures,
   channelLine,
+  choiceOptions,
+  isShared,
   noPapersLine,
   roundsOfYear,
   scoringLine,
@@ -44,6 +46,10 @@ const cols = computed(() =>
 );
 const shared = computed(() => sharedSubjects(cols.value.map((c) => c.r)));
 
+// A paper named after its one subject needs a single line.
+const isOwnSubject = (p: AdmissionRoundPaper) =>
+  p.subjects.length === 1 && p.subjects[0]?.name === p.name;
+
 const facts: { label: string; text: (r: AdmissionRound) => string }[] = [
   { label: "採計方式", text: (r) => scoringLine(r) || "未註明" },
   { label: "同分參酌", text: (r) => r.tiebreak.join("、") || "未註明" },
@@ -54,7 +60,7 @@ const facts: { label: string; text: (r: AdmissionRound) => string }[] = [
 <template>
   <div>
     <p v-if="shared.size" class="text-muted text-small mb-3 select-none">
-      <span class="marker text-default">螢光筆</span> 表示這幾組都考的科目
+      <span class="marker text-default">螢光筆</span> 表示這幾組都必考的科目
     </p>
 
     <div
@@ -117,13 +123,23 @@ const facts: { label: string; text: (r: AdmissionRound) => string }[] = [
           <tr>
             <th scope="row">考科</th>
             <td v-for="c in cols" :key="c.id" class="text-body" :class="c.edge">
-              <ul v-if="c.r.papers.length" class="space-y-0.5">
-                <li v-for="s in sharedFirst(c.r, shared)" :key="s.slug">
-                  <PracticeSubject
-                    :subject="s"
-                    :practicable="practicable.has(s.slug)"
-                    :class="shared.has(s.slug) && 'marker'"
-                  />
+              <ul v-if="c.r.papers.length" class="space-y-1.5">
+                <li v-for="p in sharedFirst(c.r.papers, shared)" :key="p.name">
+                  <template v-if="!isOwnSubject(p)">
+                    {{ p.name }}
+                    <p v-if="choiceOptions(p)" class="text-muted text-small">
+                      {{ choiceOptions(p) }}
+                    </p>
+                  </template>
+                  <span class="flex flex-wrap gap-x-3" :class="!isOwnSubject(p) && 'text-small'">
+                    <PracticeSubject
+                      v-for="s in p.subjects"
+                      :key="s.slug"
+                      :subject="s"
+                      :practicable="practicable.has(s.slug)"
+                      :class="isShared(p, s.slug, shared) && 'marker'"
+                    />
+                  </span>
                 </li>
               </ul>
               <span v-else class="text-muted text-small">{{ noPapersLine(c.r) }}</span>

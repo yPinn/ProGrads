@@ -1,4 +1,4 @@
-import type { AdmissionGroup, AdmissionRound } from "@prograds/shared";
+import type { AdmissionGroup, AdmissionRound, AdmissionRoundPaper } from "@prograds/shared";
 import { ADMISSION_METHOD_LABELS, ADMISSION_TYPE_LABELS } from "~/utils/admission-labels";
 import { admitRate } from "~/utils/admit-rate";
 
@@ -73,24 +73,46 @@ export function yearsOf(groups: AdmissionGroup[]): number[] {
   return [...years].sort((a, b) => b - a);
 }
 
-export function subjectsOf(r: Pick<AdmissionRound, "papers">) {
-  return [...new Map(r.papers.flatMap((p) => p.subjects).map((s) => [s.slug, s])).values()];
+type Paper = Pick<AdmissionRoundPaper, "name" | "note" | "subjects">;
+
+// A paper where the candidate picks what to answer, so none of its subjects is required. Brochures
+// put it in the paper's name (離散數學或線性代數) or, for a bare 選考科目, only in the note.
+export function isChoicePaper(p: Paper): boolean {
+  return /或|擇一|任選|選考|[二三四五][選擇][一二]/.test(`${p.name} ${p.note ?? ""}`);
 }
 
-// Subjects that every listed round with a written exam asks for: study once, apply to all.
+// What there is to pick from and how many, for a paper whose name does not say:
+// "統計學 / 生產管理 / 人因工程 三選一". Subjects outside our list appear only here. The note is cut
+// after the rule, because what follows are remarks for the editors.
+export function choiceOptions(p: Paper): string | undefined {
+  if (/或|[選擇][一二]/.test(p.name)) return undefined;
+  return /^.*?(?:[二三四五][選擇][一二]|任選[一二]科|選考)/.exec(p.note ?? "")?.[0];
+}
+
+const requiredSlugs = (p: Paper) => (isChoicePaper(p) ? [] : p.subjects.map((s) => s.slug));
+
+// Subjects that every listed round with a written exam requires: study once, apply to all. A round
+// whose subjects are all a choice, or not in our subject list, requires none of them for certain.
 // Empty for fewer than two such rounds, where "shared" says nothing.
-export function sharedSubjects(rounds: Pick<AdmissionRound, "papers">[]): Set<string> {
-  const sets = rounds.map((r) => subjectsOf(r).map((s) => s.slug)).filter((s) => s.length);
-  const [first, ...rest] = sets;
+export function sharedSubjects(rounds: { papers: Paper[] }[]): Set<string> {
+  const [first, ...rest] = rounds
+    .filter((r) => r.papers.length)
+    .map((r) => new Set(r.papers.flatMap(requiredSlugs)));
   if (!first || !rest.length) return new Set();
-  return new Set(first.filter((slug) => rest.every((s) => s.includes(slug))));
+  return new Set([...first].filter((slug) => rest.every((slugs) => slugs.has(slug))));
 }
 
-// Shared subjects lead in one common order, so they line up across the columns.
-export function sharedFirst(r: Pick<AdmissionRound, "papers">, shared: Set<string>) {
+export const isShared = (p: Paper, slug: string, shared: Set<string>) =>
+  shared.has(slug) && !isChoicePaper(p);
+
+// Papers with a shared subject lead in one common order, so they line up across the columns.
+export function sharedFirst<P extends Paper>(papers: P[], shared: Set<string>): P[] {
   const order = [...shared];
-  const rank = (slug: string) => (shared.has(slug) ? order.indexOf(slug) : order.length);
-  return subjectsOf(r).sort((a, b) => rank(a.slug) - rank(b.slug));
+  const rank = (p: P) => {
+    const ranks = requiredSlugs(p).filter((slug) => shared.has(slug));
+    return ranks.length ? Math.min(...ranks.map((slug) => order.indexOf(slug))) : order.length;
+  };
+  return [...papers].sort((a, b) => rank(a) - rank(b));
 }
 
 export const MAX_COMPARED = 8;

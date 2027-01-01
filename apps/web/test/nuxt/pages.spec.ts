@@ -191,6 +191,7 @@ describe("admissions page", () => {
           { id: "s2", slug: "control", name: "控制系統" },
         ],
       },
+      { name: "作業研究", section: null, weight: 50, note: null, subjects: [] },
     ],
   };
   const school = { id: "sc1", slug: "ntu", name: "臺灣大學" };
@@ -239,7 +240,30 @@ describe("admissions page", () => {
     await vi.waitFor(() => expect(wrapper.find("table").exists()).toBe(true));
     expect(useRouter().currentRoute.value.query).toMatchObject({ view: "side", cmp: "ntu.ee" });
     expect(wrapper.get("table").text()).toContain("電機工程學系");
+    await vi.waitFor(() => expect(wrapper.get("table").text()).toContain("作業研究"));
     vi.unstubAllGlobals();
+  });
+
+  it("says so when a full comparison has no room for the department on screen", async () => {
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const full = Array.from({ length: 8 }, (_, i) => `ntu.d${i}`).join(",");
+    const wrapper = await mountSuspended(AdmissionsPage, {
+      route: `/admissions?school=ntu&dept=ee&view=side&cmp=${full}`,
+    });
+    await vi.waitFor(() =>
+      expect(wrapper.get("[role=status]").text()).toContain("臺灣大學 電機工程學系"),
+    );
+    vi.unstubAllGlobals();
+  });
+
+  it("starts at the school picker when the link lost its school", async () => {
+    const wrapper = await mountSuspended(AdmissionsPage, { route: "/admissions?dept=ee" });
+    expect(wrapper.get("h1").text()).toBe("報名資訊");
+    await vi.waitFor(() => expect(wrapper.text()).toContain("快速選擇學校"));
   });
 });
 

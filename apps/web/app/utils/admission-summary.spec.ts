@@ -3,6 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   admissionFigures,
   channelLine,
+  choiceOptions,
+  isChoicePaper,
+  isShared,
   MAX_COMPARED,
   noPapersLine,
   parsePicks,
@@ -10,7 +13,6 @@ import {
   scoringLine,
   sharedFirst,
   sharedSubjects,
-  subjectsOf,
   yearsOf,
 } from "./admission-summary";
 
@@ -87,6 +89,38 @@ describe("rounds and years", () => {
   });
 });
 
+const paper = (name: string, slugs: string[], note: string | null = null) => ({
+  name,
+  note,
+  subjects: slugs.map((slug) => ({ id: slug, slug, name: slug })),
+});
+
+describe("choice papers", () => {
+  it("are recognised by the name or, for a bare 選考科目, by the note", () => {
+    const pick = [
+      paper("離散數學或線性代數", ["dm", "la"]),
+      paper("經濟學或統計學(擇一應考)", ["econ", "stat"]),
+      paper("電子學、電磁學、近代物理(任選二)", ["em"]),
+      paper("選考科目", ["mgmt", "econ"], "管理學 / 經濟學 二選一"),
+    ];
+    expect(pick.map(isChoicePaper)).toEqual([true, true, true, true]);
+    expect(isChoicePaper(paper("離散數學與線性代數", ["dm", "la"], "加權 x1.0"))).toBe(false);
+  });
+
+  it("state the options only when the name leaves them out, without the editors' remarks", () => {
+    const options = (name: string, note: string | null) => choiceOptions(paper(name, [], note));
+    expect(options("選考科目", "作業研究 / 生產管理 三選一（無對映 slug）")).toBe(
+      "作業研究 / 生產管理 三選一",
+    );
+    expect(options("選考科目", "經濟學 / 統計學 任選二科")).toBe("經濟學 / 統計學 任選二科");
+    expect(options("選考科目", "邏輯設計 / 電子學 選考(僅電子學有對映 slug)")).toBe(
+      "邏輯設計 / 電子學 選考",
+    );
+    expect(options("電子學或電磁學", "二擇一, 3001/3007")).toBeUndefined();
+    expect(options("英文", null)).toBeUndefined();
+  });
+});
+
 describe("shared subjects", () => {
   it("are those every written exam asks for, ignoring rounds without one", () => {
     expect([...sharedSubjects([sits("os", "ds", "la"), sits("la", "ds"), round()])]).toEqual([
@@ -98,14 +132,29 @@ describe("shared subjects", () => {
     expect(sharedSubjects([sits("os"), round()]).size).toBe(0);
     expect(sharedSubjects([]).size).toBe(0);
   });
-  it("come first, in the same order in every column", () => {
-    const shared = new Set(["ds", "la"]);
-    expect(sharedFirst(sits("la", "os", "ds"), shared).map((s) => s.slug)).toEqual([
-      "ds",
+  it("leave out what one group may skip, and a group whose subject we do not know", () => {
+    const choice = paper("離散數學或線性代數", ["dm", "la"]);
+    expect([
+      ...sharedSubjects([{ papers: [choice, paper("os", ["os"])] }, sits("la", "os")]),
+    ]).toEqual(["os"]);
+    expect(sharedSubjects([{ papers: [paper("作業研究", [])] }, sits("os"), sits("os")]).size).toBe(
+      0,
+    );
+    expect(isShared(choice, "la", new Set(["la"]))).toBe(false);
+  });
+  it("come first, in the same order in every column, with every paper kept", () => {
+    const papers = [
+      paper("作業研究", []),
+      paper("ds或la", ["ds", "la"]),
+      paper("la", ["la"]),
+      paper("os與ds", ["os", "ds"]),
+    ];
+    expect(sharedFirst(papers, new Set(["ds", "la"])).map((p) => p.name)).toEqual([
+      "os與ds",
       "la",
-      "os",
+      "作業研究",
+      "ds或la",
     ]);
-    expect(subjectsOf(sits("os", "os"))).toHaveLength(1);
   });
 });
 
