@@ -20,7 +20,7 @@ function check(validator: ContentValidator, rel: string, raw: string) {
   }
 }
 
-const question = (body: string) =>
+const question = (body: string, status = "ai_generated") =>
   check(
     questionsValidator,
     "ntu/2026/test/q01.md",
@@ -33,6 +33,7 @@ const question = (body: string) =>
       "question_type: mc",
       'source_url: ""',
       "license_status: school_official",
+      "review_status: " + status,
       "---",
       body,
     ].join("\n"),
@@ -75,6 +76,12 @@ describe("question body validation", () => {
       assert.deepEqual(r.errors, []);
       assert.ok(r.warnings?.[0]?.includes(claim));
     });
+  it("accepts 無 as the answer of a flagged question only", () => {
+    const none = stem + choices + "## 答案\n無";
+    assert.deepEqual(question(none, "flagged").errors, []);
+    assert.deepEqual(parseQuestionBody(none, true).correctLabels, []);
+    assert.match(question(none).errors.join(), /needs review_status flagged/);
+  });
   it("accepts the six sections and a multi-select answer", () => {
     const r = question("## 題組篇章\nintro\n" + valid + ",B\n## 標準解答\nx\n## 知識點延伸\ny");
     assert.deepEqual(r.errors, []);

@@ -71,11 +71,16 @@ export function parseQuestionBody(md: string, isChoice: boolean) {
   const options = sections.get("選項") ?? "";
   const answer = sections.get("答案") ?? "";
   const choices = parseChoices(options);
-  const correctLabels = parseAnswer(answer);
+  // "無" states that no choice is right; only a flagged question may say so (see validate/questions.ts).
+  const noCorrectChoice = isChoice && answer === "無";
+  const correctLabels = noCorrectChoice ? [] : parseAnswer(answer);
   if (isChoice) {
     if (!choices.length || choices.some((choice) => !choice.contentMd))
       errors.push('missing or invalid "## 選項"');
-    if (!correctLabels.length || correctLabels.some((label) => !/^[A-Z]$/.test(label)))
+    if (
+      !noCorrectChoice &&
+      (!correctLabels.length || correctLabels.some((label) => !/^[A-Z]$/.test(label)))
+    )
       errors.push('missing or invalid "## 答案"');
     const labels = new Set(choices.map((c) => c.label));
     if (labels.size !== choices.length) errors.push("duplicate choice label");
@@ -88,6 +93,7 @@ export function parseQuestionBody(md: string, isChoice: boolean) {
     questionMd,
     choices,
     correctLabels,
+    noCorrectChoice,
     standardAnswer: sections.get("標準解答") ?? "",
     passage: sections.get("題組篇章"),
     knowledgeExtension: sections.get("知識點延伸"),

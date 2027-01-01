@@ -158,6 +158,9 @@ export const questionsValidator: ContentValidator = {
 
     const body = parseQuestionBody(content, fm.question_type === "mc");
     const errors = body.errors.map((message) => rel + ": " + message);
+    if (body.noCorrectChoice && fm.review_status !== "flagged") {
+      errors.push(`${rel}: answer "無" needs review_status flagged`);
+    }
     const claim = /官方(?:答案|解答|取)/.exec(content);
     const warnings = claim ? [rel + ": verify source for " + claim[0]] : [];
     if (fm.question_id !== path_.questionId) {
