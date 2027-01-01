@@ -25,10 +25,11 @@ export function nodeText(n: MDCNode | MDCRoot): string {
   return "children" in n ? n.children.map(nodeText).join("") : "";
 }
 
-// MDC reads plain [text] as an inline span and drops the brackets, turning B[i] into Bi.
+// MDC reads plain [text] as an inline span and drops the brackets, turning B[i] into Bi. Formulas are
+// left alone: KaTeX lays out subscripts and fractions with bare spans of its own.
 function restoreBrackets(nodes: MDCNode[]): MDCNode[] {
   return nodes.flatMap((n) => {
-    if (n.type !== "element") return [n];
+    if (n.type !== "element" || String(n.props?.className).includes("katex")) return [n];
     const children = restoreBrackets(n.children);
     return n.tag === "span" && !Object.keys(n.props ?? {}).length
       ? [text("["), ...children, text("]")]

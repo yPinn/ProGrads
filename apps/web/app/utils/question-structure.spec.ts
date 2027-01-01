@@ -1,10 +1,18 @@
 import { describe, expect, it } from "vitest";
 import type { MDCElement, MDCNode, MDCRoot } from "@nuxtjs/mdc";
 import { parseMarkdown } from "@nuxtjs/mdc/runtime";
+import rehypeKatex from "rehype-katex";
+import remarkMath from "remark-math";
 import { arrangeQuestionText, nodeText, type QuestionTextKind } from "./question-structure";
 
+// The same plugins as nuxt.config.ts: formulas bring spans of their own.
+const parse = (md: string) =>
+  parseMarkdown(md, {
+    remark: { plugins: { "remark-math": { instance: remarkMath } } },
+    rehype: { plugins: { "rehype-katex": { instance: rehypeKatex } } },
+  });
 async function arrange(md: string, kind: QuestionTextKind): Promise<MDCRoot> {
-  return arrangeQuestionText((await parseMarkdown(md)).body, kind);
+  return arrangeQuestionText((await parse(md)).body, kind);
 }
 const elements = (root: MDCRoot) =>
   root.children.filter((n: MDCNode): n is MDCElement => n.type === "element");
@@ -15,6 +23,13 @@ describe("arrangeQuestionText", () => {
     expect(nodeText(await arrange("Every access to B[i] misses.", "choice"))).toBe(
       "Every access to B[i] misses.",
     );
+  });
+
+  it("adds no brackets to formulas or code", async () => {
+    const md =
+      "Let $a_n$ be $\\frac{a}{b}$ and `c[j]`, as in B[i].\n\n$$x_1$$\n\n```c\nd[k] = 1;\n```";
+    const plain = nodeText((await parse(md)).body);
+    expect(nodeText(await arrange(md, "stem"))).toBe(plain.replace("Bi.", "B[i]."));
   });
 
   it("hangs enumerated paragraphs in a stem", async () => {
