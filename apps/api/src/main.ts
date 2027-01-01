@@ -11,7 +11,10 @@ import { HttpExceptionFilter } from "./common/http-exception.filter.js";
 import type { Env } from "./config/env.js";
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter(), {
+  // Rate limits key on request.ip, so read it from X-Forwarded-For when the peer is the local proxy.
+  // Use address ranges, not a hop count: Fastify treats a numeric trustProxy as "trust nothing".
+  const adapter = new FastifyAdapter({ trustProxy: "loopback, uniquelocal" });
+  const app = await NestFactory.create<NestFastifyApplication>(AppModule, adapter, {
     bufferLogs: true,
   });
   app.useLogger(app.get(Logger));

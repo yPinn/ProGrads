@@ -35,8 +35,7 @@
 
 - 目前所有端點免登入。登入於第二階段才做，屆時 JWT 放 httpOnly cookie、網域設父網域（見 [06-decisions.md](06-decisions.md) D17）。
 - 提醒訂閱（規劃中）不需登入，採 email double opt-in。
-- 限流：`@nestjs/throttler` 全域每個來源 IP 每分鐘 100 次（`THROTTLE_TTL`／`THROTTLE_LIMIT` 可調），`POST /reports` 每分鐘 5 次，`/health` 不限。計數存在記憶體，只適用單一 process。Cloudflare 側規則在 dashboard 設定，不在 repo。
-  **已知缺口**：API 未設定 Fastify `trustProxy`，在反向代理後方看到的來源都是代理的 IP，額度會由所有訪客共用。
+- 限流：`@nestjs/throttler` 全域每個來源 IP 每分鐘 100 次（`THROTTLE_TTL`／`THROTTLE_LIMIT` 可調），`POST /reports` 每分鐘 5 次，`/health` 不限。計數存在記憶體，只適用單一 process。Cloudflare 側規則在 dashboard 設定，不在 repo。來源 IP 的判定與對反向代理的要求見 [01-architecture.md](01-architecture.md) §部署拓樸。
 - CORS：只允許 `WEB_BASE_URL`，以及選填的 `WEB_ADDITIONAL_ORIGIN`；`credentials: true` 是為日後的 cookie 預留。
 
 ## 邊界驗證

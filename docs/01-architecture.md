@@ -17,6 +17,7 @@ SEO 是命脈、非營利要省成本、開源要好協作、AI 內容工廠與�
 
 - **前端建置閘門**：Pages 由 Git 觸發建置，`tools/wait-for-pages-ci.mjs` 會等同一個 commit 的 CI 成功才放行，並確認它仍是 `main` 的最新 commit。
 - **API 容器**只綁 `127.0.0.1`，由前方的反向代理對外。`PROGRADS_DB_PASSWORD` 必填，其餘變數與預設值見 `deploy/compose.prod.yaml`。
+- **訪客 IP**：API 只信任來自 loopback 與私有網段的 `X-Forwarded-For`，取最右邊的公開 IP 作為限流依據。對外網域經過 Cloudflare，所以 server 上的代理傳給 API 的最後一個公開 IP 必須是訪客。Cloudflare Tunnel 直接符合；若是 nginx 之類的代理，要先用 `CF-Connecting-IP` 還原訪客 IP（且只接受 Cloudflare 網段的連線），否則取到的會是 Cloudflare 節點的 IP。
 - **CORS** 只允許 `WEB_BASE_URL`；換網域期間可用 `WEB_ADDITIONAL_ORIGIN` 多允許一個來源。
 
 分支與環境策略見 [06-decisions.md](06-decisions.md) D11、D12。

@@ -60,7 +60,7 @@
 
 - [x] CORS、helmet、統一錯誤信封已全域接線（`apps/api/src/main.ts`、`common/http-exception.filter.ts`）。
 - [x] `@nestjs/throttler` 全域限流，`POST /reports` 另有更嚴格的上限。
-- [ ] 設定 Fastify `trustProxy`。正式站的 API 在反向代理後方，未設定時所有訪客共用同一份限流額度，正常流量就可能被擋。
+- [x] 設定 Fastify `trustProxy`，限流依訪客 IP 計算。API 需手動重新部署才生效；上線後要確認 server 上的代理有正確傳遞訪客 IP，見 [01-architecture.md](01-architecture.md) §部署拓樸。
 - [ ] Cloudflare 側限流規則（於 dashboard 手動設定，不在 repo）。
 
 原則（持續適用，非單次任務）：公開內容端點維持免登入；高成本功能一律 gated 或延後。
