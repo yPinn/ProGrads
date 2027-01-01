@@ -12,11 +12,11 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "mupdf": "^1.28.1"
+    "mupdf": "^1.28.6"
   },
   "devDependencies": {
-    "@types/node": "^25.9.6",
-    "tsx": "^4.23.13",
+    "@types/node": "^25.9.13",
+    "tsx": "^4.23.18",
     "typescript": "^6.0.3"
   }
 }
