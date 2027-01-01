@@ -83,7 +83,9 @@ const tokens = JSON.parse(readFileSync(SRC, "utf8"));
 
 const { count, unresolved } = validate(tokens);
 if (unresolved.length) {
-  console.error(`✗ ${unresolved.length} unresolved alias(es):\n  ${unresolved.join("\n  ")}`);
+  console.error(
+    `tokens.legacy.json: ${unresolved.length} unresolved alias(es)\n  ${unresolved.join("\n  ")}`,
+  );
   process.exit(1);
 }
 
@@ -92,13 +94,4 @@ const result = { $metadata: tokens.$metadata, $themes: tokens.$themes };
 for (const set of tokens.$metadata.tokenSetOrder) result[set] = convert(tokens[set], null);
 writeFileSync(OUT, JSON.stringify(result, null, 2) + "\n");
 
-const counts = {};
-(function tally(node) {
-  if (!node || typeof node !== "object") return;
-  if ("type" in node && "value" in node) counts[node.type] = (counts[node.type] || 0) + 1;
-  else for (const [k, v] of Object.entries(node)) if (!k.startsWith("$")) tally(v);
-})(result);
-
-console.log(
-  `✓ tokens.json → tokens.legacy.json (${count} aliases, types: ${JSON.stringify(counts)})`,
-);
+console.log(`tokens.legacy.json: written, ${count} aliases`);

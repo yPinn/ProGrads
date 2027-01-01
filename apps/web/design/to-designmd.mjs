@@ -297,6 +297,6 @@ app-owned interactive elements (Nuxt UI components ship their own).
 
 writeFileSync(OUT, y + body);
 console.log(
-  `✓ tokens.json -> DESIGN.md (${Object.keys(colors).length} colors, ` +
-    `${Object.keys(typography).length} type styles, ${Object.keys(components).length} components)`,
+  `DESIGN.md: written, ${Object.keys(colors).length} colors, ` +
+    `${Object.keys(typography).length} type styles, ${Object.keys(components).length} components`,
 );

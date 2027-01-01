@@ -12,8 +12,14 @@ async function main(): Promise<void> {
     const { trackIdBySlug, counts } = await seedTaxonomy(prisma);
     const schoolCounts = await seedSchools(prisma, trackIdBySlug);
     const kpCounts = await seedKnowledgePoints(prisma);
+    const totals = Object.entries({
+      ...counts,
+      ...schoolCounts,
+      "knowledge point groups": kpCounts.groups,
+      "knowledge points": kpCounts.leaves,
+    });
     // eslint-disable-next-line no-console
-    console.log("seed complete:", { ...counts, ...schoolCounts, ...kpCounts });
+    console.log(`seed: ${totals.map(([name, count]) => `${count} ${name}`).join(", ")}`);
   });
 }
 

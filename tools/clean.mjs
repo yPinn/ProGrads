@@ -20,11 +20,14 @@ const packages = ["apps", "packages", "tools"].flatMap((group) =>
     .map((entry) => `${group}/${entry.name}`),
 );
 
+const removed = [];
 for (const dir of [".", ...packages]) {
   for (const name of generated) {
     const target = path.join(root, dir, name);
     if (!existsSync(target)) continue;
     rmSync(target, { recursive: true, force: true });
-    console.log(`Removed ${path.relative(root, target)}`);
+    removed.push(path.relative(root, target));
   }
 }
+console.log(`clean: ${removed.length} folder(s) removed`);
+for (const target of removed) console.log(`  ${target}`);

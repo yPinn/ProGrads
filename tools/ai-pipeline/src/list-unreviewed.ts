@@ -19,7 +19,7 @@ function main(): void {
   if (!root) {
     // eslint-disable-next-line no-console
     console.log(
-      "ai-pipeline: CONTENT_DIR not set — nothing to list. Clone ProGrads-content and set CONTENT_DIR in .env.",
+      "list-unreviewed: CONTENT_DIR is not set, nothing to list. Clone ProGrads-content and set CONTENT_DIR in .env.",
     );
     return;
   }
@@ -31,9 +31,7 @@ function main(): void {
   });
 
   // eslint-disable-next-line no-console
-  console.log(
-    `unreviewed: ${unreviewed.length}/${files.length} file(s) generated but not yet reviewed\n`,
-  );
+  console.log(`list-unreviewed: ${unreviewed.length} of ${files.length} file(s) need review`);
 
   for (const rel of unreviewed) {
     const raw = readFileSync(path.join(root, rel), "utf8");

@@ -17,8 +17,7 @@ export interface CheckResult {
 }
 
 export interface ContentValidator {
-  label: string; // summary prefix, e.g. "validate-faculty"
-  reportWarnings?: boolean; // append ", N warning(s)" to the summary (questions only)
+  label: string; // summary prefix, e.g. "validate faculty"
   match(rel: string): boolean;
   checkFile(rel: string, full: string): CheckResult;
   finalize?(records: unknown[]): { errors: string[]; warnings?: string[] };
@@ -47,7 +46,7 @@ export function formatZodIssues(err: { issues: ReadonlyArray<ZodIssueLike> }): s
 }
 
 // Walk, filter, per-file check, cross-file finalize, then print the summary + issues and
-// exit(1) on any error. Exit code / message format match the pre-refactor per-type scripts.
+// exit(1) on any error.
 export function runValidator(v: ContentValidator, dir: string): void {
   const root = resolveRoot(dir);
   const files = walkFiles(root).filter((rel) => v.match(rel));
@@ -71,11 +70,12 @@ export function runValidator(v: ContentValidator, dir: string): void {
     if (fin.warnings) warnings.push(...fin.warnings);
   }
 
-  let summary = `${v.label}: ${files.length} file(s), ${ok} parsed ok, ${errors.length} error(s)`;
-  if (v.reportWarnings) summary += `, ${warnings.length} warning(s)`;
+  const counts = [`${files.length} file(s)`, `${errors.length} error(s)`];
+  if (ok < files.length) counts.push(`${files.length - ok} unreadable`);
+  if (warnings.length > 0) counts.push(`${warnings.length} warning(s)`);
 
-  console.warn(summary);
-  for (const w of warnings) console.warn(`  ⚠ ${w}`);
+  console.warn(`${v.label}: ${counts.join(", ")}`);
+  for (const w of warnings) console.warn(`  warning: ${w}`);
   for (const e of errors) console.error(`  ${e}`);
   if (errors.length > 0) process.exit(1);
 }

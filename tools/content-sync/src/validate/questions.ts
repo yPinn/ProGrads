@@ -115,8 +115,7 @@ export function checkKnowledgePointSlugs(
 }
 
 export const questionsValidator: ContentValidator = {
-  label: "validate-questions",
-  reportWarnings: true,
+  label: "validate questions",
   match: (rel) => rel.endsWith(".md"),
   checkFile(rel, full): CheckResult {
     let data: unknown;

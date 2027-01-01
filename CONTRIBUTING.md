@@ -102,6 +102,7 @@ pnpm dev                                  # 前端 http://localhost:3000、API h
   - **程式碼註解一律英文**、精簡、解釋 _why_ 而非 _what_，能連結 `docs/` 就連結。中文僅保留在無法乾淨英譯處：檔案內的字面標記（如 `## 題目`、`## 標準解答`）、考卷/系所官方名稱、被引用的畫面文案，以及 zh-TW 日期格式輸出。Zod `.describe()` 為對外 API 文件字串，維持中文。
   - **文件與 README 用繁中**；README 標題統一 `# <名稱> — <一句話描述>`。`docs/` 為規格/決策的唯一來源，新增決策補 `docs/06-decisions.md`。
   - seed 檔（`packages/db/prisma/seed/`）標註中文參照資料，維持中文。
+- **腳本輸出**：一行結果 `<名稱>: <結果>`，細節縮排兩格列在下方，問題寫到 stderr。不用裝飾符號；`report-*` 表格裡的記號是資料，不在此限。結束代碼 0 為成功、1 為檢查未通過或執行失敗、2 為參數錯誤。
 - 不可變優先、小檔案高內聚、邊界以 Zod 驗證、錯誤完整處理（見 [docs/05-api-conventions.md](docs/05-api-conventions.md)）。
 - 測試：app 與 package 用 **Vitest**，`apps/web` 與 `apps/api` 的覆蓋率門檻設在各自的 `vitest.config.ts`，未達標測試即失敗；E2E 尚未實作（見 [docs/09-roadmap.md](docs/09-roadmap.md)）。`tools/` 用 Node 內建 test runner。指令一律從 root 跑，見上方常用指令與 [docs/06-decisions.md](docs/06-decisions.md) D16。
 

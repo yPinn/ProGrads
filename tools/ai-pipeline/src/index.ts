@@ -19,7 +19,7 @@ function main(): void {
   if (!root) {
     // eslint-disable-next-line no-console
     console.log(
-      "ai-pipeline: CONTENT_DIR not set — nothing to list. Clone ProGrads-content and set CONTENT_DIR in .env.",
+      "list-pending: CONTENT_DIR is not set, nothing to list. Clone ProGrads-content and set CONTENT_DIR in .env.",
     );
     return;
   }
@@ -31,7 +31,7 @@ function main(): void {
   });
 
   // eslint-disable-next-line no-console
-  console.log(`pending: ${pending.length}/${files.length} file(s) need ## 標準解答\n`);
+  console.log(`list-pending: ${pending.length} of ${files.length} file(s) need ## 標準解答`);
 
   for (const rel of pending) {
     const raw = readFileSync(path.join(root, rel), "utf8");

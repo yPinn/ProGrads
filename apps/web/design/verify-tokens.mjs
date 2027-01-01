@@ -110,11 +110,12 @@ for (const k of Object.keys(P.easing).filter((x) => x[0] !== "$"))
 
 // --- report ---
 if (fails.length) {
-  console.error(`✗ tokens ↔ CSS mirror: ${fails.length} problem(s)\n  ` + fails.join("\n  "));
-  console.error(`\n  (intentional exceptions: ${Object.keys(EXCEPT).join(", ")})`);
+  console.error(
+    `tokens:verify: ${fails.length} mismatch(es) between tokens.json and the CSS\n  ` +
+      fails.join("\n  "),
+  );
+  console.error(`  (intentional exceptions: ${Object.keys(EXCEPT).join(", ")})`);
   process.exit(1);
 }
 const n = Object.values(T["semantic-light"].color).length;
-console.log(
-  `✓ tokens ↔ CSS mirror in sync — ${n} semantic colours (×2 themes) + foundations verified.`,
-);
+console.log(`tokens:verify: ok, ${n} semantic colours in 2 themes, plus foundations`);

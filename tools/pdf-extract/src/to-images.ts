@@ -10,13 +10,13 @@ async function main(): Promise<void> {
 
   if (!pdfArg) {
     console.error("Usage: to-images <pdf-path> [output-dir]");
-    process.exit(1);
+    process.exit(2);
   }
 
   const pdfPath = path.resolve(pdfArg);
   if (!existsSync(pdfPath)) {
     console.error(`File not found: ${pdfPath}`);
-    process.exit(1);
+    process.exit(2);
   }
 
   const outputDir = path.resolve(
@@ -44,7 +44,7 @@ async function main(): Promise<void> {
 
   // eslint-disable-next-line no-console
   console.log(
-    `Converting: ${path.basename(pdfPath)} @ scale ${scale}${pageFilter ? ` pages [${[...pageFilter].join(",")}]` : ""}`,
+    `to-images: ${path.basename(pdfPath)} at scale ${scale}${pageFilter ? `, pages ${[...pageFilter].join(",")}` : ""}`,
   );
 
   let written = 0;
@@ -57,7 +57,7 @@ async function main(): Promise<void> {
     const name = `page-${String(pageNumber).padStart(2, "0")}.png`;
     writeFileSync(path.join(outputDir, name), pixmap.asPNG());
     // eslint-disable-next-line no-console
-    console.log(`  + ${name}`);
+    console.log(`  ${name}`);
 
     pixmap.destroy();
     page.destroy();
@@ -66,7 +66,7 @@ async function main(): Promise<void> {
   doc.destroy();
 
   // eslint-disable-next-line no-console
-  console.log(`\nDone: ${written} page(s) -> ${outputDir}`);
+  console.log(`to-images: ${written} page(s) written to ${outputDir}`);
 }
 
 main().catch((err: unknown) => {

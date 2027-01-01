@@ -10,7 +10,7 @@ import { type CheckResult, type ContentValidator, formatZodIssues } from "./runn
 const schoolDepts = readSchoolDepts();
 
 export const admissionStatsValidator: ContentValidator = {
-  label: "validate-admission-stats",
+  label: "validate admission-stats",
   match: (rel) => rel.endsWith("registration.yml"),
   checkFile(rel, full): CheckResult {
     let raw: unknown;

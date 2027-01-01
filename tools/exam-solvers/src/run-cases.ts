@@ -23,4 +23,4 @@ for (const f of files) {
   }
 }
 
-process.stdout.write(`\n${files.length} case(s) passed.\n`);
+process.stdout.write(`\nexam-solvers: ${files.length} case(s) passed\n`);

@@ -17,13 +17,13 @@ const [, , pdfArg, outArg, pageArg, yTopArg, yBotArg, xLArg, xRArg, scaleArg] = 
 
 if (!pdfArg || !outArg || !pageArg || yTopArg === undefined || yBotArg === undefined) {
   console.error("Usage: crop <pdf> <out.png> <page1based> <yTop> <yBot> [xLeft] [xRight] [scale]");
-  process.exit(1);
+  process.exit(2);
 }
 
 const pdfPath = path.resolve(pdfArg);
 if (!existsSync(pdfPath)) {
   console.error(`File not found: ${pdfPath}`);
-  process.exit(1);
+  process.exit(2);
 }
 
 const pageNum = Number(pageArg);
@@ -35,11 +35,11 @@ const scale = Number(scaleArg) || 6;
 
 if (!Number.isInteger(pageNum) || pageNum < 1) {
   console.error(`Invalid page (1-based integer): ${pageArg}`);
-  process.exit(1);
+  process.exit(2);
 }
 if (!(yTop < yBot) || !(xLeft < xRight)) {
   console.error("Require yTop < yBot and xLeft < xRight (all in 0..1).");
-  process.exit(1);
+  process.exit(2);
 }
 
 const doc = mupdf.Document.openDocument(readFileSync(pdfPath), "application/pdf");
@@ -67,7 +67,7 @@ dev.close();
 const outPath = path.resolve(outArg);
 writeFileSync(outPath, pixmap.asPNG());
 // eslint-disable-next-line no-console
-console.log(`cropped -> ${outArg} (${pixmap.getWidth()}x${pixmap.getHeight()})`);
+console.log(`crop: ${outArg} (${pixmap.getWidth()}x${pixmap.getHeight()})`);
 
 pixmap.destroy();
 page.destroy();

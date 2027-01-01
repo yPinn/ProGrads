@@ -29,4 +29,4 @@ const keep = new Set([".woff2", ".css"]);
 for (const name of await readdir(dist)) {
   if (keep.has(extname(name))) await copyFile(resolve(dist, name), resolve(publicDir, name));
 }
-console.log("subset complete ->", publicDir);
+console.log(`font-subset: written to ${publicDir}`);

@@ -74,7 +74,9 @@ if (process.argv[1] === import.meta.filename) {
     problems.push(`Node ${running} is running, .nvmrc asks for ${wanted}`);
   }
 
-  for (const problem of problems) console.error(`- ${problem}`);
-  if (problems.length > 0) process.exitCode = 1;
-  else console.log("Local env files match their examples.");
+  if (problems.length > 0) {
+    console.error(`env:check: ${problems.length} problem(s)`);
+    for (const problem of problems) console.error(`  ${problem}`);
+    process.exitCode = 1;
+  } else console.log("env:check: ok");
 }

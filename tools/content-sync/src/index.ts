@@ -49,7 +49,7 @@ async function main(): Promise<void> {
   if (!root) {
     // eslint-disable-next-line no-console
     console.log(
-      "content-sync: CONTENT_DIR not set — nothing to sync. Clone ProGrads-content and set CONTENT_DIR in .env.",
+      "sync: CONTENT_DIR is not set, nothing to sync. Clone ProGrads-content and set CONTENT_DIR in .env.",
     );
     return;
   }
@@ -66,10 +66,6 @@ async function main(): Promise<void> {
   const departmentFiles = listFiles(root, "admissions", "departments.yml");
   const registrationFiles = listFiles(root, "admission-stats", "registration.yml");
   const facultyFiles = listFiles(root, "faculty", ".yml");
-  // eslint-disable-next-line no-console
-  console.log(
-    `content-sync: ${files.length} question file(s), ${scheduleFiles.length} schedule.yml, ${departmentFiles.length} departments.yml, ${registrationFiles.length} registration.yml, ${facultyFiles.length} faculty.yml under ${root}`,
-  );
 
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
   const resolver = new Resolver(prisma);
@@ -158,24 +154,24 @@ async function main(): Promise<void> {
           facultyFiles: new Set(facultyFiles),
         })
       : null;
-    // eslint-disable-next-line no-console
-    console.log(
-      `content-sync done: synced=${synced} skipped=${skipped} reconciled=${reconciled} deptLinks=${deptLinks} seasons=${seasons} admissionGroups=${admissionGroups} facultyMembers=${facultyMembers} applicantsMatched=${applicantsMatched} applicantsUnmatched=${applicantsUnmatched}`,
-    );
+    const lines = [
+      `sync: ${errors.length > 0 ? `${errors.length} error(s), the rest was written` : "done"}`,
+      `  questions: ${synced} synced, ${skipped} skipped`,
+      `  papers: ${reconciled} reconciled, ${deptLinks} department link(s)`,
+      `  admissions: ${seasons} season(s), ${admissionGroups} group(s)`,
+      `  applicants: ${applicantsMatched} matched, ${applicantsUnmatched} unmatched`,
+      `  faculty: ${facultyMembers}`,
+    ];
     if (pruned) {
-      // eslint-disable-next-line no-console
-      console.log(
-        `content-sync prune: questions=${pruned.questions} examSubjects=${pruned.examSubjects} exams=${pruned.exams} seasons=${pruned.seasons} rounds=${pruned.rounds} groups=${pruned.groups} facultyMembers=${pruned.facultyMembers}`,
+      const removed = Object.entries(pruned).filter(([, count]) => count > 0);
+      lines.push(
+        `  pruned: ${removed.map(([name, count]) => `${count} ${name}`).join(", ") || "none"}`,
       );
     }
-
-    if (errors.length > 0) {
-      console.error(`content-sync errors (${errors.length}):`);
-      for (const e of errors) {
-        console.error(`  ${e}`);
-      }
-      throw new Error(`content-sync failed with ${errors.length} error(s)`);
-    }
+    // eslint-disable-next-line no-console
+    console.log(lines.join("\n"));
+    for (const e of errors) console.error(`  error: ${e}`);
+    if (errors.length > 0) process.exitCode = 1;
   } finally {
     await prisma.$disconnect();
   }

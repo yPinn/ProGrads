@@ -94,7 +94,7 @@ GIT_LFS_SKIP_SMUDGE=1 git -C "$CONTENT" pull --ff-only &&
 docker compose --env-file .env.production -f "releases/$C/deploy/compose.prod.yaml" run --rm --no-deps -v "${CONTENT}:/content:ro" -e CONTENT_DIR=/content api sh -c 'pnpm --filter @prograds/db db:seed && pnpm --filter @prograds/content-sync sync'
 ```
 
-最後一行出現 `content-sync done:` 才算完成。頁面最長約 1 小時後才會顯示新內容，因為 API 回應有邊緣快取。
+看到 `sync: done` 才算完成。頁面最長約 1 小時後才會顯示新內容，因為 API 回應有邊緣快取。
 
 ## 設定前端與 API 的共用密鑰
 

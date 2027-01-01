@@ -10,7 +10,7 @@ const schoolDepts = readSchoolDepts();
 const subjects = readSubjects();
 
 export const admissionsValidator: ContentValidator = {
-  label: "validate-admissions",
+  label: "validate admissions",
   match: (rel) => rel.endsWith("schedule.yml") || rel.endsWith("departments.yml"),
   checkFile(rel, full): CheckResult {
     let raw: unknown;

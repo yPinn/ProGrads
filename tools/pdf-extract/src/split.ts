@@ -16,13 +16,13 @@ if (!pdfArg || !outDirArg || rangeArgs.length === 0) {
   console.error(
     "Usage: split <pdf> <out-dir> <name1>:<start1>-<end1> [<name2>:<start2>-<end2> ...]",
   );
-  process.exit(1);
+  process.exit(2);
 }
 
 const pdfPath = path.resolve(pdfArg);
 if (!existsSync(pdfPath)) {
   console.error(`File not found: ${pdfPath}`);
-  process.exit(1);
+  process.exit(2);
 }
 
 const outDir = path.resolve(outDirArg);
@@ -31,26 +31,27 @@ const ranges = rangeArgs.map((arg) => {
   const match = /^([a-z0-9-]+):(\d+)-(\d+)$/.exec(arg);
   if (!match) {
     console.error(`Invalid range "${arg}", expected <name>:<start>-<end>`);
-    process.exit(1);
+    process.exit(2);
   }
   const [, name, startStr, endStr] = match;
   const start = Number(startStr);
   const end = Number(endStr);
   if (start < 1 || end < start) {
     console.error(`Invalid page range in "${arg}": start must be >=1 and <= end`);
-    process.exit(1);
+    process.exit(2);
   }
   return { name, start, end };
 });
 
 mkdirSync(outDir, { recursive: true });
 const sourceBytes = readFileSync(pdfPath);
+let written = 0;
 
 for (const { name, start, end } of ranges) {
   const doc = new mupdf.PDFDocument(sourceBytes);
   const total = doc.countPages();
   if (end > total) {
-    console.error(`Range ${name}:${start}-${end} exceeds page count (${total}) — skipped`);
+    console.error(`  ${name}: skipped, pages ${start}-${end} exceed the page count (${total})`);
     doc.destroy();
     continue;
   }
@@ -63,9 +64,11 @@ for (const { name, start, end } of ranges) {
   // (still optional at runtime — ensureOptions() treats undefined same as omitted).
   doc.save(outPath, undefined);
   // eslint-disable-next-line no-console
-  console.log(`  + ${name}.pdf (pages ${start}-${end} -> ${outPath})`);
+  console.log(`  ${name}.pdf: pages ${start}-${end}`);
   doc.destroy();
+  written++;
 }
 
 // eslint-disable-next-line no-console
-console.log(`\nDone: ${ranges.length} file(s) -> ${outDir}`);
+console.log(`split: ${written} of ${ranges.length} file(s) written to ${outDir}`);
+if (written < ranges.length) process.exitCode = 1;
