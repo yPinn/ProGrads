@@ -31,9 +31,11 @@ export function useApiQuery<
   // (Cast is a narrow escape from UseQueryOptions' deep MaybeRefDeep typing, which toValue
   // can't unwrap generically — we only need the one field.)
   const enabledOption = (toValue(options) as { enabled?: MaybeRefOrGetter<boolean> }).enabled;
-  if (import.meta.server && toValue(enabledOption) !== false) {
-    const event = useRequestEvent();
+  if (toValue(enabledOption) !== false) {
+    const event = import.meta.server ? useRequestEvent() : undefined;
     const cacheControl = useResponseHeader("cache-control");
+    // Registered in the browser too, where it never runs: Vue numbers useId() by which components
+    // prefetch, so a server-only hook gave every menu a different id after hydration.
     onServerPrefetch(async () => {
       await query.suspense().catch(() => {});
       if (event && !import.meta.prerender && query.error.value && isTemporary(query.error.value)) {
