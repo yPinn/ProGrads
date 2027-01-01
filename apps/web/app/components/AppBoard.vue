@@ -72,7 +72,6 @@ withDefaults(defineProps<{ value?: string; size?: "base" | "sm"; prose?: boolean
   --tw-prose-links: var(--board-ink);
   --tw-prose-code: var(--board-ink);
   --tw-prose-quotes: var(--board-ink);
-  --tw-prose-bullets: var(--board-line);
   --tw-prose-hr: var(--board-line);
   --tw-prose-quote-borders: var(--board-line);
   --tw-prose-pre-code: var(--board-ink);
@@ -90,6 +89,19 @@ withDefaults(defineProps<{ value?: string; size?: "base" | "sm"; prose?: boolean
 }
 .board.prose :where(thead) {
   background-color: color-mix(in srgb, var(--board-ink) 8%, transparent);
+}
+/* List numbers/bullets carry meaning in a stem, so they take the full chalk ink; Nuxt UI colours
+   ::marker with page-surface utilities that disappear on the board. */
+.board.prose :where(li)::marker {
+  color: var(--board-ink);
+}
+/* Full-size board text uses the reading step; Nuxt UI pins p/li to a fixed 1.75rem line box. */
+.board.prose:not(.prose-sm) {
+  font-size: var(--text-reading);
+  line-height: var(--text-reading--line-height);
+}
+.board.prose:not(.prose-sm) :where(p, li) {
+  line-height: inherit;
 }
 /* Inline code chips: DSA content wraps single symbols (`!`, `*`) in backticks constantly, so
    Nuxt UI's default bordered/padded ProseCode badge (colour override: it hard-codes dark
