@@ -26,7 +26,7 @@ web
 
 ## Capabilities and Constraints
 
-Nuxt 4 + Nuxt UI 4 + Tailwind 4。內容頁在 server 端渲染並由邊緣快取（見 [docs/01-architecture.md](../../docs/01-architecture.md) §渲染策略）。題目含 KaTeX 數學式與程式碼。
+Nuxt 4 + Nuxt UI 4 + Tailwind 4。內容頁在 server 端渲染，資料由邊緣快取（見 [docs/01-architecture.md](../../docs/01-architecture.md) §渲染策略）。題目含 KaTeX 數學式與程式碼。
 
 ## Brand Commitments
 

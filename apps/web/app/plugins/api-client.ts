@@ -8,6 +8,11 @@ export default defineNuxtPlugin(() => {
 
   const api = $fetch.create({
     baseURL: apiBaseUrl,
+    // Cloudflare does not cache the HTML a Pages worker renders, so cache the API responses behind
+    // it. Otherwise every page view hits the API and uses up its rate limit. Errors are not cached.
+    ...(import.meta.server && {
+      cf: { cacheEverything: true, cacheTtlByStatus: { "200-299": 3600, "300-599": -1 } },
+    }),
     onResponseError({ response }) {
       throw envelopeToApiError(response._data, response.statusText, response.status);
     },

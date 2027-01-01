@@ -24,13 +24,13 @@ SEO 是命脈、非營利要省成本、開源要好協作、AI 內容工廠與�
 
 ## 渲染策略
 
-| 頁面                                                     | 方式                                            |
-| -------------------------------------------------------- | ----------------------------------------------- |
-| `/`、`/legal/dmca`                                       | 建置時 prerender                                |
-| `/questions/**`、`/admissions`、`/faculty`、`/schedules` | 每次請求 SSR，回應帶 `Cache-Control` 供邊緣快取 |
-| `/styleguide`、`/coverage`                               | 僅開發環境可用，正式站回 404                    |
+| 頁面                                                     | 方式                                           |
+| -------------------------------------------------------- | ---------------------------------------------- |
+| `/`、`/legal/dmca`                                       | 建置時 prerender                               |
+| `/questions/**`、`/admissions`、`/faculty`、`/schedules` | 每次請求 SSR，所需的 API 回應由邊緣快取 1 小時 |
+| `/styleguide`、`/coverage`                               | 僅開發環境可用，正式站回 404                   |
 
-內容頁用 `useApiQuery` 在 server 端預取，結果隨頁面傳給瀏覽器續用，所以 HTML 直接帶內容。內容更新後不必重新建置前端，等快取過期即反映。理由見 [06-decisions.md](06-decisions.md) D4。
+內容頁用 `useApiQuery` 在 server 端預取，結果隨頁面傳給瀏覽器續用，所以 HTML 直接帶內容。內容更新後不必重新建置前端，等快取過期（最長約 1 小時）即反映。Cloudflare 不快取 Pages worker 產生的 HTML，所以快取設在 worker 對 API 的請求上（`apps/web/app/plugins/api-client.ts`），只存成功的回應。理由見 [06-decisions.md](06-decisions.md) D4。
 
 ## 後端架構（NestJS）
 
