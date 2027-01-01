@@ -8,9 +8,9 @@ Nuxt UI v4 + Tailwind v4；設計 token 以 `@theme` 定義、經 utility 消費
 
 - `main.css`：分層入口，只做 `@import` 排序（tailwindcss → typography plugin → `@nuxt/ui` → tokens → semantic → base → components → schedule-x），順序即 cascade 順序，不放實際規則。
 - `tokens.css`（`@theme`）：字級/間距/圓角/容器/動效 → `text-body`、`p-card`、`rounded-card`、`max-w-reading`、`min-h-touch`、`--spacing-nav`（nav 高度單一真相，header 與其下 sticky bar 共用）。**卷/卡/頁層級走 token utility、勿裸數值**；子元件微間距可用原生 Tailwind。圓角全站只有一種，`rounded-md`／`rounded-lg` 也指向 `--radius-card`。
-- `semantic.css`：色彩角色 `--ui-*`（`bg-default`/`text-muted`/`text-dimmed`…），light=`:root`、dark=`.dark`；`text-dimmed` 僅在基底 `bg`／抬升的 `card` 上達 WCAG AA（4.70:1／5.17:1），recessed 的 `bg-muted`/`bg-elevated`/`bg-accented` 上不達標（4.13:1 light／2.36:1 dark）——該用 `text`/`text-muted`。`--board*` 為黑板面。
-- `base.css`：全域元素 + a11y（reduce-motion、隱藏捲軸、按鈕 `select-none` + iOS `tap-highlight`/`touch-action`）。
-- `components.css`：跨頁共用 class（`.focus-ring`、頁面轉場 `.page-*`/`.fade-*`）與共用表面（`.board`，因為要套進 `<MDC>` render 出的根節點，component-scoped style 碰不到）；也放 `@tailwindcss/typography` 的 `.prose` 色彩映射（unlayered，覆蓋 plugin 預設色，接到 `--ui-*`）。
+- `semantic.css`：色彩角色 `--ui-*`（`bg-default`/`text-muted`/`text-dimmed`…），light=`:root`、dark=`.dark`；`text-dimmed` 僅在基底 `bg`／抬升的 `card` 上達 WCAG AA（4.96:1／5.88:1），在更深的 `bg-elevated`/`bg-accented` 上不達標（4.22:1 light／4.01:1 dark）——該用 `text`/`text-muted`。`--board*` 為黑板面。
+- `base.css`：全域元素 + a11y（reduce-motion、隱藏捲軸、按鈕與導覽 `select-none` + iOS `tap-highlight`/`touch-action`）。
+- `components.css`：跨頁共用 class（`.focus-ring`、`.marker` 螢光筆、`.pen` 筆跡、頁面轉場 `.page-*`/`.fade-*`）；也放 `@tailwindcss/typography` 的 `.prose` 色彩映射（unlayered，覆蓋 plugin 預設色，接到 `--ui-*`）。
 - `schedule-x.css`：月曆外觀，以及各招生階段的事件色（`--schedule-*`，隨明暗切換）。
 - `app/app.config.ts`：Nuxt UI 元件的全站預設（觸控高度、標籤字級）。**新增字級、圓角或間距 token 時，要同步登記到這裡的 `twMergeConfig`**，否則 class 傳進 Nuxt UI 元件時會被當成衝突而丟掉。
 - 色值的真相來源是 `design/tokens.json`，CSS 為手動鏡像；修改時依[改色流程](../apps/web/design/README.md)進行。
@@ -20,14 +20,46 @@ Nuxt UI v4 + Tailwind v4；設計 token 以 `@theme` 定義、經 utility 消費
 單層目錄（無 `ui/`/`layout/` 子資料夾），靠命名 + 下方護欄規則分層，不靠資料夾：
 
 1. **基層** — 直接包裝 Nuxt UI 原生元件或裸 HTML，吃 token，不含業務邏輯：
-   `AppBadge`、`AppBoard`、`AppButton`、`AppCard`、`AppLink`、`AppList`/`AppListRow`、`AppPage`、`AppSegmented`、`AppSelectMenu`、`IconButton`、`SectionHeading`。
+   `AppBadge`、`AppBoard`、`AppButton`、`AppCard`、`AppLink`、`AppList`/`AppListRow`、`AppPage`、`AppSegmented`、`AppSelectMenu`、`IconButton`、`PenCircle`、`PenMark`、`SectionHeading`。
    `AppButton`/`IconButton` 是護欄規則（見下）**唯一**允許碰觸 `<UButton>` 的兩個元件——這是「基層」在本專案唯一有 lint 強制力的定義，不是「有沒有 `App` 前綴」（`IconButton` 無前綴但同屬此層）。
 2. **跨頁共用樣式** — 不綁定特定資料型別，被多個 feature 頁面共用：
-   `ColorModeToggle`、`DepartmentList`、`EmptyState`、`ErrorState`、`ErrorReportDialog`、`GlobalFetchingBar`、`PageHeader`、`QuestionPassage`、`QueryState`、`RenderBoundary`。
+   `ColorModeToggle`、`DepartmentList`、`EmptyState`、`ErrorState`、`ErrorReportDialog`、`GlobalFetchingBar`、`PageHeader`、`PracticeSubject`、`QuestionAnswer`、`QuestionChoices`、`QuestionPassage`、`QuestionText`、`QueryState`、`RenderBoundary`。
 3. **領域元件** — props 型別綁定特定資料模型，只服務對應頁面：
-   `FacultyMemberCard`（`FacultyMemberWithDepartment`）、`PaperCard`（`PaperSummary`）、`ScheduleCalendar`、`TrendMatrix`、`BrowseStart`、`HomeQuestionPreview`。
+   `AdmissionCompare`／`AdmissionFigureText`（`AdmissionRound`）、`FacultyMemberCard`（`FacultyMemberWithDepartment`）、`PaperCard`（`PaperSummary`）、`ScheduleCalendar`、`TrendMatrix`、`BrowseStart`、`HomeQuestionPreview`。
 4. **開發工具** — 只在開發環境頁面（`/styleguide`、`/coverage`）出現：
    `StyleguideGallery`、`TokenSwatch`、`CoverageYearHeader`。
+
+## 題目、解析與筆跡
+
+畫面取自教室：黑板只寫題目，要讀很久的內容放在紙上，批改用筆。
+
+| 元件                | 用途                                                                                    |
+| ------------------- | --------------------------------------------------------------------------------------- |
+| `<AppBoard>`        | 黑板。`value` 放題幹，`header` 插槽放出處。只放題目，解析不上黑板                       |
+| `<QuestionPassage>` | 紙本。共用篇章，以及估計超過 15 行的長題幹（`utils/question-stem.ts` 的 `fitsBoard`）   |
+| `<QuestionText>`    | 題目類 Markdown 的唯一入口，依 `kind` 決定字級，並由 `utils/question-structure.ts` 分段 |
+| `<QuestionChoices>` | 選項。內部是原生單選或複選框；`revealed` 後批改，`graded=false` 時只公布答案、不畫記號  |
+| `<QuestionAnswer>`  | 標準解析與審核狀態                                                                      |
+| `<PenCircle>`       | 手繪圈。藍色圈出目前所在頁面，紅色圈出正解                                              |
+| `<PenMark>`         | 手繪的勾、叉、底線。筆跡都只是輔助，意思要另外用文字寫出                                |
+
+答案有爭議或信心不足的題目不批改，判斷集中在 `utils/paper-grading.ts`。
+
+## 尺寸分級
+
+版面只在 1024px（`lg`）換一次。以上提供左右兩欄、系所側欄與並排對照；以下是單欄，只留查詢與練題的主要流程，需要寬度的功能直接不提供，不做縮小版。功能的開關寫在網址裡時，網址保留使用者的選擇，螢幕變寬後自動恢復。
+
+## 文字能否選取
+
+- **內容可以選取與複製**：題目、選項、篇章、解析、學校與系所名稱、日期、數字。
+- **介面文字不可選取**：導覽、按鈕、標籤、欄位名稱、區塊標題、說明句、黑板與紙本的標頭、筆跡。`nav`、`summary`、`legend`、按鈕、頁首、空狀態與對話框標題已在共用層設定，其他介面文字在寫的地方加 `select-none`。
+- 不要對 `label` 全域設定：題目的選項就是 `label`，考生會複製它。錯誤訊息也保持可選取，方便回報。
+
+## 動畫
+
+- 一次只有一個東西在畫，最長 0.5 秒，結果在動畫結束前就能閱讀。
+- 清單不做進場動畫；換頁與內容切換是 120ms 淡入。
+- 只用 CSS，系統設定「減少動態效果」時由 `base.css` 統一關閉。
 
 ## 按鈕：intent 階層（`utils/button-intents.ts`）
 

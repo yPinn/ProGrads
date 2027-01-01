@@ -11,9 +11,9 @@
   --color-primary-200: #c6cee0;
   --color-primary-300: #b9c2d8;
   --color-primary-400: #8e9dbf;
-  --color-primary-500: #566a93;
-  --color-primary-600: #4d5f86;
-  --color-primary-700: #3c4e74;
+  --color-primary-500: #4b6087;
+  --color-primary-600: #42557a;
+  --color-primary-700: #364669;
   --color-primary-800: #2f3d5b;
   --color-primary-900: #243047;
   --color-primary-950: #161d2c;
@@ -29,28 +29,28 @@
   --ui-color-primary-900: var(--color-primary-900);
   --ui-color-primary-950: var(--color-primary-950);
 
-  /* surfaces / text / borders — light = 筆記本紙質 (Cloud Dancer #f0eee9, Pantone 2026). Page sits a
-     notch below pure white, so the raised card (--surface-card) floats ABOVE it while bg-muted→accented
-     recede BELOW as warm-neutral fills (inputs, hover, code). Ink stays warm-brown. text-muted holds AA
-     on every step; text-dimmed only on the base bg. */
-  --ui-bg: #f0eee9;
-  --ui-bg-muted: #e9e6df;
-  --ui-bg-elevated: #e3e0d7;
-  --ui-bg-accented: #dad6ca;
-  --ui-bg-inverted: #433222;
-  --ui-text-dimmed: #7b6740; /* faintest ink tier; clears WCAG AA (4.5:1) only on the base --ui-bg */
-  --ui-text-muted: #725435;
-  --ui-text-toned: #58412b;
-  --ui-text: #433222;
-  --ui-text-highlighted: #2f2318;
-  --ui-text-inverted: #f0eee9;
-  --ui-border: #d7d3c9;
-  --ui-border-muted: #e6e2d8;
-  --ui-border-accented: #c3beb0;
-  --ui-border-inverted: #433222;
+  /* surfaces / text / borders — light = 筆記本紙質. The page sits clearly below the card
+     (--surface-card), which floats ABOVE it, while bg-muted→accented recede BELOW as warm-neutral
+     fills (inputs, hover, code). Ink stays warm but low in chroma, so the accents carry the colour.
+     text-muted holds AA on every step but accented; text-dimmed only on the base bg and the card. */
+  --ui-bg: #e9e5db;
+  --ui-bg-muted: #e2ddd0;
+  --ui-bg-elevated: #dad4c5;
+  --ui-bg-accented: #cfc7b5;
+  --ui-bg-inverted: #3b3129;
+  --ui-text-dimmed: #6b5f4b; /* faintest ink tier */
+  --ui-text-muted: #5f5345;
+  --ui-text-toned: #4d4137;
+  --ui-text: #3b3129;
+  --ui-text-highlighted: #2a221c;
+  --ui-text-inverted: #f4f1e8;
+  --ui-border: #d0c9ba;
+  --ui-border-muted: #e2ddd0;
+  --ui-border-accented: #b9b09d;
+  --ui-border-inverted: #3b3129;
   /* brand — per-theme (from the active painting scheme) */
-  --ui-primary: #566a93;
-  --ui-secondary: #a9944a;
+  --ui-primary: #4b6087;
+  --ui-secondary: #9a8240;
 
   /* Status · 螢光筆燈號 — FIXED across painting schemes (only light/dark differ). Sampled from Zebra
      Mildliner soft pens (success=Mild Green, warning=Mild Gold, error=Mild Red, info=Mild Blue).
@@ -58,71 +58,63 @@
      light keeps each pen's hue but drops lightness to stay visible as dots. Coloured status TEXT uses
      the -ink step (AA ≥4.5:1, @theme below). */
   --ui-success: #93d07d;
-  --ui-warning: #e6c85c;
+  --ui-warning: #dfc56f;
   --ui-error: #f16f83;
   --ui-info: #7cc4ef;
-  --ui-success-ink: #47703a;
-  --ui-warning-ink: #876320;
-  --ui-error-ink: #af4744;
-  --ui-info-ink: #2f6d90;
+  --ui-success-ink: #4b6a42;
+  --ui-warning-ink: #7d5b1d;
+  --ui-error-ink: #9c4540;
+  --ui-info-ink: #3a6580;
 
-  /* Card surface (consumed by <AppCard>) — light raises the card near-white (#faf9f5) ABOVE the page,
-     so the brighter fill gives figure-ground on the off-white ground; a border-accented edge completes
-     it. text-muted holds AA on the card. */
-  --surface-card: #faf9f5;
+  /* Card surface (consumed by <AppCard>) — near-white, raised above the page; a border-accented edge
+     completes it. */
+  --surface-card: #faf8f2;
 
   /* blackboard surface (consumed by .board) — light */
-  --board: #243b30;
+  --board: #2c463a;
   --board-ink: #edefe4;
-  --board-line: #3a5446;
-  /* Accent chalk for structural markers (AppBoard's whole-line-bold rule) — board-scoped, not a
-     status colour. FIXED (not flipping like --ui-info-ink, tuned for the light page bg — on the
-     dark board that drops to ~2:1, fails AA). Pinned to dark theme's info-ink value (~8:1 here). */
-  --board-accent-ink: #a2dffe;
+  --board-line: #46624f;
 }
 
 /* dark = 燈下夜讀：冷藍夜底、燈光奶油字、提亮靛藍主色。 */
 .dark {
-  --ui-bg: #1c2330;
-  --ui-bg-muted: #363f4f;
-  --ui-bg-elevated: #495367;
-  --ui-bg-accented: #545d70;
-  --ui-bg-inverted: #dcc8a9;
-  --ui-text-dimmed: #858f9c;
-  --ui-text-muted: #bbb195;
-  --ui-text-toned: #dacaaa;
-  --ui-text: #f4debc;
-  --ui-text-highlighted: #f6e4c8;
-  --ui-text-inverted: #1c2330;
-  --ui-border: #5b677d;
-  --ui-border-muted: #495367;
-  --ui-border-accented: #6b768a;
-  --ui-border-inverted: #f4debc;
+  --ui-bg: #1b212c;
+  --ui-bg-muted: #242c39;
+  --ui-bg-elevated: #313b4a;
+  --ui-bg-accented: #3d4858;
+  --ui-bg-inverted: #dccdb2;
+  --ui-text-dimmed: #9b9a92;
+  --ui-text-muted: #b3aa96;
+  --ui-text-toned: #d3c6ae;
+  --ui-text: #eadcc3;
+  --ui-text-highlighted: #f4e9d4;
+  --ui-text-inverted: #1b212c;
+  --ui-border: #465163;
+  --ui-border-muted: #313b4a;
+  --ui-border-accented: #5b677b;
+  --ui-border-inverted: #eadcc3;
   /* brand — per-theme */
   --ui-primary: #a9b8d7;
   --ui-secondary: #c7b272;
 
-  /* Status · 螢光筆燈號 — FIXED. Dark uses the authentic Mildliner pens as-is: the pale inks pop on
-     the night ground (AA ≥5:1, so -ink = marker). */
+  /* Status · 螢光筆燈號 — FIXED. The pale markers pop on the night ground; -ink is a softer step of
+     each so status text does not glow. */
   --ui-success: #b0e7a3;
-  --ui-warning: #ecd679;
+  --ui-warning: #dcc678;
   --ui-error: #f4617c;
   --ui-info: #a2dffe;
-  --ui-success-ink: #b0e7a3;
-  --ui-warning-ink: #ecd679;
-  --ui-error-ink: #f4617c;
-  --ui-info-ink: #a2dffe;
+  --ui-success-ink: #a9cb9d;
+  --ui-warning-ink: #dcc678;
+  --ui-error-ink: #e08c86;
+  --ui-info-ink: #a3cade;
 
-  /* Card surface (dark) — bg-muted, one step above the page yet dark enough that card text-muted
-     holds AA (4.96:1). (Dark's bg-accented/elevated are LIGHTER than the page, so they can't be the
-     resting card fill without dropping text below AA — hence a different ramp step than light.) */
-  --surface-card: var(--ui-bg-muted);
+  /* Card surface (dark) — one step above the page. */
+  --surface-card: #27303d;
 
-  /* blackboard — darker than the night page so it still reads as a board */
-  --board: #15231c;
+  /* blackboard — lighter than the night page, or the board disappears into it */
+  --board: #2c4a3d;
   --board-ink: #edefe4;
-  --board-line: #2c4034;
-  --board-accent-ink: #a2dffe; /* same fixed value as light — see :root for why it doesn't flip */
+  --board-line: #476858;
 }
 
 /* text-/bg-/border-{role}-ink utilities for coloured status TEXT (bare text-{role} stays the

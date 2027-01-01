@@ -13,12 +13,22 @@
   --text-small--line-height: 1.5;
   --text-body: 1rem;
   --text-body--line-height: 1.6;
-  --text-reading: 1.0625rem;
+  /* Question roles; each grows with the screen, see the media queries below. choice and answer are
+     the one agreed exception to the 0.125rem steps: 15px leaves a phone page room to breathe. */
+  --text-reading: 1rem; /* passages and long stems on paper */
   --text-reading--line-height: 1.75;
-  --text-title-sm: 1.125rem;
-  --text-title-sm--line-height: 1.3;
+  --text-board: 1rem; /* short stems on the blackboard */
+  --text-board--line-height: 1.75;
+  --text-choice: 0.9375rem;
+  --text-choice--line-height: 1.6;
+  --text-answer: 0.9375rem; /* standard explanations */
+  --text-answer--line-height: 1.7333;
+  --text-title-sm: 1.25rem;
+  --text-title-sm--line-height: 1.4;
   --text-title-md: 1.5rem;
   --text-title-md--line-height: 1.3;
+  --text-figure: 1.5rem; /* quotas, rates and dates; also the title of a lookup page */
+  --text-figure--line-height: 1.3333;
   --text-title-lg: 2.25rem;
   --text-title-lg--line-height: 1.2;
   --text-display: 3.75rem;
@@ -31,9 +41,8 @@
   --tracking-tight: -0.01em;
   --tracking-eyebrow: 0.2em;
 
-  /* page/hero get a responsive bump in :root below. */
+  /* page gets a responsive bump in :root below. */
   --spacing-page: 3rem;
-  --spacing-hero: 5rem;
   --spacing-section: 2.5rem;
   --spacing-header: 2.5rem;
   --spacing-nav: 4rem; /* global nav-bar height → h-nav; single source for bars pinned beneath it (top-nav) */
@@ -55,10 +64,10 @@
 
   /* Motion tokens — single source for all animation timing. Consumed by Tailwind
      transition utilities (via the --default-* overrides below), Vue/Nuxt page
-     transitions, and @vueuse/motion presets. Never write bare ms/cubic-bezier. */
-  --duration-fast: 120ms; /* micro-interactions: hover/focus colour + transform */
+     transitions and the pen strokes. Never write bare ms/cubic-bezier. */
+  --duration-fast: 120ms; /* hover, focus, page and content swaps */
   --duration-base: 220ms; /* general enter/leave */
-  --duration-slow: 320ms; /* page transitions, larger displacement */
+  --duration-slow: 320ms; /* pen strokes, the longest thing that moves */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1); /* → ease-standard utility */
   --ease-emphasized: cubic-bezier(0.3, 0, 0, 1); /* → ease-emphasized utility */
 
@@ -76,11 +85,35 @@
   --bottom-sheet-max-height: 85dvh;
 }
 
-/* Responsive bump — cascades into every py-page/py-hero use (md = 48rem). */
+/* Responsive bump — cascades into every py-page use (md = 48rem). */
 @media (min-width: 48rem) {
   :root {
     --spacing-page: 4rem;
-    --spacing-hero: 7rem;
+  }
+}
+
+/* Question text by screen: upright tablet, landscape tablet, desktop. */
+@media (min-width: 40rem) {
+  :root {
+    --text-board: 1.125rem;
+    --text-board--line-height: 1.6667;
+  }
+}
+@media (min-width: 64rem) {
+  :root {
+    --text-choice: 1rem;
+    --text-choice--line-height: 1.625;
+    --text-answer: 1rem;
+    --text-answer--line-height: 1.75;
+    --text-figure: 1.75rem;
+    --text-figure--line-height: 1.2857;
+  }
+}
+@media (min-width: 80rem) {
+  :root {
+    --text-reading: 1.125rem;
+    --text-reading--line-height: 1.7778;
+    --text-board--line-height: 1.7778;
   }
 }
 

@@ -36,9 +36,9 @@ and verifies the mirror) and re-run the lint before committing.
 ## Contrast notes
 
 The text and surface rules live in [DESIGN.md](../DESIGN.md) §Do's and Don'ts. Values below are for
-the light theme on the `bg` page (`#f0eee9`):
+the light theme on the `bg` page (`#e9e5db`):
 
-- `primary` clears AA at **4.67:1**, `text-muted` at 5.97:1 and `text-dimmed` at 4.70:1. `text-dimmed`
+- `primary` clears AA at **5.03:1**, `text-muted` at 5.94:1 and `text-dimmed` at 4.96:1. `text-dimmed`
   drops below AA on the recessed fills.
 - The status markers (`success`/`warning`/`error`/`info`) are fills and icon tints, not text colours.
   Use their `-ink` step for status text.
@@ -48,9 +48,9 @@ the light theme on the `bg` page (`#f0eee9`):
 The warm low-contrast palette makes a few non-text values dip below the 3:1 WCAG 1.4.11 target;
 kept deliberately for the calm editorial look:
 
-- **Form input resting borders** `border` on `bg` ≈ 1.2:1 (light) / 2.8:1 (dark) — the focus
+- **Form input resting borders** `border` on `bg` ≈ 1.3:1 (light) / 2.0:1 (dark) — the focus
   ring carries the interactive affordance.
-- **`primary` text on `bg-elevated`** (links inside cards) ≈ 4.1:1 — just under AA; prefer ink
-  text inside elevated panels.
+- **`primary` text on `bg-elevated`** ≈ 4.3:1 — just under AA; prefer ink text inside elevated panels.
+  Cards are lighter than the page, so links on them clear AA (5.95:1).
 - **Skeletons** are intentionally quiet; bumped to `border-accented` so the shape survives
   `prefers-reduced-motion`, but they remain low-contrast by design.

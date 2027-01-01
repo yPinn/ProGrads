@@ -170,40 +170,43 @@ const body = `
 ProGrads is a graduate-school admissions study platform — exam archives, admission
 intelligence, and schedules for Taiwanese EECS programs. The visual identity is
 **Winslow Homer «A Basket of Clams»** (ColorLisa, tuned): an ink-blue primary over a
-warm notebook-paper ground, with serif Ming headings.
+warm notebook-paper ground, with serif Ming headings. The scene is a
+**classroom**: a blackboard for the question, paper for everything one reads at length, and a
+pen for marks.
 
 The personality is calm, scholarly, and dense-but-legible — a quiet study desk, not a
 marketing page. Light mode reads as **notebook paper under daylight**; dark mode as
 **night reading under a warm lamp** (cool blue ground, cream ink). Motion is restrained:
-micro-interactions 120ms, page transitions 220–320ms on a standard ease; all motion is
-disabled under \`prefers-reduced-motion\`.
+hover, page and content changes 120ms, pen strokes 320ms, one thing drawing at a time, and lists
+never animate in. People come for a result, so nothing delays it; all motion is disabled under
+\`prefers-reduced-motion\`.
 
 ## Colors
 
 Colours split into two tiers by convention.
 
-**Brand — per-theme.** Primary is a tuned **ink-blue** (\`primary\` #566a93, darkened for WCAG AA
-on the light paper) for actions, links, and focus; secondary a **warm gold** (#a9944a), neutral a
+**Brand — per-theme.** Primary is a tuned **ink-blue** (\`primary\` #4b6087, darkened for WCAG AA
+on the light paper) for actions, links, and focus; secondary a **warm gold** (#9a8240), neutral a
 **stone-brown** (#725435) — used sparingly as flat accents. Only the primary ramp surfaces here
 (its 600/700 steps drive button hover/active). These change with the painting theme.
 
-**Status — fixed, theme-independent (Zebra Mildliner highlighter 燈號).** Sampled from four Mildliner
-soft pens: \`success\` = Mild Green, \`warning\` = Mild Gold, \`error\` = Mild Red, \`info\` = Mild Blue —
+**Status (Zebra Mildliner highlighter 燈號).** Hues come from four Mildliner soft pens: \`success\` = Mild Green, \`warning\` = Mild Gold, \`error\` = Mild Red, \`info\` = Mild Blue —
 one highlighter set held constant across themes, so "red = error" stays learnable. Light keeps each
-pen's hue but drops lightness a touch (\`success\` #93d07d, \`warning\` #e6c85c, \`error\` #f16f83,
-\`info\` #7cc4ef); dark uses the authentic pens as-is (#b0e7a3 / #ecd679 / #f4617c / #a2dffe). The
+pen's hue but drops lightness a touch (\`success\` #93d07d, \`warning\` #dfc56f, \`error\` #f16f83,
+\`info\` #7cc4ef); dark is brighter (#b0e7a3 / #dcc678 / #f4617c / #a2dffe). The
 **marker** is for fills/washes/dots/rings/icon tint; meaning is carried by icon shape + ink text,
 never colour alone (WCAG 1.4.1), so on the light page it is deliberately low-contrast. Coloured
-status *text* uses the paired **-ink** step (\`error-ink\` #af4744 etc., ≥4.5:1; text-/bg-/border-{role}-ink).
+status *text* uses the paired **-ink** step (\`error-ink\` #9c4540 etc., ≥4.5:1 on the page and on cards). \`error-ink\` is also the **red pen**
+that marks answers, and \`primary\` the blue pen that circles where you are.
 
-Surfaces map onto warm off-white paper — \`bg\` #f0eee9 (Cloud Dancer page), \`surface-card\` #faf9f5
-(raised near-white card), \`bg-muted\`→\`bg-accented\` warm-neutral recessed fills; text \`text\` #433222
+Surfaces map onto warm off-white paper — \`bg\` #e9e5db (the desk), \`surface-card\` #faf8f2
+(raised near-white card), \`bg-muted\`→\`bg-accented\` warm-neutral recessed fills; text \`text\` #3b3129
 (ink) with dimmed/muted/toned/highlighted variants. The \`board\` tokens
-(#243b30 ground, #edefe4 chalk) style the chalkboard surface used for worked solutions.
+(#2c463a ground, #edefe4 chalk) style the blackboard, which carries questions only.
 
-**Dark theme** (\`.dark\`) re-grounds everything on cool blue: \`bg\` #1c2330, \`text\` #f4debc
-(cream), primary brightened to #a9b8d7, board #15231c; status markers brighten (success #86c47e,
-error #ef7a86 …) and already clear text contrast on the night ground. Both themes target WCAG AA
+**Dark theme** (\`.dark\`) re-grounds everything on cool blue: \`bg\` #1b212c, \`text\` #eadcc3
+(cream), primary brightened to #a9b8d7. The board #2c4a3d is lighter than the night page, or it would
+disappear into it. Both themes target WCAG AA
 (4.5:1) for body text on their surfaces.
 
 ## Typography
@@ -213,18 +216,24 @@ headings and long-form reading, **Fira Code** (mono) for code. CJK falls back to
 TC. Headings are serif + tight tracking; UI/body are sans; the reading style is serif for
 comfortable long passages.
 
-The scale runs caption → small → body → reading → title-sm/md/lg → display, each carrying
-its own line-height (tighter as size grows). The \`label-eyebrow\` style is uppercase with
+The scale runs caption → small → body → title-sm/md → figure → title-lg → display, each carrying
+its own line-height (tighter as size grows). \`figure\` is for the numbers people came for (quota,
+rate, date) and the title of a lookup page. Question text has one size per role, and grows with the
+screen: \`board\` 16/18px, \`reading\` (passages on paper) 16/18px, \`choice\` and \`answer\` 15/16px. The \`label-eyebrow\` style is uppercase with
 0.2em tracking (the uppercasing is applied in CSS, not encoded as a token property).
 
 ## Layout & Spacing
 
-Named spacing tokens express layout intent rather than a raw numeric scale: \`page\`/\`hero\`
-section rhythm, \`section\`/\`header\` gaps, \`card\`/\`control\` padding, \`sidebar\` (17rem), and
+Named spacing tokens express layout intent rather than a raw numeric scale: \`page\`
+rhythm, \`section\`/\`header\` gaps, \`card\`/\`control\` padding, \`sidebar\` (17rem), and
 a 2.75rem (44px) \`touch\` target. Reading content is capped at \`container-reading\` (52rem)
 for line length.
 
-\`page\` and \`hero\` take a **responsive bump ≥768px** (page 3→4rem, hero 5→7rem) via cascade,
+Layouts change at **1024px**. Above it: question and answer side by side, department list beside
+the result, side-by-side comparison. Below it one column, with only the core look-up and practice
+flow; features that need width are left out rather than squeezed in.
+
+\`page\` takes a **responsive bump ≥768px** (3→4rem) via cascade,
 and a **density** switch (\`[data-density="compact"|"reading"]\`) remaps card padding and body
 leading. These cascade behaviours are runtime-only and cannot be expressed as flat tokens —
 the values above are the comfortable-density, base-breakpoint defaults.
@@ -238,14 +247,9 @@ rows lifts the surface by compositing \`bg-elevated\` at ~50% alpha rather than 
 interactive **cards** sharpen their edge to \`border-inverted\` on hover — still flat, no shadow.
 
 Cards read as a distinct layer via the **\`--surface-card\`** token. Light **raises** the card to a
-near-white **\`surface-card\`** #faf9f5 ABOVE the Cloud Dancer page (#f0eee9), so the brighter fill
-gives real figure-ground (page→card 1.10:1 the bright way) on a ground that is itself a notch below
-pure white — the recessed cream steps of the old page were near-flat (1.14:1) and read as no card at
-all. Dark instead **rests** the card on **\`bg-muted\`** #363f4f, one step above the night page: dark's
-\`bg-accented\`/\`bg-elevated\` are *lighter* than the page and would drop \`text-muted\` below AA, so the
-card uses a different ramp direction per theme. Both fills hold \`text-muted\` at AA (light 6.57:1, dark
-4.96:1); a **\`border-accented\`** edge completes the depth.
-The lone shadow exception is the \`board\` chalkboard surface, which carries a single soft shadow
+near-white **\`surface-card\`** #faf8f2 above the page (#e9e5db, 1.18:1), and dark raises it to #27303d
+above the night page (#1b212c, 1.21:1). Both hold \`text-muted\` at AA (light 7.04:1, dark 5.78:1); a **\`border-accented\`** edge completes the depth.
+The lone shadow exception is the \`board\` surface, which carries a single soft shadow
 (\`0 2px 10px\` at ~0.18 alpha) so it reads as a physical board.
 
 ## Shapes
@@ -263,14 +267,15 @@ Built on **Nuxt UI v4**; app-owned classes fill the gaps. Patterns:
   primary-600/700. Ghost buttons (nav, icon, inline links) are transparent with muted text
   that resolves to full ink on hover.
 - **Cards** — flat panels with 6px radius and \`card\` padding; separated by fill + a
-  \`border-accented\` edge, never shadow. Fill is \`--surface-card\` (raised near-white #faf9f5
-  light / \`bg-muted\` dark; see Elevation). The interactive variant sharpens its edge on hover.
+  \`border-accented\` edge, never shadow. Fill is \`--surface-card\` (see Elevation). The interactive variant sharpens its edge on hover.
   Use \`<AppCard>\`.
 - **Interactive list rows** — transparent by default, hover composites \`bg-elevated\` at 50%.
   Use \`<AppList>\` (container) + \`<AppListRow>\` (row).
 - **Inputs** — \`bg\` fill, 1px border, 32px tall.
-- **Board** — the chalkboard surface (\`board\` ground, \`board-ink\` chalk) for worked
-  solutions, using the serif reading style.
+- **Board** — the blackboard (\`board\` ground, \`board-ink\` chalk) for a question, in serif. Stems
+  too long for it, shared passages and explanations go on paper.
+- **Pen** — a hand-drawn circle, tick, cross or underline (\`<PenCircle>\`, \`<PenMark>\`). Blue circles
+  the current place, red marks answers. Always paired with text, never the only carrier of meaning.
 
 Buttons, inputs, selects and linked badges stay compact for a mouse and grow to the 44px \`touch\`
 height on touch devices (\`pointer: coarse\`).
@@ -283,19 +288,20 @@ app-owned interactive elements (Nuxt UI components ship their own).
 - **Do** keep \`primary\` for the single most important action, links, and focus per view.
 - **Do** convey depth with tone and borders; **don't** add drop shadows to UI chrome — this
   system is flat (the \`board\` surface is the sole exception).
-- **Do** treat \`success\`/\`warning\`/\`error\`/\`info\` as the **fixed status set** — the same
-  highlighter markers under every theme (never re-tint them per painting scheme); reach for them
-  for fills/washes/dots/rings/icon tint, and always pair with an icon + ink text (never colour
+- **Do** treat \`success\`/\`warning\`/\`error\`/\`info\` as the **fixed status set**: red always means
+  error. Reach for them for fills/washes/dots/rings/icon tint, and always pair with an icon + ink text (never colour
   alone). **Don't** vary status hues by theme or set status meaning by colour only.
 - **Do** keep coloured *text* (badges, links, alert titles) to \`primary\`/\`neutral\`, or use the
   status **-ink** step (\`text-error-ink\` etc., ≥4.5:1) for coloured status text; **don't** set
-  status **markers** as small text on the light page — they are deliberately soft (1.4–2.5:1) for the
+  status **markers** as small text on the light page — they are deliberately soft for the
   highlighter look and fail AA as text.
 - **Do** set headings in serif Ming and body in Inter; **don't** mix more than these roles.
 - **Do** maintain WCAG AA (4.5:1) for body text on its surface in both themes; **don't** set
   \`text-dimmed\` on the recessed \`bg-muted\`/\`bg-elevated\`/\`bg-accented\` fills — it clears AA on the
-  base \`bg\` page (4.70:1) and the raised card (5.17:1) but not the recessed steps (4.13:1 light /
-  2.36:1 dark on elevated). Use \`text\`/\`text-muted\` there.
+  base \`bg\` page (4.96:1) and the raised card (5.88:1) but not the recessed steps (4.22:1 light /
+  4.01:1 dark on elevated). Use \`text\`/\`text-muted\` there.
+- **Do** keep content (questions, choices, explanations, names, dates, numbers) selectable, and put
+  \`select-none\` on interface text (navigation, buttons, field labels, captions, header strips, marks).
 - **Don't** hard-code ms or cubic-beziers — use the motion tokens (fast/base/slow, standard ease).
 `;
 

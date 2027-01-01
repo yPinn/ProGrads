@@ -80,15 +80,15 @@
           "type": "color"
         },
         "500": {
-          "value": "#566a93",
+          "value": "#4b6087",
           "type": "color"
         },
         "600": {
-          "value": "#4d5f86",
+          "value": "#42557a",
           "type": "color"
         },
         "700": {
-          "value": "#3c4e74",
+          "value": "#364669",
           "type": "color"
         },
         "800": {
@@ -685,14 +685,30 @@
         "type": "fontSizes"
       },
       "reading": {
-        "value": "1.0625rem",
+        "value": "1rem",
+        "type": "fontSizes"
+      },
+      "board": {
+        "value": "1rem",
+        "type": "fontSizes"
+      },
+      "choice": {
+        "value": "0.9375rem",
+        "type": "fontSizes"
+      },
+      "answer": {
+        "value": "0.9375rem",
         "type": "fontSizes"
       },
       "title-sm": {
-        "value": "1.125rem",
+        "value": "1.25rem",
         "type": "fontSizes"
       },
       "title-md": {
+        "value": "1.5rem",
+        "type": "fontSizes"
+      },
+      "figure": {
         "value": "1.5rem",
         "type": "fontSizes"
       },
@@ -722,12 +738,28 @@
         "value": 1.75,
         "type": "lineHeights"
       },
+      "board": {
+        "value": 1.75,
+        "type": "lineHeights"
+      },
+      "choice": {
+        "value": 1.6,
+        "type": "lineHeights"
+      },
+      "answer": {
+        "value": 1.7333,
+        "type": "lineHeights"
+      },
       "title-sm": {
-        "value": 1.3,
+        "value": 1.4,
         "type": "lineHeights"
       },
       "title-md": {
         "value": 1.3,
+        "type": "lineHeights"
+      },
+      "figure": {
+        "value": 1.3333,
         "type": "lineHeights"
       },
       "title-lg": {
@@ -760,10 +792,6 @@
     "spacing": {
       "page": {
         "value": "3rem",
-        "type": "spacing"
-      },
-      "hero": {
-        "value": "5rem",
         "type": "spacing"
       },
       "section": {
@@ -854,11 +882,11 @@
   "semantic-light": {
     "color": {
       "primary": {
-        "value": "#566a93",
+        "value": "#4b6087",
         "type": "color"
       },
       "secondary": {
-        "value": "#a9944a",
+        "value": "#9a8240",
         "type": "color"
       },
       "success": {
@@ -870,7 +898,7 @@
         "type": "color"
       },
       "warning": {
-        "value": "#e6c85c",
+        "value": "#dfc56f",
         "type": "color"
       },
       "error": {
@@ -878,92 +906,92 @@
         "type": "color"
       },
       "success-ink": {
-        "value": "#47703a",
+        "value": "#4b6a42",
         "type": "color"
       },
       "warning-ink": {
-        "value": "#876320",
+        "value": "#7d5b1d",
         "type": "color"
       },
       "error-ink": {
-        "value": "#af4744",
+        "value": "#9c4540",
         "type": "color"
       },
       "info-ink": {
-        "value": "#2f6d90",
+        "value": "#3a6580",
         "type": "color"
       },
       "neutral": {
-        "value": "#725435",
+        "value": "#5f5345",
         "type": "color"
       },
       "bg": {
-        "value": "#f0eee9",
+        "value": "#e9e5db",
         "type": "color"
       },
       "bg-muted": {
-        "value": "#e9e6df",
+        "value": "#e2ddd0",
         "type": "color"
       },
       "bg-elevated": {
-        "value": "#e3e0d7",
+        "value": "#dad4c5",
         "type": "color"
       },
       "bg-accented": {
-        "value": "#dad6ca",
+        "value": "#cfc7b5",
         "type": "color"
       },
       "bg-inverted": {
-        "value": "#433222",
+        "value": "#3b3129",
         "type": "color"
       },
       "surface-card": {
-        "value": "#faf9f5",
+        "value": "#faf8f2",
         "type": "color",
         "description": "Raised card fill (<AppCard> via --surface-card); light lifts it near-white ABOVE the page for figure-ground."
       },
       "text": {
-        "value": "#433222",
+        "value": "#3b3129",
         "type": "color"
       },
       "text-dimmed": {
-        "value": "#7b6740",
+        "value": "#6b5f4b",
         "type": "color"
       },
       "text-muted": {
-        "value": "#725435",
+        "value": "#5f5345",
         "type": "color"
       },
       "text-toned": {
-        "value": "#58412b",
+        "value": "#4d4137",
         "type": "color"
       },
       "text-highlighted": {
-        "value": "#2f2318",
+        "value": "#2a221c",
         "type": "color"
       },
       "text-inverted": {
-        "value": "#f0eee9",
+        "value": "#f4f1e8",
         "type": "color"
       },
       "border": {
-        "value": "#d7d3c9",
+        "value": "#d0c9ba",
         "type": "color"
       },
       "border-muted": {
-        "value": "#e6e2d8",
+        "value": "#e2ddd0",
         "type": "color"
       },
       "border-accented": {
-        "value": "#c3beb0",
+        "value": "#b9b09d",
         "type": "color"
       },
       "border-inverted": {
-        "value": "#433222",
+        "value": "#3b3129",
         "type": "color"
       },
       "board": {
-        "value": "#243b30",
+        "value": "#2c463a",
         "type": "color"
       },
       "board-ink": {
@@ -971,7 +999,7 @@
         "type": "color"
       },
       "board-line": {
-        "value": "#3a5446",
+        "value": "#46624f",
         "type": "color"
       }
     }
@@ -995,7 +1023,7 @@
         "type": "color"
       },
       "warning": {
-        "value": "#ecd679",
+        "value": "#dcc678",
         "type": "color"
       },
       "error": {
@@ -1003,92 +1031,92 @@
         "type": "color"
       },
       "success-ink": {
-        "value": "#b0e7a3",
+        "value": "#a9cb9d",
         "type": "color"
       },
       "warning-ink": {
-        "value": "#ecd679",
+        "value": "#dcc678",
         "type": "color"
       },
       "error-ink": {
-        "value": "#f4617c",
+        "value": "#e08c86",
         "type": "color"
       },
       "info-ink": {
-        "value": "#a2dffe",
+        "value": "#a3cade",
         "type": "color"
       },
       "neutral": {
-        "value": "#bbb195",
+        "value": "#b3aa96",
         "type": "color"
       },
       "bg": {
-        "value": "#1c2330",
+        "value": "#1b212c",
         "type": "color"
       },
       "bg-muted": {
-        "value": "#363f4f",
+        "value": "#242c39",
         "type": "color"
       },
       "bg-elevated": {
-        "value": "#495367",
+        "value": "#313b4a",
         "type": "color"
       },
       "bg-accented": {
-        "value": "#545d70",
+        "value": "#3d4858",
         "type": "color"
       },
       "bg-inverted": {
-        "value": "#dcc8a9",
+        "value": "#dccdb2",
         "type": "color"
       },
       "surface-card": {
-        "value": "#363f4f",
+        "value": "#27303d",
         "type": "color",
-        "description": "Raised card fill (<AppCard> via --surface-card); dark rests it at bg-muted, dark enough that card text-muted holds AA."
+        "description": "Raised card fill (<AppCard> via --surface-card); one step above the night page."
       },
       "text": {
-        "value": "#f4debc",
+        "value": "#eadcc3",
         "type": "color"
       },
       "text-dimmed": {
-        "value": "#858f9c",
+        "value": "#9b9a92",
         "type": "color"
       },
       "text-muted": {
-        "value": "#bbb195",
+        "value": "#b3aa96",
         "type": "color"
       },
       "text-toned": {
-        "value": "#dacaaa",
+        "value": "#d3c6ae",
         "type": "color"
       },
       "text-highlighted": {
-        "value": "#f6e4c8",
+        "value": "#f4e9d4",
         "type": "color"
       },
       "text-inverted": {
-        "value": "#1c2330",
+        "value": "#1b212c",
         "type": "color"
       },
       "border": {
-        "value": "#5b677d",
+        "value": "#465163",
         "type": "color"
       },
       "border-muted": {
-        "value": "#495367",
+        "value": "#313b4a",
         "type": "color"
       },
       "border-accented": {
-        "value": "#6b768a",
+        "value": "#5b677b",
         "type": "color"
       },
       "border-inverted": {
-        "value": "#f4debc",
+        "value": "#eadcc3",
         "type": "color"
       },
       "board": {
-        "value": "#15231c",
+        "value": "#2c4a3d",
         "type": "color"
       },
       "board-ink": {
@@ -1096,7 +1124,7 @@
         "type": "color"
       },
       "board-line": {
-        "value": "#2c4034",
+        "value": "#476858",
         "type": "color"
       }
     }
@@ -1142,6 +1170,16 @@
           "letterSpacing": "{letterSpacing.tight}"
         },
         "type": "typography"
+      },
+      "figure": {
+        "value": {
+          "fontFamily": "{fontFamily.sans}",
+          "fontWeight": "{fontWeight.semibold}",
+          "fontSize": "{fontSize.figure}",
+          "lineHeight": "{lineHeight.figure}",
+          "letterSpacing": "{letterSpacing.tight}"
+        },
+        "type": "typography"
       }
     },
     "body": {
@@ -1151,6 +1189,36 @@
           "fontWeight": "{fontWeight.regular}",
           "fontSize": "{fontSize.reading}",
           "lineHeight": "{lineHeight.reading}",
+          "letterSpacing": "{letterSpacing.normal}"
+        },
+        "type": "typography"
+      },
+      "board": {
+        "value": {
+          "fontFamily": "{fontFamily.serif}",
+          "fontWeight": "{fontWeight.regular}",
+          "fontSize": "{fontSize.board}",
+          "lineHeight": "{lineHeight.board}",
+          "letterSpacing": "{letterSpacing.normal}"
+        },
+        "type": "typography"
+      },
+      "choice": {
+        "value": {
+          "fontFamily": "{fontFamily.sans}",
+          "fontWeight": "{fontWeight.regular}",
+          "fontSize": "{fontSize.choice}",
+          "lineHeight": "{lineHeight.choice}",
+          "letterSpacing": "{letterSpacing.normal}"
+        },
+        "type": "typography"
+      },
+      "answer": {
+        "value": {
+          "fontFamily": "{fontFamily.sans}",
+          "fontWeight": "{fontWeight.regular}",
+          "fontSize": "{fontSize.answer}",
+          "lineHeight": "{lineHeight.answer}",
           "letterSpacing": "{letterSpacing.normal}"
         },
         "type": "typography"
