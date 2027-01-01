@@ -77,7 +77,7 @@
 
 - **決策**：`main` 是唯一長期分支，不使用長命 `develop`。維護者可直接提交 `main`；外部貢獻走短命分支 → PR → CI 綠 → 合併。
 - **理由**：solo/小團隊用 Git Flow 過重。
-- **現況**：分支保護要求 PR 與 CI，管理者不受限。原訂的 `production` 晉升分支自 2026-06 建立後未使用。
+- **現況**：分支保護要求 PR 與 CI，管理者不受限。原訂的 `production` 晉升分支從未使用，已於 2027-01 刪除。
 
 ## D12. 部署環境：目前只有 dev 與 prod
 
@@ -105,7 +105,7 @@
 - **pnpm 11 兩個非直覺設定**：
   - **build script 預設封鎖**（安全性）→ 以 `pnpm.allowBuilds`（pnpm 10.26+/11 起取代 `onlyBuiltDependencies` 的新欄位）明確授權原生套件安裝腳本：`@parcel/watcher`、`@prisma/client`、`@prisma/engines`、`esbuild`、`prisma`、`sharp`、`unrs-resolver`、`vue-demi` 皆設 `true`；`@scarf/scarf` 明確設 `false` 跳過其 telemetry-only postinstall；`better-sqlite3`（`@nuxt/ui` → `@nuxt/content` → `db0` 的 optional 傳遞依賴，非直接依賴，app 內未使用）明確設 `false` 跳過其原生編譯（Windows 上需完整 MSVC C++ 工具鏈，不值得為一個用不到的 optional driver 安裝）。
   - **嚴格 node_modules（不 hoist）**→ 程式直接 import 的套件須列為直接依賴，故 `tailwindcss` 加進 `apps/web`（`main.css` 的 `@import "tailwindcss"`）。
-- **維護**：Dependabot 每週升級依賴，小版本合併成一個 PR，`@nestjs/*` 成組升級；major 版本（如 Node/pnpm）以穩定性為先，不盲目追最新。
+- **維護**：Dependabot 每月檢查一次，npm 與 GitHub Actions 的更新各彙整成一個 PR；npm 的 major 版本不自動開 PR，以穩定性為先，由人工逐一升級（`pnpm outdated -r` 可列出）。
 
 ## D16. 品質工具鏈：統一 Vitest + 各套件自帶 ESLint
 

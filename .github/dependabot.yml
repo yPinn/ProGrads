@@ -1,16 +1,14 @@
 version: 2
+# One PR per ecosystem per month. Major versions are upgraded by hand, one at a time.
 updates:
   - package-ecosystem: npm # works with pnpm lockfile
     directory: /
     schedule:
-      interval: weekly
-    open-pull-requests-limit: 10
+      interval: monthly
     ignore:
-      # Zod 4 is a planned migration of the shared contracts, not a routine bump (D13).
-      - dependency-name: "zod"
-        update-types: ["version-update:semver-major"]
-      # Types must match the Node major we run (.nvmrc, Dockerfile).
-      - dependency-name: "@types/node"
+      # Majors need a migration: Nest packages must move together, @types/node must match the Node
+      # major we run (.nvmrc, Dockerfile), and Zod 4 changes the shared contracts (D13).
+      - dependency-name: "*"
         update-types: ["version-update:semver-major"]
       # Prettier after 3.9.6 escapes "_" inside some $...$ math in the content repo, which breaks KaTeX.
       # Drop this once `pnpm content:check` passes on a newer version.
@@ -19,24 +17,14 @@ updates:
       # Only supplies the CSS, so it must match the KaTeX that rehype-katex renders with.
       # Raise it together with rehype-katex; apps/web/test/nuxt/katex.spec.ts checks this.
       - dependency-name: "katex"
-        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+        update-types: ["version-update:semver-minor"]
     groups:
-      # Nest packages require matching majors, so a single-package bump mixes versions.
-      nestjs:
-        patterns:
-          - "@nestjs/*"
-      dev-dependencies:
-        dependency-type: development
-        update-types:
-          - minor
-          - patch
-      # One PR for routine updates; ungrouped, they filled the PR limit and blocked newer ones.
-      production-dependencies:
-        dependency-type: production
-        update-types:
-          - minor
-          - patch
+      npm:
+        patterns: ["*"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
+    groups:
+      github-actions:
+        patterns: ["*"]
