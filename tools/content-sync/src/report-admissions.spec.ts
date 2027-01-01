@@ -44,6 +44,24 @@ describe("computeAdmissionsCoverage", () => {
     });
   });
 
+  it("names unsupported department-level papers in the coverage report", () => {
+    withTempDir((root) => {
+      const dir = path.join(root, "2026", "ntu");
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(
+        path.join(dir, "departments.yml"),
+        JSON.stringify({
+          school: "ntu",
+          year: 2026,
+          depts: [{ dept: "csie", groups: [{}], papers: [{ name: "Test" }] }],
+        }),
+      );
+      const { units } = computeAdmissionsCoverage(root);
+      assert.match(units[0]?.bad ?? "", /depts.0.*papers/);
+      assert.deepEqual(units[0]?.coveredDepts, []);
+    });
+  });
+
   it("flags a unit with only a prospectus as fillable", () => {
     withTempDir((root) => {
       mkdirSync(path.join(root, "2025", "nthu"), { recursive: true });

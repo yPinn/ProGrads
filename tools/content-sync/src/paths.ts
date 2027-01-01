@@ -9,7 +9,7 @@ export interface ParsedPath {
   paperSlug: string; // whole-paper slug (e.g. dsa-a / co-os)
   fileStem: string; // e.g. "q03"
   number: string; // display, e.g. "3" / "3a"
-  order: number; // sortable: q3 -> 30, q3a -> 31, q4 -> 40
+  order: number; // sortable: q3 -> 300, q3a -> 301, q4 -> 400
   questionId: string; // path-derived default, validated against frontmatter
 }
 
@@ -43,7 +43,7 @@ export function parseQuestionPath(relPath: string): ParsedPath {
   const num = Number.parseInt(m[1]!, 10);
   const suffix = m[2] ?? "";
   const number = `${num}${suffix}`;
-  const order = num * 10 + (suffix ? suffix.charCodeAt(0) - 96 : 0);
+  const order = num * 100 + (suffix ? suffix.charCodeAt(0) - 96 : 0);
 
   // <school>-<year>-<paperSlug>-<qNN>, e.g. ntu-2021-dsa-a-q01
   const questionId = [school, String(year), paperSlug, fileStem].join("-");

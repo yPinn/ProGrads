@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { RegistrationYml } from "@prograds/shared";
 import { parse as parseYaml } from "yaml";
+import { parseAdmissionStatsPath } from "../admission-stats.js";
+import { checkAdmissionPath } from "../admissions.js";
 import { readSchoolDepts } from "../seed-refs.js";
 import { type CheckResult, type ContentValidator, formatZodIssues } from "./runner.js";
 
@@ -23,6 +25,11 @@ export const admissionStatsValidator: ContentValidator = {
     const r = RegistrationYml.safeParse(raw);
     if (!r.success) return { ok: false, errors: [`${rel}: ${formatZodIssues(r.error)}`] };
 
+    try {
+      checkAdmissionPath("admission-stats/" + rel, r.data, parseAdmissionStatsPath);
+    } catch (e) {
+      return { ok: false, errors: [(e as Error).message] };
+    }
     const school = r.data.school;
     const validDepts = schoolDepts.get(school);
     if (!validDepts)

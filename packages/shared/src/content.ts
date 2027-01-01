@@ -30,8 +30,8 @@ export const QuestionFrontmatter = z.object({
   // registered taxonomy yet.
   knowledge_point_slugs: z.array(z.string().min(1)).default([]),
   // Question-group slug: questions sharing one passage (reading / cloze) carry the same value
-  // (e.g. passage-a / cloze-x). The passage lives only in the lead question's `## 題目`; other
-  // questions hold just their own stem, and the front end aggregates by group.
+  // (e.g. passage-a / cloze-x). Only the lead stores the shared passage in ## 題組篇章.
+  // The API supplies it to all group members independently of their own stems.
   group: z.string().min(1).optional(),
   // --- answer (Tier2) metadata ---
   model_used: z.string().optional(),

@@ -57,6 +57,19 @@ export function validateAdmissionTypeMatchesPath(
   }
 }
 
+export function checkAdmissionPath(
+  relPath: string,
+  body: { school: string; year: number; admission_type?: AdmissionType },
+  parsePath = parseAdmissionsPath,
+) {
+  const ref = parsePath(relPath);
+  if (body.school !== ref.school || body.year !== ref.year)
+    throw new Error(relPath + ": school/year mismatch with " + body.school + "/" + body.year);
+  if (body.admission_type !== undefined)
+    validateAdmissionTypeMatchesPath(ref, body.admission_type, relPath);
+  return ref;
+}
+
 // Parse, validate, resolve and upsert one schedule.yml: the school-level admission season
 // (fees / status / announcement) plus its flat event calendar and exam-period timetable.
 // Children have no natural key, so they are replaced wholesale, mirroring the question sync.
@@ -66,15 +79,8 @@ export async function syncSchedule(
   relPath: string,
   rawYml: string,
 ): Promise<ScheduleResult> {
-  const pathRef = parseAdmissionsPath(relPath);
   const yml = ScheduleYml.parse(parseYaml(rawYml));
-
-  if (yml.school !== pathRef.school || yml.year !== pathRef.year) {
-    throw new Error(
-      `schedule.yml mismatch in ${relPath}: body (${yml.school}, ${yml.year}) != path (${pathRef.school}, ${pathRef.year})`,
-    );
-  }
-  validateAdmissionTypeMatchesPath(pathRef, yml.admission_type, relPath);
+  checkAdmissionPath(relPath, yml);
 
   const school = await resolver.school(yml.school);
 
@@ -154,16 +160,21 @@ export async function syncDepartments(
   relPath: string,
   rawYml: string,
 ): Promise<DepartmentsResult> {
-  const pathRef = parseAdmissionsPath(relPath);
   const yml = DepartmentsYml.parse(parseYaml(rawYml));
-
-  if (yml.school !== pathRef.school || yml.year !== pathRef.year) {
-    throw new Error(
-      `departments.yml mismatch in ${relPath}: body (${yml.school}, ${yml.year}) != path (${pathRef.school}, ${pathRef.year})`,
-    );
-  }
+  const pathRef = checkAdmissionPath(relPath, yml);
 
   const school = await resolver.school(yml.school);
+  const scope = {
+    year: yml.year,
+    admissionType: pathRef.admissionType,
+    group: { department: { schoolId: school.id } },
+    metadata: { path: ["sourcePath"], equals: relPath },
+  };
+  const previous = await prisma.admissionRound.findMany({
+    where: scope,
+    select: { id: true, admissionGroupId: true, metadata: true },
+  });
+  const remaining = new Map(previous.map((row) => [row.admissionGroupId, row]));
   let groups = 0;
   let rounds = 0;
   let papers = 0;
@@ -198,7 +209,6 @@ export async function syncDepartments(
         interviewWeight: g.exam?.interview ?? null,
         interviewAt: g.interview_at ? toDate(g.interview_at) : null,
         tiebreak: g.tiebreak ?? [],
-        metadata: { ...(g.metadata ?? {}), sourcePath: relPath },
       };
 
       await prisma.$transaction(async (tx) => {
@@ -217,6 +227,19 @@ export async function syncDepartments(
             metadata: { ...(g.metadata ?? {}), sourcePath: relPath },
           },
         });
+        // Registration owns this metadata field, even when only departments are refreshed.
+        const old = remaining.get(group.id)?.metadata;
+        const count =
+          old && typeof old === "object" && !Array.isArray(old)
+            ? old.applicantsInService
+            : undefined;
+        const metadata = {
+          ...g.metadata,
+          sourcePath: relPath,
+          ...(g.note !== undefined ? { note: g.note } : {}),
+          ...(typeof count === "number" ? { applicantsInService: count } : {}),
+        };
+        remaining.delete(group.id);
         const round = await tx.admissionRound.upsert({
           where: {
             admissionGroupId_year_admissionType: {
@@ -225,12 +248,13 @@ export async function syncDepartments(
               admissionType: pathRef.admissionType,
             },
           },
-          update: roundData,
+          update: { ...roundData, metadata },
           create: {
             admissionGroupId: group.id,
             year: yml.year,
             admissionType: pathRef.admissionType,
             ...roundData,
+            metadata,
           },
         });
         rounds++;
@@ -257,6 +281,18 @@ export async function syncDepartments(
       });
       groups++;
     }
+  }
+
+  // Recheck ownership at deletion time, and never sweep unrelated orphan groups.
+  if (remaining.size) {
+    await prisma.$transaction(async (tx) => {
+      await tx.admissionRound.deleteMany({
+        where: { ...scope, id: { in: [...remaining.values()].map((r) => r.id) } },
+      });
+      await tx.admissionGroup.deleteMany({
+        where: { id: { in: [...remaining.keys()] }, rounds: { none: {} } },
+      });
+    });
   }
 
   return { school: yml.school, groups, rounds, papers };

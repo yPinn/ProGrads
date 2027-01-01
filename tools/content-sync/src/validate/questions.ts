@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { QuestionFrontmatter } from "@prograds/shared";
 import matter from "gray-matter";
+import { parseQuestionBody } from "../body.js";
 import { parseQuestionPath } from "../paths.js";
 import { readKnowledgePoints, readSchoolDepts, readSubjects } from "../seed-refs.js";
 import { type CheckResult, type ContentValidator, formatZodIssues } from "./runner.js";
@@ -17,6 +18,9 @@ export interface PaperQuestion {
   rel: string; // for messages
   paperKey: string; // school/year/paperSlug — matches how sync keys an ExamSubject
   exam_subject: string;
+  source_url: string;
+  exam_minutes?: number;
+  order: number;
   admission_type: string;
   license_status: string;
   departments: string[];
@@ -40,11 +44,25 @@ export function checkPaperConsistency(qs: PaperQuestion[]): {
   }
 
   for (const [paper, group] of [...byPaper].sort()) {
-    for (const field of ["exam_subject", "admission_type", "license_status"] as const) {
-      const vals = new Set(group.map((q) => q[field]));
+    for (const field of [
+      "exam_subject",
+      "admission_type",
+      "license_status",
+      "source_url",
+      "exam_minutes",
+    ] as const) {
+      const vals = new Set(group.map((q) => q[field] ?? "(missing)"));
       if (vals.size > 1) {
         errors.push(`${paper}: ${field} differs across questions: {${[...vals].join(" | ")}}`);
       }
+    }
+
+    if (group.some((q) => !q.source_url)) warnings.push(paper + ": empty source_url");
+    const orders = new Map<number, string>();
+    for (const q of group) {
+      const previous = orders.get(q.order);
+      if (previous) errors.push(q.rel + ": duplicate order " + q.order + " with " + previous);
+      orders.set(q.order, q.rel);
     }
 
     const depSets = new Set(group.map((q) => [...q.departments].sort().join(",")));
@@ -119,8 +137,9 @@ export const questionsValidator: ContentValidator = {
   match: (rel) => rel.endsWith(".md"),
   checkFile(rel, full): CheckResult {
     let data: unknown;
+    let content: string;
     try {
-      data = matter(readFileSync(full, "utf8")).data;
+      ({ data, content } = matter(readFileSync(full, "utf8")));
     } catch (e) {
       return { ok: false, errors: [`${rel}: frontmatter parse error - ${(e as Error).message}`] };
     }
@@ -137,7 +156,10 @@ export const questionsValidator: ContentValidator = {
       return { ok: false, errors: [`${rel}: ${(e as Error).message}`] };
     }
 
-    const errors: string[] = [];
+    const body = parseQuestionBody(content, fm.question_type === "mc");
+    const errors = body.errors.map((message) => rel + ": " + message);
+    const claim = /官方(?:答案|解答|取)/.exec(content);
+    const warnings = claim ? [rel + ": verify source for " + claim[0]] : [];
     if (fm.question_id !== path_.questionId) {
       errors.push(`${rel}: question_id "${fm.question_id}" != path-derived "${path_.questionId}"`);
     }
@@ -163,13 +185,16 @@ export const questionsValidator: ContentValidator = {
       rel,
       paperKey: `${path_.school}/${path_.year}/${path_.paperSlug}`,
       exam_subject: fm.exam_subject,
+      order: path_.order,
+      source_url: fm.source_url,
+      exam_minutes: fm.exam_minutes,
       admission_type: fm.admission_type,
       license_status: fm.license_status,
       departments: fm.departments,
       subjects: fm.subjects,
       points: fm.points,
     };
-    return { ok: true, errors, record };
+    return { ok: true, errors, warnings, record };
   },
   finalize(records) {
     const cross = checkPaperConsistency(records as PaperQuestion[]);

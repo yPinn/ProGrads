@@ -102,8 +102,8 @@ depts:
 **方法學**：
 
 - **系所 slug**：中文系名 → `dept` slug 走 seed 對照，勿自創（seed 規則見 [EXTRACTION.md](./EXTRACTION.md)）。
-- **組 `code`**：甲/乙/丙 → `a`/`b`/`c`（ASCII 小寫）；整系不分組留 `""`。組**身分跨年穩定**，逐年檔重複宣告同一組即冪等。
-- **考科 `papers`**：一份考卷一筆；`subjects` 只填能對映到 seed slug 的科目，對映不確定就留 `[]` 並在 `note` 記原文。合科用單一 paper + 多 subject + `note` 說明配比（如 `note: "離散 60% 線代 40%"`）。
+- **組 `code`**：甲/乙/丙 → `a`/`b`/`c`（ASCII 小寫）；具名組別用固定短碼，跨年沿用同一個 `code`。同檔同系所不得重複，至多一組可用 `""`。校方代碼填 `admission_code`，改碼前核對同季報名統計。
+- **考科 `papers`**：只填在各組的 `groups[].papers`，不可在系所層列聯集。逐組核對分則，一份考卷一筆；`subjects` 只填能對映到 seed slug 的科目，對映不確定就留 `[]` 並在 `note` 記原文。合科用單一 paper + 多 subject + `note` 說明配比（如 `note: "離散 60% 線代 40%"`）。
 - **採計權重——兩種語意分清**：
   - `exam.{written,review,interview}` = **三大項**（筆試/審查/口試）佔**錄取總成績** %，和=100。
   - `paper.weight` = **單科**佔**總分** %（組內筆試各科的細分，選填）。

@@ -161,4 +161,4 @@ department (系所, 穩定)
 - **會計所**（政大）也已收錄，`business-admin` track 有對應的 `track_subject` 連結；目前暫停新增，見 [06-decisions.md](06-decisions.md) D23。
 - **政大文學院 8 系所**的招生明細已納入 `admissions/2026/nccu/departments.yml`，對應 6 個人文類 track。台灣史所無筆試，因此沒有 `track_subject` 連結，非遺漏。
 
-**`track_subject` 查證方法**：以各校 `departments.yml` 的 `papers[].subjects`（簡章實際考科）對照系所所屬 track，取實際考科的聯集，不依補習班分類臆測。共通科目（國文/英文）尤須逐校查證：同一 track 的系所可能完全不同（政大會計所沒有共通科，MBA 則考英文）。
+**`track_subject` 查證方法**：以各校 `departments.yml` 的 `depts[].groups[].papers[].subjects`（簡章實際考科）對照系所所屬 track，取實際考科的聯集，不依補習班分類臆測。共通科目（國文/英文）尤須逐校查證：同一 track 的系所可能完全不同（政大會計所沒有共通科，MBA 則考英文）。

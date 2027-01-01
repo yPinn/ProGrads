@@ -94,7 +94,11 @@ B
 （關聯觀念與易錯點）
 ```
 
-`## 選項`、`## 答案` 只有選擇題需要。欄位契約是 `packages/shared/src/content.ts`，萃取方法見 [PROMPT-questions.md](../tools/content-sync/PROMPT-questions.md)。
+只接受範例中的六種二級標題：`## 題組篇章`、`## 題目`、`## 選項`、`## 答案`、`## 標準解答`、`## 知識點延伸`。每種至多一次，程式碼圍欄內的標題視為原文。題幹不可空白，共用條件只放題組首題的篇章。選擇題須有可解析的選項和答案，選項可跨行，標籤不可重複，答案只能引用已有標籤。非選擇題省略選項與答案。
+
+同卷題序不得重複，`source_url` 和 `exam_minutes` 須一致，整卷省略限時會清除舊限時。來源空白或內文提到官方答案時，驗證會警告以供查核。
+
+欄位契約是 `packages/shared/src/content.ts`，萃取方法見 [PROMPT-questions.md](../tools/content-sync/PROMPT-questions.md)。
 
 ## 合規與顯示閘門
 
@@ -135,6 +139,12 @@ B
 - **`departments.yml`（區 B）**：各系所組明細。中文密集表格，需轉成圖片以視覺模型讀取。
 
 契約：`packages/shared/src/admission-content.ts`。萃取規格：[PROMPT-admissions.md](../tools/content-sync/PROMPT-admissions.md)。
+
+### 組別識別與同步
+
+同校同系所的 `code` 跨年穩定，同一份檔案內不可重複。甲乙丙用 `a`、`b`、`c`，具名組別用固定短碼，每系所至多一組可用 `""`。校方當年度代碼另存 `admission_code`。考科只列在各組的 `papers`，組別 `note` 存入該年度的 `AdmissionRound.metadata.note`，不公開顯示。
+
+每份 `departments.yml` 是該招生季的完整清單。同步完該檔後，只清除同校、同年、同管道且 `metadata.sourcePath` 指向該檔的未列梯次，再移除其中已無任何梯次的組別。保留的梯次沿用報名數。移除梯次會一併移除其一般生、在職生報名數，改碼不搬移舊數字。改碼時須核對同季 `registration.yml` 的 `dept`、`code`，由後續統計同步回填可對應的列。
 
 ### 三層擁有者
 

@@ -1,6 +1,7 @@
 import type { PrismaClient } from "@prograds/db";
 import { AdmissionType, RegistrationYml } from "@prograds/shared";
 import { parse as parseYaml } from "yaml";
+import { checkAdmissionPath } from "./admissions.js";
 import type { Resolver } from "./sync.js";
 
 export type RegistrationResult =
@@ -44,19 +45,8 @@ export async function syncRegistration(
   relPath: string,
   rawYml: string,
 ): Promise<RegistrationResult> {
-  const pathRef = parseAdmissionStatsPath(relPath);
   const yml = RegistrationYml.parse(parseYaml(rawYml));
-
-  if (yml.school !== pathRef.school || yml.year !== pathRef.year) {
-    throw new Error(
-      `registration.yml mismatch in ${relPath}: body (${yml.school}, ${yml.year}) != path (${pathRef.school}, ${pathRef.year})`,
-    );
-  }
-  if (yml.admission_type !== pathRef.admissionType) {
-    throw new Error(
-      `admission_type mismatch in ${relPath}: body "${yml.admission_type}" != path-derived "${pathRef.admissionType}"`,
-    );
-  }
+  const pathRef = checkAdmissionPath(relPath, yml, parseAdmissionStatsPath);
 
   const school = await resolver.school(yml.school);
   let matched = 0;

@@ -6,9 +6,12 @@ import {
   type PaperQuestion,
 } from "./questions.js";
 
-// Build a question with sensible paper-level defaults; override per case.
+let nextOrder = 0;
+// Each synthetic question has a distinct order unless a test overrides it.
 function q(over: Partial<PaperQuestion> = {}): PaperQuestion {
   return {
+    order: ++nextOrder,
+    source_url: "https://example.org/paper",
     rel: "ntu/2026/co-os/q01.md",
     paperKey: "ntu/2026/co-os",
     exam_subject: "計算機結構與作業系統",
@@ -155,5 +158,23 @@ describe("checkKnowledgePointSlugs", () => {
     ]);
     const errors = checkKnowledgePointSlugs(["algo", "ds"], ["red-black-tree"], pools);
     assert.deepEqual(errors, []);
+  });
+});
+
+describe("paper identity and provenance", () => {
+  it("warns only once per paper about empty sources", () => {
+    const result = checkPaperConsistency([q({ source_url: "" }), q({ source_url: "" })]);
+    assert.deepEqual(result.errors, []);
+    assert.equal(result.warnings.length, 1);
+    assert.match(result.warnings[0]!, /empty source_url/);
+  });
+  it("rejects inconsistent URLs, missing versus known minutes and duplicate order", () => {
+    const { errors } = checkPaperConsistency([
+      q({ order: 40 }),
+      q({ order: 40, source_url: "https://example.org/other", exam_minutes: 60 }),
+    ]);
+    assert.equal(errors.length, 3);
+    for (const message of ["source_url", "exam_minutes", "duplicate order"])
+      assert.ok(errors.some((e) => e.includes(message)));
   });
 });

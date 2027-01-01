@@ -26,10 +26,18 @@ ${extraSections}`;
 function makePrisma(
   calls: Array<{ method: string; args: unknown }>,
   kpCalls: Array<{ method: string; args: unknown }> = [],
+  paper = {
+    metadata: {} as Record<string, unknown>,
+    updates: [] as unknown[],
+    choices: [] as unknown[],
+  },
 ): PrismaClient {
   const tx = {
     exam: { upsert: async () => ({ id: "exam-1" }) },
-    examSubject: { upsert: async () => ({ id: "exam-subject-1" }) },
+    examSubject: {
+      upsert: async () => ({ id: "exam-subject-1", metadata: paper.metadata }),
+      update: async (args: unknown) => paper.updates.push(args),
+    },
     question: { upsert: async () => ({ id: "question-1" }) },
     questionSubject: {
       deleteMany: async () => ({ count: 1 }),
@@ -44,7 +52,7 @@ function makePrisma(
     },
     choice: {
       deleteMany: async () => ({ count: 0 }),
-      createMany: async () => ({ count: 0 }),
+      createMany: async (args: unknown) => paper.choices.push(args),
     },
     explanation: {
       upsert: async (args: unknown) => {
@@ -138,5 +146,48 @@ describe("syncFile knowledge point handling", () => {
     await syncFile(prisma, resolver, "questions/ntu/2026/co-os/q01.md", questionMarkdown());
 
     assert.deepEqual(kpCalls, []);
+  });
+});
+
+describe("syncFile paper and body", () => {
+  const file = "questions/ntu/2026/co-os/q01.md";
+  it("clears a removed duration without dropping other metadata", async () => {
+    const paper = { metadata: { durationMinutes: 55, other: 1 }, updates: [], choices: [] };
+    const db = makePrisma([], [], paper);
+    await syncFile(db, new Resolver(db), file, questionMarkdown());
+    assert.deepEqual(paper.updates, [
+      { where: { id: "exam-subject-1" }, data: { metadata: { other: 1 } } },
+    ]);
+  });
+  it("preserves continuation lines in a choice", async () => {
+    const paper = { metadata: {}, updates: [], choices: [] };
+    const db = makePrisma([], [], paper);
+    const raw = questionMarkdown(
+      "",
+      "\n## 選項\n- (A) first\n  continued\n- (B) next\n## 答案\nA",
+    ).replace("question_type: essay", "question_type: mc");
+    await syncFile(db, new Resolver(db), file, raw);
+    assert.deepEqual(paper.choices, [
+      {
+        data: [
+          {
+            questionId: "question-1",
+            label: "A",
+            contentMd: "first\n  continued",
+            isCorrect: true,
+          },
+          { questionId: "question-1", label: "B", contentMd: "next", isCorrect: false },
+        ],
+      },
+    ]);
+  });
+  it("rejects unread headings before any transaction", async () => {
+    const calls: Array<{ method: string; args: unknown }> = [];
+    const db = makePrisma(calls);
+    await assert.rejects(
+      syncFile(db, new Resolver(db), file, questionMarkdown("", "\n## other\ntext")),
+      /unread heading/,
+    );
+    assert.deepEqual(calls, []);
   });
 });

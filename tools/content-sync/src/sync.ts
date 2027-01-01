@@ -1,7 +1,7 @@
 import type { PrismaClient } from "@prograds/db";
 import { type QuestionFrontmatter as Frontmatter, QuestionFrontmatter } from "@prograds/shared";
 import matter from "gray-matter";
-import { parseAnswer, parseChoices, parseSections } from "./body.js";
+import { parseQuestionBody } from "./body.js";
 import { parseQuestionPath } from "./paths.js";
 
 // question_type -> Explanation.answer_type for non-MC types.
@@ -105,32 +105,23 @@ export async function syncFile(
     ),
   );
 
-  const sections = parseSections(parsed.content);
-  const questionMd = sections.get("題目");
-  const standardAnswer = sections.get("標準解答")?.trim() ?? "";
-  if (!questionMd) throw new Error(`missing "## 題目" section: ${relPath}`);
-  const knowledgeExtension = sections.get("知識點延伸") ?? null;
-  // Question-group shared passage (reading / cloze): stored only on the group's lead question,
-  // kept separate from the question's own stem (## 題目).
-  const passage = sections.get("題組篇章") ?? null;
-
-  // MC: parse choices + answer; derive answerType dynamically.
-  let answerType: "single_choice" | "multi_choice" | "numeric" | "essay" | "proof";
-  let choiceRows: Array<{ label: string; contentMd: string; isCorrect: boolean }> = [];
-  if (fm.question_type === "mc") {
-    const choicesSection = sections.get("選項");
-    const answerSection = sections.get("答案");
-    if (!choicesSection) throw new Error(`missing "## 選項" section for mc: ${relPath}`);
-    if (!answerSection) throw new Error(`missing "## 答案" section for mc: ${relPath}`);
-    const rawChoices = parseChoices(choicesSection);
-    const correctLabels = parseAnswer(answerSection);
-    if (rawChoices.length === 0) throw new Error(`no choices parsed from "## 選項": ${relPath}`);
-    if (correctLabels.length === 0) throw new Error(`no answer parsed from "## 答案": ${relPath}`);
-    answerType = correctLabels.length > 1 ? "multi_choice" : "single_choice";
-    choiceRows = rawChoices.map((c) => ({ ...c, isCorrect: correctLabels.includes(c.label) }));
-  } else {
-    answerType = ANSWER_TYPE[fm.question_type] ?? "essay";
-  }
+  const {
+    errors,
+    questionMd,
+    standardAnswer,
+    knowledgeExtension,
+    passage,
+    choices,
+    correctLabels,
+  } = parseQuestionBody(parsed.content, fm.question_type === "mc");
+  if (errors.length) throw new Error(relPath + ": " + errors.join("; "));
+  const answerType =
+    fm.question_type === "mc"
+      ? correctLabels.length > 1
+        ? "multi_choice"
+        : "single_choice"
+      : (ANSWER_TYPE[fm.question_type] ?? "essay");
+  const choiceRows = choices.map((c) => ({ ...c, isCorrect: correctLabels.includes(c.label) }));
 
   const questionMeta = {
     sourcePath: relPath,
@@ -160,17 +151,12 @@ export async function syncFile(
       },
     });
 
-    // Paper-level time limit (whole-paper fact repeated on each question, like licenseStatus);
-    // stored on ExamSubject.metadata. undefined leaves existing metadata untouched on update.
-    const examSubjectMetadata =
-      fm.exam_minutes != null ? { durationMinutes: fm.exam_minutes } : undefined;
     const examSubject = await tx.examSubject.upsert({
       where: { examId_slug: { examId: exam.id, slug: path.paperSlug } },
       update: {
         name: fm.exam_subject,
         sourceUrl: fm.source_url,
         licenseStatus: fm.license_status,
-        metadata: examSubjectMetadata,
       },
       create: {
         examId: exam.id,
@@ -178,10 +164,18 @@ export async function syncFile(
         name: fm.exam_subject,
         sourceUrl: fm.source_url,
         licenseStatus: fm.license_status,
-        metadata: examSubjectMetadata,
+        metadata: fm.exam_minutes == null ? undefined : { durationMinutes: fm.exam_minutes },
       },
     });
     examSubjectId = examSubject.id;
+    // Only the time limit belongs to this importer. Preserve unrelated paper metadata.
+    const meta = examSubject.metadata;
+    const fields = meta && typeof meta === "object" && !Array.isArray(meta) ? { ...meta } : {};
+    if (fields.durationMinutes !== fm.exam_minutes) {
+      if (fm.exam_minutes === undefined) delete fields.durationMinutes;
+      else fields.durationMinutes = fm.exam_minutes;
+      await tx.examSubject.update({ where: { id: examSubject.id }, data: { metadata: fields } });
+    }
 
     const questionData = {
       examSubjectId: examSubject.id,
@@ -230,7 +224,7 @@ export async function syncFile(
         confidence: fm.confidence ?? null,
         modelUsed: fm.model_used ?? null,
         reviewStatus: fm.review_status,
-      };
+      } as const;
       await tx.explanation.upsert({
         where: { questionId: question.id },
         update: explanationData,

@@ -125,7 +125,6 @@ export const DepartmentYml = z
     dept: z.string().min(1), // dept slug
     source_url: Url,
     groups: z.array(AdmissionGroupYml),
-    papers: z.array(AdmissionPaper).optional(), // department-level subject union (shared across groups; per-group split pending review)
     note,
     metadata,
   })

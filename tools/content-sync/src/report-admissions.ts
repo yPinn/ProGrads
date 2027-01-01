@@ -3,6 +3,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { DepartmentsYml } from "@prograds/shared";
 import { parse as parseYaml } from "yaml";
+import { formatZodIssues } from "./validate/runner.js";
 import {
   type SeedDept,
   readSeedSchools,
@@ -81,7 +82,11 @@ export function readUnits(root: string): Unit[] {
     else {
       unit.departments = true;
       try {
-        const yml = DepartmentsYml.parse(parseYaml(readFileSync(path.join(root, rel), "utf8")));
+        const parsed = DepartmentsYml.safeParse(
+          parseYaml(readFileSync(path.join(root, rel), "utf8")),
+        );
+        if (!parsed.success) throw new Error(formatZodIssues(parsed.error));
+        const yml = parsed.data;
         unit.coveredDepts = yml.depts.map((d) => d.dept);
         unit.groups = yml.depts.reduce((s, d) => s + d.groups.length, 0);
       } catch (err) {
