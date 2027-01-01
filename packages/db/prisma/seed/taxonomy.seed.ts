@@ -99,6 +99,8 @@ export const SUBJECTS: TrackSeed[] = [
   { slug: "commtheory", name: "通訊原理" },
   { slug: "commsys", name: "通訊系統" },
   { slug: "signals", name: "信號與系統" },
+  { slug: "logic-design", name: "邏輯設計" },
+  { slug: "ic-design", name: "積體電路設計" },
   // 商管/數理 考科（nccu 商學院 + 應數）；stat/la/cs-intro/mis/english/calc 跨群共用
   { slug: "econ", name: "經濟學" },
   { slug: "fin-mgmt", name: "財務管理" },
@@ -114,6 +116,13 @@ export const SUBJECTS: TrackSeed[] = [
   { slug: "insurance", name: "保險學" },
   { slug: "mgmt", name: "管理學" },
   { slug: "mgmt-case", name: "管理個案分析" },
+  { slug: "public-mgmt", name: "公共管理" },
+  // 工業工程與運輸（nycu iem/tlm、ncku tm）
+  { slug: "ops-research", name: "作業研究" },
+  { slug: "prod-mgmt", name: "生產管理" },
+  { slug: "ergonomics", name: "人因工程" },
+  { slug: "transport", name: "運輸學" },
+  { slug: "transport-eng", name: "運輸工程" },
   // 人文類考科（nccu 文學院 8 系所實證）
   { slug: "zh-lit-hist", name: "中國文學史" }, // 中文系
   { slug: "zh-thought-hist", name: "中國思想史" },
@@ -160,6 +169,8 @@ const TRACK_SUBJECTS: Record<string, string[]> = {
     "commtheory",
     "commsys",
     "signals",
+    "logic-design",
+    "ic-design",
     "co",
     "ds",
     "algo",
@@ -180,6 +191,7 @@ const TRACK_SUBJECTS: Record<string, string[]> = {
   "business-admin": [
     "mgmt",
     "mgmt-case",
+    "public-mgmt",
     "acct",
     "cost-mgmt-acct",
     "auditing",
@@ -204,7 +216,22 @@ const TRACK_SUBJECTS: Record<string, string[]> = {
   stat: ["stat", "math-stat", "stat-method", "calc", "la", "english"],
   math: ["calc", "la"],
   "intl-business": ["econ", "english", "stat"],
-  "ind-mgmt": ["mgmt", "mgmt-case", "stat", "english", "calc", "cs-intro", "econ", "la", "prog"],
+  "ind-mgmt": [
+    "mgmt",
+    "mgmt-case",
+    "stat",
+    "english",
+    "calc",
+    "cs-intro",
+    "econ",
+    "la",
+    "prog",
+    "ops-research",
+    "prod-mgmt",
+    "ergonomics",
+    "transport",
+    "transport-eng",
+  ],
   // NCCU 文學院實證（見 admissions/2026/nccu/departments.yml）。tw-history（台灣史所）
   // 無筆試（純資料審查+面試），無考科可掛，故不列 track_subject 項——與 tourism/leisure 同理。
   "zh-lit": ["chinese", "zh-lit-hist", "zh-thought-hist", "philology"],
