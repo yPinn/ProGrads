@@ -195,7 +195,8 @@
   | 專案簡介                                         | `README.md`                                 |
   | 環境設定、常用指令、分支、commit／PR、程式碼風格 | `CONTRIBUTING.md`                           |
   | 產品定位與範圍                                   | `00-product.md`                             |
-  | 架構、部署、技術棧                               | `01-architecture.md`                        |
+  | 架構、部署拓樸、技術棧                           | `01-architecture.md`                        |
+  | 正式環境的部署、退回、內容更新步驟               | `deploy/README.md`                          |
   | 資料模型                                         | `02-data-model.md`                          |
   | 內容格式、目錄、同步行為                         | `03-content-pipeline.md`                    |
   | 工具清單與腳本標準                               | `tools/README.md`                           |

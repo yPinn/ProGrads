@@ -107,7 +107,7 @@ B
 
 **驗證**不需要 DB，檢查 Zod 契約、路徑與內容一致、seed slug 存在。兩個 repo 的 CI 都會跑：推送內容時由 content repo 的 `validate.yml` 檢查；修改契約或驗證程式時由本 repo 的 `ci.yml`（`content` job）檢查既有內容是否仍相容。
 
-**同步**由能連到 DB 的機器手動執行 `pnpm sync`，逐檔 transaction：
+**同步**由能連到 DB 的機器手動執行 `pnpm sync`（正式環境的步驟見 [deploy/README.md](../deploy/README.md)），逐檔 transaction：
 
 | 內容                                  | 同步行為                                                                 |
 | ------------------------------------- | ------------------------------------------------------------------------ |

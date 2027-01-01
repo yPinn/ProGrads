@@ -18,7 +18,7 @@
 | `packages/shared` | Zod 契約，前後端與內容檔共用                         |
 | `packages/db`     | Prisma schema、migration、參照資料 seed              |
 | `tools/`          | 離線工具（內容同步與驗證、解題清單、PDF 轉圖、驗算） |
-| `deploy/`         | 正式環境的 API 映像與 Compose                        |
+| `deploy/`         | 正式環境的 API 映像、Compose 與部署腳本              |
 | `docs/`           | 長期文件，索引見 [docs/README.md](docs/README.md)    |
 | `tasks/`          | 本機筆記，不進版控；正式文件不可引用                 |
 
@@ -36,7 +36,7 @@ pnpm --filter @prograds/content-sync validate <questions|admissions|admission-st
 
 ## 程式碼看不出來的規則
 
-- **推上 `main` 就是上線**：CI 通過後前端自動部署正式站，沒有 staging。維護者直接提交 `main`，不開功能分支。
+- **推上 `main` 就是上線**：CI 通過後前端自動部署正式站，沒有 staging。API 要另外在主機上手動部署。維護者直接提交 `main`，不開功能分支。
 - **改文件前先查歸屬**：每個主題只在一處說明，歸屬表在 [docs/06-decisions.md](docs/06-decisions.md) D21。程式行為改變時，同次更新對應文件。
 - **`apps/web/DESIGN.md` 與 `design/tokens.legacy.json` 是產生檔**，不要手改。改 `design/tokens.json` 與 CSS 鏡像後執行 `pnpm --filter @prograds/web tokens:build`。
 - **按鈕、標籤、圖示走包裝元件與登記表**，規則見 [docs/08-design-system.md](docs/08-design-system.md)。
@@ -50,14 +50,15 @@ pnpm --filter @prograds/content-sync validate <questions|admissions|admission-st
 
 做下列工作前先讀對應規格：
 
-| 工作                   | 規格                                                                                   |
-| ---------------------- | -------------------------------------------------------------------------------------- |
-| 所有內容萃取的共用規則 | [tools/content-sync/EXTRACTION.md](tools/content-sync/EXTRACTION.md)                   |
-| 考卷 → 題目            | [tools/content-sync/PROMPT-questions.md](tools/content-sync/PROMPT-questions.md)       |
-| 招生簡章               | [tools/content-sync/PROMPT-admissions.md](tools/content-sync/PROMPT-admissions.md)     |
-| 報名人數統計           | [tools/content-sync/PROMPT-registration.md](tools/content-sync/PROMPT-registration.md) |
-| 師資名冊               | [tools/content-sync/PROMPT-faculty.md](tools/content-sync/PROMPT-faculty.md)           |
-| 生成標準解答           | [tools/ai-pipeline/PROMPT-generate.md](tools/ai-pipeline/PROMPT-generate.md)           |
-| 複查標準解答           | [tools/ai-pipeline/PROMPT-review.md](tools/ai-pipeline/PROMPT-review.md)               |
-| 改色、字級、間距 token | [apps/web/design/README.md](apps/web/design/README.md)                                 |
-| 建立 migration         | [packages/db/README.md](packages/db/README.md)                                         |
+| 工作                     | 規格                                                                                   |
+| ------------------------ | -------------------------------------------------------------------------------------- |
+| 所有內容萃取的共用規則   | [tools/content-sync/EXTRACTION.md](tools/content-sync/EXTRACTION.md)                   |
+| 考卷 → 題目              | [tools/content-sync/PROMPT-questions.md](tools/content-sync/PROMPT-questions.md)       |
+| 招生簡章                 | [tools/content-sync/PROMPT-admissions.md](tools/content-sync/PROMPT-admissions.md)     |
+| 報名人數統計             | [tools/content-sync/PROMPT-registration.md](tools/content-sync/PROMPT-registration.md) |
+| 師資名冊                 | [tools/content-sync/PROMPT-faculty.md](tools/content-sync/PROMPT-faculty.md)           |
+| 生成標準解答             | [tools/ai-pipeline/PROMPT-generate.md](tools/ai-pipeline/PROMPT-generate.md)           |
+| 複查標準解答             | [tools/ai-pipeline/PROMPT-review.md](tools/ai-pipeline/PROMPT-review.md)               |
+| 改色、字級、間距 token   | [apps/web/design/README.md](apps/web/design/README.md)                                 |
+| 建立 migration           | [packages/db/README.md](packages/db/README.md)                                         |
+| 部署、退回、修正正式 API | [deploy/README.md](deploy/README.md)                                                   |

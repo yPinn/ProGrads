@@ -8,16 +8,16 @@ SEO 是命脈、非營利要省成本、開源要好協作、AI 內容工廠與�
 
 前端在 Cloudflare Pages，API 與資料庫在自有 server。Cloudflare 邊緣連不到 server 上的資料庫，所以前端一律透過 API 取資料。
 
-| 部分   | 位置                                                           | 更新方式                                                            |
-| ------ | -------------------------------------------------------------- | ------------------------------------------------------------------- |
-| 前端   | Cloudflare Pages（`nitro preset: cloudflare-pages`）           | push `main` → CI 通過後自動上線正式站                               |
-| API    | 自有 server，Docker Compose（`deploy/compose.prod.yaml`）      | 手動建置映像並重啟，repo 內沒有自動部署                             |
-| 資料庫 | 同一份 Compose 內的 PostgreSQL 17，不對外開 port               | `db:deploy` 套用 migration                                          |
-| 內容   | 私有 repo，經 `content-sync` 寫入資料庫（見 [03][03-content]） | 手動執行同步，repo 內沒有自動同步（見 [09-roadmap.md][09-roadmap]） |
+| 部分   | 位置                                                           | 更新方式                                                             |
+| ------ | -------------------------------------------------------------- | -------------------------------------------------------------------- |
+| 前端   | Cloudflare Pages（`nitro preset: cloudflare-pages`）           | push `main` → CI 通過後自動上線正式站                                |
+| API    | 自有 server，Docker Compose（`deploy/compose.prod.yaml`）      | 在主機上手動執行腳本，步驟見 [deploy/README.md](../deploy/README.md) |
+| 資料庫 | 同一份 Compose 內的 PostgreSQL 17，不對外開 port               | `db:deploy` 套用 migration                                           |
+| 內容   | 私有 repo，經 `content-sync` 寫入資料庫（見 [03][03-content]） | 手動執行同步，repo 內沒有自動同步（見 [09-roadmap.md][09-roadmap]）  |
 
 - **前端建置閘門**：Pages 由 Git 觸發建置，`tools/wait-for-pages-ci.mjs` 會等同一個 commit 的 CI 成功才放行，並確認它仍是 `main` 的最新 commit。
-- **API 容器**只綁 `127.0.0.1`，由前方的反向代理對外。`PROGRADS_DB_PASSWORD` 必填，其餘變數與預設值見 `deploy/compose.prod.yaml`。
-- **訪客 IP**：API 只信任來自 loopback 與私有網段的 `X-Forwarded-For`，取最右邊的公開 IP 作為限流依據。對外網域經過 Cloudflare，所以 server 上的代理傳給 API 的最後一個公開 IP 必須是訪客。Cloudflare Tunnel 直接符合；若是 nginx 之類的代理，要先用 `CF-Connecting-IP` 還原訪客 IP（且只接受 Cloudflare 網段的連線），否則取到的會是 Cloudflare 節點的 IP。
+- **API 容器**只綁 `127.0.0.1`，由主機上的 Cloudflare Tunnel 對外。`PROGRADS_DB_PASSWORD` 必填，其餘變數與預設值見 `deploy/compose.prod.yaml`。
+- **訪客 IP**：API 只信任來自 loopback 與私有網段的 `X-Forwarded-For`，取最右邊的公開 IP 作為限流依據。Tunnel 傳來的最後一個公開 IP 就是訪客；若改用 nginx 之類的代理，要先用 `CF-Connecting-IP` 還原訪客 IP，否則取到的會是 Cloudflare 節點的 IP。
 - **CORS** 只允許 `WEB_BASE_URL`；換網域期間可用 `WEB_ADDITIONAL_ORIGIN` 多允許一個來源。
 
 分支與環境策略見 [06-decisions.md](06-decisions.md) D11、D12。
