@@ -126,8 +126,10 @@ export const SUBJECTS: TrackSeed[] = [
   { slug: "library-sci", name: "圖書資訊學" }, // 圖資檔案所
   { slug: "archival-sci", name: "檔案學" },
   { slug: "zh-modern-hist", name: "中國現代史" }, // 不含台灣史, 與 zh-modern-tw-hist 不同範圍
+  { slug: "digital-humanities", name: "數位人文概論" },
   { slug: "religion-hist-culture", name: "宗教歷史與文化" }, // 宗教所
   { slug: "religion-intro", name: "宗教研究概論" },
+  { slug: "religion-theory", name: "宗教傳統與理論" },
   { slug: "tw-lit-hist", name: "台灣文學史" }, // 台文所
   { slug: "lit-theory", name: "文學理論與批評" },
   { slug: "ling-intro", name: "語言學概論" }, // 華語文教學
@@ -208,8 +210,15 @@ const TRACK_SUBJECTS: Record<string, string[]> = {
   "zh-lit": ["chinese", "zh-lit-hist", "zh-thought-hist", "philology"],
   history: ["zh-hist", "world-hist", "zh-modern-tw-hist", "hist-english"],
   philosophy: ["phil-analysis"],
-  lis: ["english", "library-sci", "cs-intro", "archival-sci", "zh-modern-hist"],
-  religion: ["english", "religion-hist-culture", "religion-intro"],
+  lis: [
+    "english",
+    "library-sci",
+    "cs-intro",
+    "archival-sci",
+    "zh-modern-hist",
+    "digital-humanities",
+  ],
+  religion: ["english", "religion-hist-culture", "religion-intro", "religion-theory"],
   "tw-lit": ["tw-lit-hist", "lit-theory"],
   "zh-lang": ["chinese", "english", "ling-intro"],
 };
