@@ -75,7 +75,7 @@ pnpm dev                                  # 前端 http://localhost:3000、API h
 - **外部貢獻**：從 `main` 開短命分支（`feat/...`、`fix/...`、`docs/...`、`chore/...`）→ PR → CI 綠 → 合併。
 - **維護者**：可直接提交 `main`。
 - **提交前**：`pnpm check`。pre-commit hook 只跑 lint-staged，不含測試。
-- **版本**：release-please 從 commit 累積 Release PR，合併後打 `vX.Y.Z`（見 D10）。
+- **版本**：不打版號，以 commit 編號辨識（見 D10）。
 
 ## Commit 與 PR 訊息（統一格式，英文）
 

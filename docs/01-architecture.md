@@ -81,7 +81,7 @@ apps/api/src/
 | 後端       | NestJS 11（Fastify）、`@nestjs/config`、`nestjs-zod`、`@nestjs/swagger`、`@nestjs/throttler`（in-memory，限單一 process）、nestjs-pino、`@fastify/helmet` | 登入（D17）、Redis 快取、BullMQ、`@nestjs/schedule`           |
 | 資料庫     | PostgreSQL 17、Prisma 7                                                                                                                                   | pgvector                                                      |
 | AI 與通知  | 離線解答為人工流程，不呼叫 API（見 [04-ai-pipeline.md](04-ai-pipeline.md)）                                                                               | Groq 線上追問、Resend email、LINE                             |
-| 測試與品質 | Vitest、`@nuxt/test-utils`、ESLint、Prettier、markdownlint、Husky、commitlint、release-please                                                             | 後端整合測試（Supertest／Testcontainers）、Playwright、Sentry |
+| 測試與品質 | Vitest、`@nuxt/test-utils`、ESLint、Prettier、markdownlint、Husky、commitlint                                                                             | 後端整合測試（Supertest／Testcontainers）、Playwright、Sentry |
 
 已安裝但尚未使用：`echarts`／`vue-echarts`（等招生圖表）、Pinia（無 store）、`@nuxt/image`（無圖片元件）。
 

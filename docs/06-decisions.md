@@ -66,13 +66,11 @@
 - **理由**：LINE Notify 已於 2025-03-31 終止，改用 LINE Messaging API（官方帳號）成本較高，延後。
 - **現況（2027-01）**：先提供行事曆檔匯出，Email 延後。考生要追蹤的日期不多，匯入自己的行事曆就有提醒，也不必保管信箱。
 
-## D10. 版號：單一產品版號
+## D10. 版號：不打版號，以 commit 編號辨識
 
-- **決策**：整個 monorepo 一個 SemVer 產品版號，不做前後端兩條版號。由前後端任一 Conventional Commit 共同驅動（`feat`→minor、`fix`→patch）。MVP 前 `0.x`，公開上線升 `1.0.0`。
-- **現況**：第一個 Release PR（0.1.0）尚未合併，所以還沒有任何版本 tag 或 CHANGELOG。
-- **做法**：release-please（single 模式）自動 bump 根 `package.json` + 產 `CHANGELOG.md` + 打 `vX.Y.Z` tag；apps `package.json` 維持 `private` + `0.0.0`。
-- **相容性分離**：後端對外相容走 `/api/v1` 路徑版號（見 [05-api-conventions.md](05-api-conventions.md)），與產品版號脫鉤、極少變動；前端無外部 consumer，不需版號。
-- **取捨**：捨棄 per-app 獨立版號（過於細碎難維護），改以 scope（`web`/`api`）在 CHANGELOG 區分變更來源。
+- **原決策**：整個 monorepo 一個 SemVer 產品版號，由 release-please 自動產生版本 tag 與 CHANGELOG。
+- **現況（2027-01）**：已移除 release-please。第一個 Release PR 開了半年未合併，從未發過版本；部署與退回一直以 commit 編號辨識。
+- **相容性分離**：後端對外相容走 `/api/v1` 路徑版號（見 [05-api-conventions.md](05-api-conventions.md)），不受影響。
 
 ## D11. 分支策略：trunk-based，單一 `main`
 
