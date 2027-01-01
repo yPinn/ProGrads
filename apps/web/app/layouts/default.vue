@@ -18,6 +18,9 @@ const navLinks = [
 
 // The desktop nav overflows the h-16 bar on phones, so below md it collapses into a slideover.
 const mobileNavOpen = ref(false);
+
+const route = useRoute();
+const isCurrent = (to: string) => route.path === to || route.path.startsWith(`${to}/`);
 </script>
 
 <template>
@@ -35,8 +38,14 @@ const mobileNavOpen = ref(false);
           <img src="/logo.svg" alt="" width="28" height="28" class="size-7" />
           ProGrads
         </NuxtLink>
-        <nav aria-label="主要導覽" class="text-muted text-small hidden gap-6 md:flex">
-          <AppLink v-for="link in navLinks" :key="link.to" :to="link.to">{{ link.label }}</AppLink>
+        <nav aria-label="主要導覽" class="text-muted text-small hidden gap-8 md:flex">
+          <AppLink v-for="(link, i) in navLinks" :key="link.to" :to="link.to">
+            <PenCircle :on="isCurrent(link.to)" :seed="i" class="text-primary">
+              <span :class="isCurrent(link.to) ? 'text-default' : 'text-muted'">{{
+                link.label
+              }}</span>
+            </PenCircle>
+          </AppLink>
         </nav>
         <!-- ClientOnly + fixed-size fallback: colour mode is only known on the client, so this
              avoids a hydration mismatch / layout shift on the prerendered home page. -->
