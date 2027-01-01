@@ -16,6 +16,10 @@ updates:
       # Drop this once `pnpm content:check` passes on a newer version.
       - dependency-name: "prettier"
         versions: [">3.9.6"]
+      # Only supplies the CSS, so it must match the KaTeX that rehype-katex renders with.
+      # Raise it together with rehype-katex; apps/web/test/nuxt/katex.spec.ts checks this.
+      - dependency-name: "katex"
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
     groups:
       # Nest packages require matching majors, so a single-package bump mixes versions.
       nestjs:
