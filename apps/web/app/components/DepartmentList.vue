@@ -6,9 +6,6 @@ defineProps<{
   pending?: boolean;
 }>();
 const emit = defineEmits<{ select: [value: string] }>();
-
-// Honour OS reduce-motion for the JS-driven stagger (CSS guard can't reach it).
-const prefersReducedMotion = useReducedMotion();
 </script>
 
 <template>
@@ -22,7 +19,7 @@ const prefersReducedMotion = useReducedMotion();
     <EmptyState v-else-if="!items.length">該校尚無系所資料。</EmptyState>
 
     <AppList v-else>
-      <li v-for="(d, di) in items" :key="d.value" v-motion="motionFadeUp(di, prefersReducedMotion)">
+      <li v-for="d in items" :key="d.value">
         <AppListRow
           as="button"
           interactive

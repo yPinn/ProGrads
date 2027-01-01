@@ -14,7 +14,7 @@ import { icons } from "~/utils/icons";
 // row would strand the stub at ~34px there. md/lg keep the stub ≥150px instead.
 // Stacked→side-by-side uses the custom `xs` (30rem, tokens.css) instead of `sm`: at 5/row (244px)
 // side-by-side already has ~140px+ of stub room from 480px up, so `sm` would strand usable width.
-// Renders as <AppCard as="li"> for the list's <ul>; stagger motion/key stay with the page.
+// Renders as <AppCard as="li"> for the list's <ul>; the key stays with the page.
 defineProps<{ paper: PaperSummary }>();
 </script>
 

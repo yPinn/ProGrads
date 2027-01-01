@@ -10,7 +10,6 @@ export default defineNuxtConfig({
     "@nuxtjs/seo",
     "@nuxtjs/i18n",
     "@pinia/nuxt",
-    "@vueuse/motion/nuxt",
     "@nuxt/eslint",
   ],
   // KaTeX CSS is scoped to questions/[externalId].vue (the only page rendering math via MDC),

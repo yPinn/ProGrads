@@ -18,7 +18,7 @@ useSeoMeta({
 <template>
   <UApp>
     <NuxtLayout>
-      <!-- Route transition: subtle token-timed fade-up (CSS classes in main.css). -->
+      <!-- Route transition: a short fade (components.css). -->
       <NuxtPage :transition="{ name: 'page', mode: 'out-in' }" />
     </NuxtLayout>
   </UApp>

@@ -27,7 +27,6 @@
     "@schedule-x/theme-default": "^4.9.2",
     "@schedule-x/vue": "^4.1.0",
     "@tanstack/vue-query": "^5.109.0",
-    "@vueuse/motion": "^3.0.3",
     "echarts": "^6.1.0",
     "katex": "^0.16.47",
     "nuxt": "^4.7.1",

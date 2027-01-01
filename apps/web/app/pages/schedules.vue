@@ -35,9 +35,6 @@ const phaseGroups = computed(() =>
     items: (data.value ?? []).filter((e) => ADMISSION_EVENT_PHASE[e.event] === phase),
   })).filter((g) => g.items.length > 0),
 );
-
-// Honour OS reduce-motion for the JS-driven stagger (CSS guard can't reach it).
-const prefersReducedMotion = useReducedMotion();
 </script>
 
 <template>
@@ -81,11 +78,7 @@ const prefersReducedMotion = useReducedMotion();
            right. Stacks to a single column below lg; the calendar sticks while the list scrolls. -->
       <div class="grid gap-section lg:grid-cols-2 lg:items-start">
         <div class="space-y-section">
-          <section
-            v-for="(group, gi) in phaseGroups"
-            :key="group.phase"
-            v-motion="motionFadeUp(gi, prefersReducedMotion)"
-          >
+          <section v-for="group in phaseGroups" :key="group.phase">
             <h2 class="text-muted text-caption mb-3 font-medium tracking-eyebrow uppercase">
               {{ group.label }}
             </h2>

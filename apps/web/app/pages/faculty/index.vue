@@ -84,8 +84,6 @@ const facultyGroups = computed(() => {
   }
   return groups;
 });
-
-const prefersReducedMotion = useReducedMotion();
 </script>
 
 <template>
@@ -171,11 +169,7 @@ const prefersReducedMotion = useReducedMotion();
           <p class="text-muted text-small mb-section">共 {{ data?.length ?? 0 }} 位</p>
 
           <ul class="grid gap-card sm:grid-cols-2">
-            <li
-              v-for="(m, mi) in data"
-              :key="m.id"
-              v-motion="motionFadeUp(mi, prefersReducedMotion)"
-            >
+            <li v-for="m in data" :key="m.id">
               <FacultyMemberCard :member="m" />
             </li>
           </ul>
@@ -218,12 +212,7 @@ const prefersReducedMotion = useReducedMotion();
 
           <p class="text-muted text-small mb-section">共 {{ data?.length ?? 0 }} 位</p>
 
-          <section
-            v-for="(g, gi) in facultyGroups"
-            :key="g.key"
-            v-motion="motionFadeUp(gi, prefersReducedMotion)"
-            class="mb-section"
-          >
+          <section v-for="g in facultyGroups" :key="g.key" class="mb-section">
             <header class="mb-3">
               <SectionHeading as="h3">{{ g.school }}</SectionHeading>
               <p class="text-muted text-small">{{ g.dept }} · {{ g.members.length }} 位</p>

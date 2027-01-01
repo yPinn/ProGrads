@@ -6,8 +6,7 @@
   }
 
   /* Global accessibility guard: honour the OS "reduce motion" setting everywhere —
-     one place, whole site. Covers Tailwind utilities, Vue transitions, and JS-driven
-     (@vueuse/motion) animations, which read this preference themselves. */
+     one place, whole site. Covers Tailwind utilities, Vue transitions and keyframes. */
   @media (prefers-reduced-motion: reduce) {
     *,
     ::before,

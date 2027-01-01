@@ -83,9 +83,6 @@ const trendsHref = computed(() =>
 );
 
 const { data, isPending, isError, error, refetch, isPlaceholderData } = useQuestionPapers(query);
-
-// Honour OS reduce-motion for the JS-driven stagger (CSS guard can't reach it).
-const prefersReducedMotion = useReducedMotion();
 </script>
 
 <template>
@@ -153,14 +150,9 @@ const prefersReducedMotion = useReducedMotion();
       </template>
 
       <div v-if="data">
-        <!-- 每張考卷一張 <PaperCard>(票券版面);列表頁只管排列與進場交錯動畫。 -->
+        <!-- 每張考卷一張 <PaperCard>(票券版面);列表頁只管排列。 -->
         <ul class="space-y-4" :class="{ 'opacity-60': isPlaceholderData }">
-          <PaperCard
-            v-for="(p, pi) in data.items"
-            :key="p.examSubject.id"
-            v-motion="motionFadeUp(pi, prefersReducedMotion)"
-            :paper="p"
-          />
+          <PaperCard v-for="p in data.items" :key="p.examSubject.id" :paper="p" />
         </ul>
 
         <div v-if="data.meta.total > pageSize" class="mt-6 flex justify-center">

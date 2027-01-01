@@ -7,20 +7,16 @@
   }
 
   /* Route transition for <NuxtPage :transition="{ name: 'page', mode: 'out-in' }">.
-     Subtle fade-up, timed from motion tokens. reduced-motion guard neutralises it. */
-  .page-enter-active,
+     A short fade and nothing more: people come here to look something up. The old page goes at once,
+     so changing pages costs one fast step, not two. */
+  .page-enter-active {
+    transition: opacity var(--duration-fast) var(--ease-standard);
+  }
   .page-leave-active {
-    transition:
-      opacity var(--duration-base) var(--ease-standard),
-      transform var(--duration-base) var(--ease-standard);
+    transition: none;
   }
   .page-enter-from {
     opacity: 0;
-    transform: translateY(8px);
-  }
-  .page-leave-to {
-    opacity: 0;
-    transform: translateY(-8px);
   }
 
   /* Reusable opacity transition for <Transition name="fade" mode="out-in">: softens
@@ -28,7 +24,7 @@
      neutralises it automatically. */
   .fade-enter-active,
   .fade-leave-active {
-    transition: opacity var(--duration-base) var(--ease-standard);
+    transition: opacity var(--duration-fast) var(--ease-standard);
   }
   .fade-enter-from,
   .fade-leave-to {
