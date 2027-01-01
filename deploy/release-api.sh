@@ -20,9 +20,10 @@ main() {
   export PROGRADS_API_IMAGE="prograds-api:git-$commit"
   local compose=(docker compose --env-file "$env_file" -f "$dir/deploy/compose.prod.yaml")
 
+  # Needed even when the image exists: the compose file is read from here.
+  [[ -d $dir/.git ]] || git clone -q "$repo" "$dir"
+  git -C "$dir" checkout -q "$commit"
   if ! docker image inspect "$PROGRADS_API_IMAGE" >/dev/null 2>&1; then
-    [[ -d $dir/.git ]] || git clone -q "$repo" "$dir"
-    git -C "$dir" checkout -q "$commit"
     docker build -f "$dir/deploy/prograds-api.Dockerfile" -t "$PROGRADS_API_IMAGE" "$dir"
   fi
 

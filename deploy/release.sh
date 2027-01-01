@@ -32,10 +32,10 @@ main() {
   local last_file="$base/.last-api-release" last
   [[ -s $last_file ]] || live_commit >"$last_file"
   last=$(<"$last_file")
-  # Everything the image is built from, see prograds-api.Dockerfile.
-  if git -C "$source" merge-base --is-ancestor "$target" "$last" || git -C "$source" diff --quiet "$last" "$target" -- apps/api packages tools/content-sync \
+  # Everything the image is built from, see prograds-api.Dockerfile. On a new host $last is no commit, which counts as changed.
+  if git -C "$source" merge-base --is-ancestor "$target" "$last" 2>/dev/null || git -C "$source" diff --quiet "$last" "$target" -- apps/api packages tools/content-sync \
     package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json \
-    deploy/compose.prod.yaml deploy/prograds-api.Dockerfile deploy/prograds-api.Dockerfile.dockerignore; then
+    deploy/compose.prod.yaml deploy/prograds-api.Dockerfile deploy/prograds-api.Dockerfile.dockerignore 2>/dev/null; then
     echo "API: unchanged since ${last:0:12}"
   else
     local code=0
