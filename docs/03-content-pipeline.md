@@ -24,6 +24,10 @@
 
 ```text
 ProGrads-content/
+  sources/<school>.yml                                  # 官方入口、取得紀錄與候選版本
+  paper-originals/<year>/<school>/[<season>/]<id>.pdf     # 校方原檔，可涵蓋多卷
+  official-after-solving/<year>/<school>/[<season>/]{answer,objection}-<id>.pdf
+  minimum-scores/<year>/<school>/[<season>/]<id>.pdf
   raw/<school>/<year>/<paper>.pdf                       # Tier0 整卷（LFS）
   questions/<school>/<year>/<paper>/<qNN>.md            # Tier1/2 單題＋解答
   admissions/<year>/<school>/[<season>/]{prospectus.pdf,schedule.pdf,schedule.yml,departments.yml}
@@ -41,6 +45,40 @@ ProGrads-content/
 - **有公認縮寫者用縮寫**：學校 `ntu / nthu / nycu`、系所 `csie / im / mis`、科目 `ds / algo / os / co / la / dm / db`。
 - **其餘用全字 kebab-case**：`science-engineering`、`env-eng`。
 - slug 是**穩定鍵**，顯示名另存。對照表只有 seed（`seed/{taxonomy,schools}.seed.ts`）這一份；內容檔只引用 slug，不存在即報錯，不另建對照表。
+
+## 官方來源與版本
+
+每校在私有 repo 使用一份 `sources/<school>.yml`，台聯大聯招用 `ust.yml`。先用[來源指令](../tools/README.md#取得官方來源)檢查缺件及官網異動。清單與 PDF 都留在私有 repo，資料庫同步只讀原有的內容檔。
+
+```yaml
+school: ntu
+pages:
+  departments:
+    url: https://exam.aca.ntu.edu.tw/grab/Brochure/detail
+    verified: true
+files:
+  - year: 2027
+    kind: department
+    id: "905"
+    page: departments
+    url: https://exam.aca.ntu.edu.tw/grab/Brochure/116/905.pdf
+    verified: true
+```
+
+- `pages` 登記發布頁。確認校方公開入口後才設 `verified: true`。遇到封鎖，在 `blocked` 填原因，工具會停止存取該入口。若公告指向另一個主機，核實後才把完整主機名稱（含非預設連接埠）列入該入口的 `hosts`。只登記公開 HTTPS 網址，不放帳密或暫時授權連結。
+- `files` 每筆對應一個預期檔案，用西元學年 `year`、管道 `season`、類別 `kind` 和必要的 `id` 定位。以 `page` 引用入口，填直連 `url` 或唯一的連結文字 `label`。確認年度、管道與類別後才將該筆 `verified` 設為 `true`。入口和檔案都確認後才可自動下載。此標記只表示來源已核對，與解答複查無關。
+- `due` 是台北時間的預定檢查日（`YYYY-MM-DD`）。同類有多個檔案時各填一筆，`id` 用穩定的英數字、連字號或底線，數字代碼加引號。`pending` 表示只知道要查哪一類，取得前要改為實際識別碼。維護者的補充資訊應放在支援的欄位，指令重寫清單時不保留 YAML 註解。
+- `current` 和 `candidate` 記錄相對路徑、SHA-256、位元組數、頁數、取得方式、發布頁、實際網址與取得時間。手動匯入記錄匯入時間。盤點舊檔用 `method: local`，原始時間及網址未知時省略。重新取得相同內容可補上本次取得紀錄。
+- 異動時先在同目錄保存 `<檔名>.candidate-<SHA-256>.pdf`。接受新版前會核對兩份檔案及 Git `HEAD` 的舊版 LFS 指標。接受後保留 `previous_sha256`，舊版由 Git LFS 歷史追溯。需重新核對引用此檔的內容，指令不會改寫既有招生或題目資料。
+
+| 類別                                   | 保存方式                                                                                                             |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `prospectus`、`schedule`、`exam-slots` | 招生目錄下的同名 PDF                                                                                                 |
+| `department`、`index`                  | 招生目錄下的 `departments/<id>.pdf`、`departments/index.pdf`                                                         |
+| `registration`                         | 報名統計目錄的 `registration.pdf`                                                                                    |
+| `paper`                                | 校方原檔放 `paper-originals/`，以 `papers` 列出對應的多個卷 slug。拆卷後才放 `raw/`                                  |
+| `answer`、`objection`                  | 官方答案及疑義結果只放 `official-after-solving/`。必須先完成本站解答，才可開啟比對。不得加入解題輸入、題目或考卷目錄 |
+| `minimum`                              | 最低錄取分數原檔放 `minimum-scores/`                                                                                 |
 
 ## 身分與命名（id 策略）
 
