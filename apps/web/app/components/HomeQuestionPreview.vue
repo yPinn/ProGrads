@@ -64,7 +64,7 @@ const DEMO = "二分搜尋為什麼需要排序？";
           {{ shown.exam.school.name }} {{ shown.exam.year }}，{{ shown.examSubject.name }}，第
           {{ shown.number }} 題
         </template>
-        <template v-else-if="loading">正在挑一題</template>
+        <template v-else-if="loading">載入中…</template>
         <template v-else>資料結構，示範題</template>
       </p>
 
@@ -73,7 +73,7 @@ const DEMO = "二分搜尋為什麼需要排序？";
           <USkeleton class="h-4 w-full bg-current/15" />
           <USkeleton class="h-4 w-2/3 bg-current/15" />
         </div>
-        <RenderBoundary v-else label="題幹">
+        <RenderBoundary v-else label="題目">
           <QuestionText
             :key="shown?.externalId"
             :value="shown ? splitPoints(shown.contentMd).body : DEMO"
@@ -89,7 +89,7 @@ const DEMO = "二分搜尋為什麼需要排序？";
           :trailing-icon="icons.next"
           class="bg-(--board-ink)! text-(--board)! hover:bg-(--board-ink)/90! focus-visible:outline-(--board-ink)!"
         >
-          {{ shown ? "做這一題" : "瀏覽考古題" }}
+          {{ shown ? "做這題" : "瀏覽考古題" }}
         </AppButton>
         <AppButton
           v-if="pool.length > 1"
@@ -108,7 +108,7 @@ const DEMO = "二分搜尋為什麼需要排序？";
           class="text-(--board-ink)! hover:bg-white/10! focus-visible:outline-(--board-ink)!"
           @click="refetch()"
         >
-          重新載入
+          重試
         </AppButton>
       </div>
     </AppBoard>

@@ -60,7 +60,7 @@ const facts: { label: string; text: (r: AdmissionRound) => string }[] = [
 <template>
   <div>
     <p v-if="shared.size" class="text-muted text-small mb-3 select-none">
-      <span class="marker text-default">螢光筆</span> 表示這幾組都必考的科目
+      <span class="marker text-default">螢光筆</span>標示各組都要考的考科
     </p>
 
     <div
@@ -166,9 +166,7 @@ const facts: { label: string; text: (r: AdmissionRound) => string }[] = [
         class="text-muted text-small mt-3 flex flex-wrap items-center gap-3"
       >
         {{ c.schoolName }} {{ c.deptName }} {{ c.failed ? "載入失敗" : "還沒有報名資料" }}
-        <AppButton v-if="c.failed" intent="secondary" size="sm" @click="c.retry()"
-          >重新載入</AppButton
-        >
+        <AppButton v-if="c.failed" intent="secondary" size="sm" @click="c.retry()">重試</AppButton>
         <AppButton intent="ghost" size="sm" @click="emit('remove', c.id)">移除</AppButton>
       </p>
     </template>

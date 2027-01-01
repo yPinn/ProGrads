@@ -37,12 +37,9 @@ export function allowsSeveral(q: Gradable, paper: Gradable[] = []): boolean {
 // One line that says how the reader did once the answer is shown.
 export function answerLine(q: Gradable, picks: string[]): string {
   const labels = correctLabels(q);
-  const answer = labels.length ? `正解 ${labels.join("、")}` : "這題沒有正確選項";
-  if (!isAutoGradable(q)) {
-    return labels.length
-      ? `這題答案有爭議，不批改。參考答案：${labels.join("、")}`
-      : "這題沒有正確選項，不批改。";
-  }
+  if (!labels.length) return "這題沒有正確選項";
+  if (!isAutoGradable(q)) return `這題答案有爭議，參考答案 ${labels.join("、")}`;
+  const answer = `正解 ${labels.join("、")}`;
   if (!picks.length) return answer;
   if (isAnswerRight(q, picks)) return `答對了，${answer}`;
   return `你選 ${[...picks].sort().join("、")}，${answer}`;

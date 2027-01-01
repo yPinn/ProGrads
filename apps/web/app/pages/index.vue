@@ -93,7 +93,7 @@ const { data: upcoming } = useUpcomingSchedules(6);
     <section v-if="upcoming?.length" aria-labelledby="home-dates" class="mt-section">
       <div class="mb-2 flex items-baseline justify-between select-none">
         <SectionHeading id="home-dates">近期招生日程</SectionHeading>
-        <AppLink to="/schedules" class="text-muted text-small">查看完整日程</AppLink>
+        <AppLink to="/schedules" class="text-muted text-small">全部日程</AppLink>
       </div>
       <!-- Phones show the next three; the full page is one tap away. -->
       <ol class="border-accented grid gap-x-8 border-t sm:grid-cols-3 lg:grid-cols-6">

@@ -26,7 +26,7 @@ useSeoMeta({
       : "研究所考古題整卷測驗",
   description: () =>
     paper.value
-      ? `練習${paper.value.exam.school.name}${paper.value.exam.year} 學年${paper.value.examSubject.name}歷屆試卷，完成後查看作答結果。`
+      ? `練習${paper.value.exam.school.name}${paper.value.exam.year} 學年${paper.value.examSubject.name}歷屆考卷，交卷後對答案。`
       : undefined,
 });
 
@@ -164,7 +164,7 @@ const reportDialogOpen = computed({
 <template>
   <UContainer class="py-page">
     <div class="mx-auto max-w-reading">
-      <AppLink to="/questions" class="text-muted text-small">← 回題庫</AppLink>
+      <AppLink to="/questions" class="text-muted text-small">← 回考古題</AppLink>
 
       <QueryState :pending="isPending" :error="isError ? error : null" @retry="refetch">
         <template #loading>
@@ -188,7 +188,9 @@ const reportDialogOpen = computed({
                 </h1>
                 <p class="text-muted text-caption">
                   {{ paper.exam.school.name }} {{ paper.exam.year }} ·
-                  {{ ADMISSION_TYPE_LABELS[paper.exam.admissionType] }} ·
+                  <template v-if="paper.exam.admissionType !== 'exam'"
+                    >{{ ADMISSION_TYPE_LABELS[paper.exam.admissionType] }} ·
+                  </template>
                   {{ paper.questions.length }} 題<span v-if="paper.durationMinutes">
                     · 限時 {{ paper.durationMinutes }} 分</span
                   >
@@ -220,7 +222,7 @@ const reportDialogOpen = computed({
                     得分 {{ score }}<span class="text-muted text-small">／{{ totalPoints }}</span>
                     <PenMark kind="underline" class="absolute -bottom-2 left-0 h-2 w-full" />
                   </p>
-                  <AppBadge v-else intent="meta" size="lg">本卷無自動計分題目</AppBadge>
+                  <AppBadge v-else intent="meta" size="lg">這份考卷不計分</AppBadge>
                   <AppButton intent="secondary" size="sm" @click="restart">再測一次</AppButton>
                 </template>
               </div>
@@ -233,24 +235,23 @@ const reportDialogOpen = computed({
             role="status"
           >
             <UIcon :name="icons.overtime" class="shrink-0" aria-hidden="true" />
-            已超過本卷限時 {{ paper.durationMinutes }} 分鐘，建議交卷。
+            時間到，可以交卷了。
           </p>
           <p v-else-if="!submitted" class="text-muted text-small mb-2 select-none">
-            作答時不顯示答案，交卷後批改選擇題並附上解析。申論與計算題不計分，供自行對照。
+            交卷後才看得到答案，{{ gradable.length ? "只有選擇題計分" : "這份考卷不計分" }}。
           </p>
 
           <p v-if="paper.sourceUrl" class="text-muted text-small mb-section">
-            題目來源：
-            <AppLink :to="paper.sourceUrl" inline>{{ paper.exam.school.name }}公開試題</AppLink>
+            <AppLink :to="paper.sourceUrl" inline>官方考卷</AppLink>
           </p>
 
           <ol class="space-y-section">
             <li v-for="({ q, points, body, onBoard, multiple }, i) in sheets" :key="q.externalId">
-              <!-- 題組共用篇章：每組僅在首題上方呈現一次。 -->
+              <!-- 題組文章：每組僅在首題上方呈現一次。 -->
               <QuestionPassage
                 v-if="passageAnchors.has(q.externalId) && q.groupPassageMd"
                 :value="q.groupPassageMd"
-                label="共用篇章"
+                label="題組文章"
                 class="mb-section"
               />
 
@@ -266,7 +267,7 @@ const reportDialogOpen = computed({
                 />
                 <IconButton
                   :icon="icons.report"
-                  label="回報此題錯誤"
+                  :label="`回報錯誤：第 ${q.number} 題`"
                   class="ml-auto"
                   @click="reportingQuestionId = q.externalId"
                 />
@@ -276,14 +277,14 @@ const reportDialogOpen = computed({
                 v-if="!submitted && q.choices.length && !isAutoGradable(q)"
                 class="text-muted text-small mb-2 select-none"
               >
-                本題答案有爭議，不計入成績。
+                這題答案有爭議，不計分。
               </p>
-              <RenderBoundary v-if="onBoard" label="題幹">
+              <RenderBoundary v-if="onBoard" label="題目">
                 <AppBoard :value="body" class="p-5 sm:p-6" />
               </RenderBoundary>
               <QuestionPassage v-else :value="body" label="題目" />
 
-              <!-- 交卷後才揭曉：選項批改、結果與標準解析。 -->
+              <!-- 交卷後才揭曉：選項批改、結果與解析。 -->
               <AppCard v-if="q.choices.length || (submitted && q.explanation)" class="mt-3 sm:p-6">
                 <QuestionChoices
                   v-if="q.choices.length"
@@ -309,7 +310,7 @@ const reportDialogOpen = computed({
           </ol>
 
           <div v-if="!submitted" class="mt-10 flex justify-center">
-            <AppButton intent="primary" size="lg" @click="submit">交卷並看解析</AppButton>
+            <AppButton intent="primary" size="lg" @click="submit">交卷</AppButton>
           </div>
         </div>
       </QueryState>
@@ -321,13 +322,13 @@ const reportDialogOpen = computed({
          its content out via Teleport, so its DOM position doesn't affect layout. -->
     <UModal
       v-model:open="showUnansweredConfirm"
-      title="還有題目未作答"
-      :description="`還有 ${unansweredCount} 題未作答，確定要交卷嗎？`"
+      title="確定交卷？"
+      :description="`還有 ${unansweredCount} 題沒作答。`"
     >
       <template #footer="{ close }">
         <div class="flex w-full justify-end gap-2">
-          <AppButton intent="ghost" @click="close">回去作答</AppButton>
-          <AppButton intent="primary" @click="confirmSubmitAnyway">仍要交卷</AppButton>
+          <AppButton intent="ghost" @click="close">繼續作答</AppButton>
+          <AppButton intent="primary" @click="confirmSubmitAnyway">交卷</AppButton>
         </div>
       </template>
     </UModal>

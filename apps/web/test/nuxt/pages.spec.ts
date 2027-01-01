@@ -84,13 +84,13 @@ describe("schedules page", () => {
   it("offers a different year when there are no events", async () => {
     const latestYear = currentAcademicYear(new Date());
     const wrapper = await mountSuspended(SchedulesPage);
-    await vi.waitFor(() => expect(wrapper.text()).toContain(`${latestYear} 學年尚無招生事件`));
+    await vi.waitFor(() => expect(wrapper.text()).toContain(`${latestYear} 學年還沒有日程`));
     const otherYear = wrapper
       .findAll("button")
       .find((button) => button.text() === `${latestYear - 1} 學年`);
     expect(otherYear).toBeDefined();
     await otherYear?.trigger("click");
-    await vi.waitFor(() => expect(wrapper.text()).toContain(`${latestYear - 1} 學年尚無招生事件`));
+    await vi.waitFor(() => expect(wrapper.text()).toContain(`${latestYear - 1} 學年還沒有日程`));
     expect(useRouter().currentRoute.value.query.year).toBe(String(latestYear - 1));
   });
 
@@ -113,7 +113,7 @@ describe("schedules page", () => {
     await vi.waitFor(() => expect(all.text()).toContain("3 天後"));
     const fold = all.get("details");
     expect(fold.attributes("open")).toBeUndefined();
-    expect(fold.get("summary").text()).toBe("已過去的 2 筆，最近一筆是中央大學准考證");
+    expect(fold.get("summary").text()).toBe("已過去 2 筆");
     expect(all.text().indexOf("筆試")).toBeLessThan(all.text().indexOf("面試"));
     expect(all.text()).not.toContain("60 天後"); // only the near ones are counted down
     all.unmount();
@@ -123,8 +123,7 @@ describe("schedules page", () => {
     });
     await vi.waitFor(() => expect(one.text()).toContain("筆試"));
     expect(one.text()).not.toContain("面試");
-    expect(one.get("summary").text()).toBe("已過去的 1 筆，最近一筆是臺大報名截止");
-    expect(one.get("summary").attributes("aria-label")).toContain("臺灣大學報名截止");
+    expect(one.get("summary").text()).toBe("已過去 1 筆");
     one.unmount();
 
     const none = await mountSuspended(SchedulesPage, {
@@ -133,7 +132,7 @@ describe("schedules page", () => {
     await vi.waitFor(() => expect(none.text()).toContain("所選學校在"));
     await none
       .findAll("button")
-      .find((b) => b.text() === "顯示所有學校")
+      .find((b) => b.text() === "顯示全部學校")
       ?.trigger("click");
     await vi.waitFor(() => expect(none.text()).toContain("面試"));
   });
@@ -306,7 +305,7 @@ describe("admissions page", () => {
   it("starts at the school picker when the link lost its school", async () => {
     const wrapper = await mountSuspended(AdmissionsPage, { route: "/admissions?dept=ee" });
     expect(wrapper.get("h1").text()).toBe("報名資訊");
-    await vi.waitFor(() => expect(wrapper.text()).toContain("快速選擇學校"));
+    await vi.waitFor(() => expect(wrapper.get("h2").text()).toBe("選擇學校"));
   });
 });
 

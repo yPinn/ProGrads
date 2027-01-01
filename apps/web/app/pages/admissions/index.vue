@@ -184,11 +184,7 @@ const FIGURE_LABELS = ["名額", "報名人數", "錄取率"];
 </script>
 
 <template>
-  <AppPage
-    v-if="!dept && !side"
-    title="報名資訊"
-    description="選擇學校與系所，查看名額、採計方式與簡章。"
-  >
+  <AppPage v-if="!dept && !side" title="報名資訊">
     <!-- Nothing picked yet: choose a school, then a department. -->
     <template #actions>
       <AppButton intent="secondary" class="max-lg:hidden" @click="view = 'side'">
@@ -212,11 +208,11 @@ const FIGURE_LABELS = ["名額", "報名人數", "錄取率"];
 
     <BrowseStart
       v-if="!school"
-      title="快速選擇學校"
+      title="選擇學校"
       :items="schoolItems"
       :pending="schoolsLoading"
       :failed="schoolsFailed"
-      empty-text="目前沒有可瀏覽的學校資料。"
+      empty-text="還沒有學校資料。"
       @select="school = $event"
       @retry="reloadSchools()"
     />
@@ -255,7 +251,7 @@ const FIGURE_LABELS = ["名額", "報名人數", "錄取率"];
         <AppLink :to="admissionsUrl" inline>官方招生資訊</AppLink>
       </p>
       <p v-if="side" class="text-muted text-small mt-3 select-none">
-        點系所加入或移除，可換學校再加，最多 {{ MAX_COMPARED }} 個。
+        最多 {{ MAX_COMPARED }} 個，可跨校。
       </p>
       <ul class="mt-3 hidden space-y-0.5 lg:block" aria-label="系所">
         <li v-for="d in deptItems" :key="d.value">
@@ -301,7 +297,7 @@ const FIGURE_LABELS = ["名額", "報名人數", "錄取率"];
               v-if="years.length > 1"
               v-model="year"
               :options="years.map((y) => ({ label: String(y), value: y }))"
-              label="年度"
+              label="學年"
             />
             <p v-else class="text-muted text-small">{{ year }} 學年</p>
           </template>
@@ -316,10 +312,10 @@ const FIGURE_LABELS = ["名額", "報名人數", "錄取率"];
 
       <template v-if="side">
         <p v-if="leftOut" role="status" class="text-small mb-3">
-          對照已滿 {{ MAX_COMPARED }} 個，{{ schoolName }} {{ deptName }}
-          不在表中。移除一個後，就能從左側加入。
+          已滿 {{ MAX_COMPARED }} 個，{{ schoolName }} {{ deptName }}
+          未加入。移除一個後再從左側選。
         </p>
-        <EmptyState v-if="!picks.length">從系所清單點選要對照的系所，可以跨校。</EmptyState>
+        <EmptyState v-if="!picks.length">從左側選系所加入對照。</EmptyState>
         <AdmissionCompare
           v-else
           :picks="picks"
@@ -331,9 +327,9 @@ const FIGURE_LABELS = ["名額", "報名人數", "錄取率"];
 
       <template v-else>
         <p v-if="wantsSide" class="text-muted text-small mb-4 select-none">
-          並排對照要在較寬的螢幕上看，這裡先顯示單一系所。
+          並排對照需要較寬的螢幕。
         </p>
-        <EmptyState v-if="!dept">選擇一個系所。</EmptyState>
+        <EmptyState v-if="!dept">選擇系所。</EmptyState>
         <QueryState
           v-else
           :pending="pending"
@@ -347,7 +343,7 @@ const FIGURE_LABELS = ["名額", "報名人數", "錄取率"];
             </div>
           </template>
 
-          <template #empty>查無此校系的招生資料。</template>
+          <template #empty>還沒有這個系所的報名資料。</template>
 
           <!-- One group per row; the three figures share fixed columns. -->
           <div
@@ -401,7 +397,7 @@ const FIGURE_LABELS = ["名額", "報名人數", "錄取率"];
                   <summary
                     class="focus-ring text-muted hover:text-default w-fit cursor-pointer select-none"
                   >
-                    採計、同分參酌與費用
+                    採計與費用
                   </summary>
                   <dl class="mt-2 space-y-1">
                     <div

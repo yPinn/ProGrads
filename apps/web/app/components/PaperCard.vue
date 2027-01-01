@@ -32,7 +32,7 @@ defineProps<{ paper: PaperSummary }>();
             size="sm"
             :to="`/questions/${qq.externalId}`"
             class="min-h-touch min-w-touch justify-center tabular-nums"
-            :aria-label="`第 ${qq.number} 題(${QUESTION_TYPE_LABELS[qq.type]})`"
+            :aria-label="`第 ${qq.number} 題，${QUESTION_TYPE_LABELS[qq.type]}`"
           >
             {{ qq.number }}
           </AppButton>
@@ -59,7 +59,7 @@ defineProps<{ paper: PaperSummary }>();
           :to="`/questions/paper/${paper.examSubject.id}`"
           :icon="icons.timer"
           class="self-start xs:mt-auto"
-          :aria-label="`整卷測驗:${paper.examSubject.name}`"
+          :aria-label="`整卷測驗：${paper.examSubject.name}`"
         >
           整卷測驗
         </AppButton>

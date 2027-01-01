@@ -79,10 +79,10 @@ useSeoMeta({
   title: () =>
     q.value
       ? `${q.value.examSubject.name} ${q.value.exam.school.name} ${q.value.exam.year} 第 ${q.value.number} 題`
-      : "研究所考古題詳情",
+      : "研究所考古題",
   description: () =>
     q.value
-      ? `練習${q.value.exam.school.name}${q.value.exam.year} 學年${q.value.examSubject.name}考古題第 ${q.value.number} 題，查看題目與作答解析。`
+      ? `練習${q.value.exam.school.name}${q.value.exam.year} 學年${q.value.examSubject.name}考古題第 ${q.value.number} 題，查看題目與解析。`
       : undefined,
 });
 
@@ -120,17 +120,17 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onArrowNav));
               <QuestionPassage
                 v-if="onPaper"
                 :value="onPaper"
-                :label="passage ? '共用篇章' : '題目'"
+                :label="passage ? '題組文章' : '題目'"
                 scroll
                 :clamp="!!passage"
                 class="max-sm:-mx-5 max-sm:*:rounded-none max-sm:*:border-x-0"
               >
                 <template #header>
                   <h1>{{ source }}</h1>
-                  <p class="shrink-0 tabular-nums">{{ passage ? "共用篇章" : place }}</p>
+                  <p class="shrink-0 tabular-nums">{{ passage ? "題組文章" : place }}</p>
                 </template>
               </QuestionPassage>
-              <RenderBoundary v-else label="題幹">
+              <RenderBoundary v-else label="題目">
                 <AppBoard
                   :value="stem.body"
                   class="px-5 py-6 max-sm:-mx-5 max-sm:rounded-none max-sm:border-x-0 sm:min-h-[42cqi] sm:p-8 lg:max-h-[calc(100dvh-var(--spacing-nav)-6.5rem)] lg:min-h-[75cqi] lg:overflow-y-auto"
@@ -158,11 +158,11 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onArrowNav));
                   :to="q.prev ? `/questions/${q.prev.externalId}` : undefined"
                   :disabled="!q.prev"
                   :icon="icons.prev"
-                  :aria-label="q.prev ? `上一題：第 ${q.prev.number} 題` : '已是本卷首題'"
+                  :aria-label="q.prev ? `上一題：第 ${q.prev.number} 題` : '已是第一題'"
                 >
                   上一題
                 </AppButton>
-                <AppLink to="/questions" class="text-muted text-small">回題庫</AppLink>
+                <AppLink to="/questions" class="text-muted text-small">回考古題</AppLink>
                 <AppButton
                   intent="ghost"
                   size="lg"
@@ -170,7 +170,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onArrowNav));
                   :to="q.next ? `/questions/${q.next.externalId}` : undefined"
                   :disabled="!q.next"
                   :trailing-icon="icons.next"
-                  :aria-label="q.next ? `下一題：第 ${q.next.number} 題` : '已是本卷末題'"
+                  :aria-label="q.next ? `下一題：第 ${q.next.number} 題` : '已是最後一題'"
                 >
                   下一題
                 </AppButton>
@@ -179,7 +179,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onArrowNav));
 
             <!-- What to do: the question itself when a passage fills the left, choices, answer. -->
             <div class="min-w-0">
-              <RenderBoundary v-if="passage" label="題幹">
+              <RenderBoundary v-if="passage" label="題目">
                 <AppBoard
                   :value="stem.body"
                   class="mb-4 p-5 max-sm:-mx-5 max-sm:mb-8 max-sm:rounded-none max-sm:border-x-0 sm:p-6"
@@ -210,8 +210,8 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onArrowNav));
                     class="sm:-mt-3"
                   />
                 </RenderBoundary>
-                <p v-else class="text-toned text-choice select-none">
-                  這一題沒有選項。先在紙上作答，再對照解析。
+                <p v-else-if="hasAnswer" class="text-toned text-choice select-none">
+                  先在紙上作答，再對照解析。
                 </p>
 
                 <AppButton
@@ -223,7 +223,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onArrowNav));
                 >
                   {{ answerAction }}
                 </AppButton>
-                <p v-else class="text-muted text-small mt-4 select-none">這一題還沒有解析。</p>
+                <p v-else class="text-muted text-small mt-4 select-none">這題還沒有解析。</p>
 
                 <p
                   v-if="q.choices.length"
@@ -252,20 +252,20 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onArrowNav));
             class="border-default text-muted text-small mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 border-t py-3"
           >
             <span class="select-none"
-              >{{ ADMISSION_TYPE_LABELS[q.exam.admissionType] }}，{{
-                QUESTION_TYPE_LABELS[q.type]
-              }}題</span
+              ><template v-if="q.exam.admissionType !== 'exam'"
+                >{{ ADMISSION_TYPE_LABELS[q.exam.admissionType] }}，</template
+              >{{ QUESTION_TYPE_LABELS[q.type] }}題</span
             >
             <ul v-if="q.subjects.length" class="flex flex-wrap gap-1.5" aria-label="考科">
               <li v-for="s in q.subjects" :key="s.slug">
                 <AppBadge
                   :to="`/questions?subject=${s.slug}`"
-                  :aria-label="`練習考科：${s.name}（跨校）`"
+                  :aria-label="`練習考科：${s.name}`"
                   >{{ s.name }}</AppBadge
                 >
               </li>
             </ul>
-            <AppLink v-if="q.sourceUrl" :to="q.sourceUrl" class="sm:ml-auto">官方原始試題</AppLink>
+            <AppLink v-if="q.sourceUrl" :to="q.sourceUrl" class="sm:ml-auto">官方考卷</AppLink>
             <AppButton
               intent="ghost"
               :icon="icons.report"
@@ -297,7 +297,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onArrowNav));
           size="lg"
           class="min-h-touch flex-1 justify-center"
           @click="showPassage = true"
-          >看篇章</AppButton
+          >看文章</AppButton
         >
         <AppButton
           size="lg"
@@ -320,7 +320,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onArrowNav));
       v-if="passage"
       v-model:open="showPassage"
       side="bottom"
-      title="共用篇章"
+      title="題組文章"
       :description="source"
       :ui="{ content: 'max-h-[80dvh]' }"
     >

@@ -85,7 +85,7 @@ function thesisTag(t: FacultyThesis): string {
         :to="member.homepage"
         class="text-muted text-small mt-1"
       >
-        個人/實驗室頁 →
+        個人網頁
       </AppLink>
     </div>
   </AppCard>

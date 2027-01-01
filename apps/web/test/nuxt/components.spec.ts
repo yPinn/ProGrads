@@ -108,11 +108,16 @@ describe("QueryState", () => {
 });
 
 describe("error page", () => {
-  it("renders the status code and status text", async () => {
-    const error = { status: 404, statusText: "Not Found", message: "" } as unknown as NuxtError;
+  it.each([
+    [404, "找不到考卷", "找不到考卷"],
+    [404, "Page not found: /nope", "找不到這個頁面"],
+    [500, "Server Error", "發生錯誤，請稍後再試。"],
+  ])("shows %i %s as Chinese", async (status, statusText, shown) => {
+    const error = { status, statusText, message: "" } as unknown as NuxtError;
     const wrapper = await mountSuspended(ErrorPage, { props: { error } });
-    expect(wrapper.text()).toContain("404");
-    expect(wrapper.text()).toContain("Not Found");
+    expect(wrapper.text()).toContain(String(status));
+    expect(wrapper.text()).toContain(shown);
+    expect(wrapper.text()).not.toMatch(/not found|server error/i);
   });
 });
 

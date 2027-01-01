@@ -56,7 +56,7 @@ function onSubmit(event: FormSubmitEvent<typeof state>) {
 </script>
 
 <template>
-  <UModal v-model:open="open" title="回報此題錯誤" description="協助我們修正題目或解析的問題。">
+  <UModal v-model:open="open" title="回報錯誤">
     <template #body>
       <UForm :validate="validate" :state="state" class="space-y-4" @submit="onSubmit">
         <UFormField label="錯誤類型" name="type" required>
@@ -68,11 +68,11 @@ function onSubmit(event: FormSubmitEvent<typeof state>) {
             class="w-full"
           />
         </UFormField>
-        <UFormField label="描述" name="description" required>
+        <UFormField label="說明" name="description" required>
           <UTextarea
             v-model="state.description"
             :rows="4"
-            placeholder="請描述問題（例如：第 3 題答案應為 B，不是 A）"
+            placeholder="例如：第 3 題答案應為 B"
             class="w-full"
           />
         </UFormField>

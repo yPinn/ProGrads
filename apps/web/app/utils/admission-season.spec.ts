@@ -11,7 +11,7 @@ describe("seasonLine", () => {
         interviewFee: 500,
         feeWaiver: ["low_income", "lower_middle_income"],
       }),
-    ).toBe("報名費 1,500 · 口試費 500 · 簡章公告 2025年11月12日");
+    ).toBe("報名費 1,500 · 面試費 500 · 簡章公告 2025年11月12日");
   });
 
   it("drops absent parts without leaving stray separators", () => {

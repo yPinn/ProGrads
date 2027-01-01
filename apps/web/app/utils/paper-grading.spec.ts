@@ -56,7 +56,7 @@ describe("paper grading", () => {
     expect(answerLine(question("AB"), [])).toBe("正解 A、B");
     expect(answerLine(question("AB"), ["B", "A"])).toBe("答對了，正解 A、B");
     expect(answerLine(question("AB"), ["C", "A"])).toBe("你選 A、C，正解 A、B");
-    expect(answerLine(question("A", "flagged"), ["B"])).toBe("這題答案有爭議，不批改。參考答案：A");
-    expect(answerLine(question("", "flagged"), ["B"])).toBe("這題沒有正確選項，不批改。");
+    expect(answerLine(question("A", "flagged"), ["B"])).toBe("這題答案有爭議，參考答案 A");
+    expect(answerLine(question("", "flagged"), ["B"])).toBe("這題沒有正確選項");
   });
 });

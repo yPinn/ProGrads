@@ -11,7 +11,7 @@ export function seasonLine(season: AdmissionSeasonInfo | null): string {
   if (season.applicationFee !== null)
     parts.push(`報名費 ${season.applicationFee.toLocaleString("zh-TW")}`);
   if (season.interviewFee !== null)
-    parts.push(`口試費 ${season.interviewFee.toLocaleString("zh-TW")}`);
+    parts.push(`面試費 ${season.interviewFee.toLocaleString("zh-TW")}`);
   if (season.announcedAt !== null) parts.push(`簡章公告 ${formatDate(season.announcedAt)}`);
   return parts.join(" · ");
 }

@@ -16,7 +16,7 @@ const emit = defineEmits<{ select: [value: string] }>();
       <USkeleton v-for="n in 6" :key="n" class="mx-5 my-4 h-5 w-48" />
     </AppList>
 
-    <EmptyState v-else-if="!items.length">該校尚無系所資料。</EmptyState>
+    <EmptyState v-else-if="!items.length">還沒有系所資料。</EmptyState>
 
     <AppList v-else>
       <li v-for="d in items" :key="d.value">

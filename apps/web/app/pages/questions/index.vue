@@ -8,7 +8,7 @@ import { toSchoolItems } from "~/utils/select";
 
 useSeoMeta({
   title: "研究所考古題",
-  description: "依考科、學校與年度查找台灣各校研究所歷屆考古題，逐題練習或進行整卷測驗。",
+  description: "依考科、學校與學年查找台灣各校研究所歷屆考古題，逐題練習或進行整卷測驗。",
 });
 
 // "all" sentinel: reka-ui forbids an empty-string option value, so a filter's
@@ -40,7 +40,7 @@ const schoolItems = computed(() => [
   ...toSchoolItems(facets.value?.schools, "full"),
 ]);
 const yearOptions = computed(() => [
-  { label: "全部年度", value: "all" as const },
+  { label: "全部學年", value: "all" as const },
   ...(facets.value?.years ?? []).map((y) => ({ label: `${y}`, value: y })),
 ]);
 const quickSubjects = computed(() =>
@@ -87,7 +87,7 @@ const { data, isPending, isError, error, refetch, isPlaceholderData } = useQuest
 </script>
 
 <template>
-  <AppPage title="考古題" description="依考科、學校或年度找題，可逐題練習或進行整卷測驗。">
+  <AppPage title="考古題">
     <AppCard class="mb-section flex flex-wrap items-end gap-control">
       <AppSelectMenu
         v-model="subject"
@@ -109,16 +109,16 @@ const { data, isPending, isError, error, refetch, isPlaceholderData } = useQuest
         v-model="year"
         :items="yearOptions"
         :loading="facetsLoading"
-        aria-label="年度"
+        aria-label="學年"
         class="w-full sm:w-32"
       />
       <AppButton :to="trendsHref" :icon="icons.trend" intent="link" class="ml-auto sm:ml-0"
-        >看歷年趨勢</AppButton
+        >歷年趨勢</AppButton
       >
     </AppCard>
 
     <div v-if="!hasFilters && quickSubjects.length" class="mb-6 flex flex-wrap items-center gap-2">
-      <span class="text-muted text-small mr-2 select-none">從有較多考卷的考科開始</span>
+      <span class="text-muted text-small mr-2 select-none">考卷最多</span>
       <AppButton
         v-for="item in quickSubjects"
         :key="item.slug"
@@ -144,7 +144,7 @@ const { data, isPending, isError, error, refetch, isPlaceholderData } = useQuest
       </template>
 
       <template #empty>
-        <p>{{ hasFilters ? "查無符合條件的考卷。" : "目前沒有可瀏覽的考卷。" }}</p>
+        <p>{{ hasFilters ? "沒有符合的考卷。" : "還沒有考卷。" }}</p>
         <AppButton v-if="hasFilters" intent="secondary" class="mt-3" @click="clearFilters">
           清除篩選
         </AppButton>

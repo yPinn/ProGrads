@@ -49,7 +49,7 @@ describe("scoringLine", () => {
     expect(scoringLine(r)).toBe("筆試 100%");
   });
   it("falls back to the methods, then to nothing", () => {
-    expect(scoringLine(round({ methods: ["review", "interview"] }))).toBe("審查、口試");
+    expect(scoringLine(round({ methods: ["review", "interview"] }))).toBe("審查、面試");
     expect(scoringLine(round())).toBe("");
   });
 });

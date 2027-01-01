@@ -76,7 +76,7 @@ onBeforeUnmount(() => observer?.disconnect());
         :aria-expanded="expanded"
         @click="expanded = !expanded"
       >
-        {{ expanded ? "收合篇章" : "展開全文" }}
+        {{ expanded ? "收合文章" : "展開全文" }}
       </AppButton>
     </div>
   </section>

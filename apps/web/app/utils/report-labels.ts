@@ -4,6 +4,6 @@ import type { ErrorReportType } from "@prograds/shared";
 export const ERROR_REPORT_TYPE_LABELS: Record<ErrorReportType, string> = {
   wrong_answer: "答案錯誤",
   wrong_explanation: "解析錯誤",
-  typo: "錯字/格式問題",
+  typo: "錯字或格式",
   other: "其他",
 };

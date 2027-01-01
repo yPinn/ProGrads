@@ -18,12 +18,12 @@ const emit = defineEmits<{ select: [value: string]; retry: [] }>();
   >
     <h2 class="font-serif text-title-md self-center">{{ title }}</h2>
     <div class="self-center">
-      <p v-if="pending" role="status" class="text-muted text-small">正在載入可瀏覽的項目…</p>
+      <p v-if="pending" role="status" class="text-muted text-small">載入中…</p>
       <div v-else-if="failed" class="flex flex-wrap items-center gap-3">
-        <p role="status" class="text-muted text-small">暫時無法載入瀏覽選項。</p>
-        <AppButton intent="secondary" size="sm" @click="emit('retry')">重新載入</AppButton>
+        <p role="status" class="text-muted text-small">載入失敗</p>
+        <AppButton intent="secondary" size="sm" @click="emit('retry')">重試</AppButton>
       </div>
-      <ul v-else-if="items.length" class="flex flex-wrap gap-2" aria-label="快速選擇">
+      <ul v-else-if="items.length" class="flex flex-wrap gap-2" :aria-label="title">
         <li v-for="item in items.slice(0, 6)" :key="item.value">
           <AppButton
             intent="secondary"

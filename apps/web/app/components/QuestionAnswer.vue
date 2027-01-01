@@ -7,10 +7,10 @@ withDefaults(defineProps<{ explanation: Explanation; as?: "h2" | "h3" }>(), { as
 </script>
 
 <template>
-  <section aria-label="標準解析">
+  <section aria-label="解析">
     <div class="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 select-none">
-      <SectionHeading :as="as">標準解析</SectionHeading>
-      <AppBadge intent="meta" size="sm">{{
+      <SectionHeading :as="as">解析</SectionHeading>
+      <AppBadge v-if="explanation.reviewStatus !== 'ai_generated'" intent="meta" size="sm">{{
         REVIEW_STATUS_LABELS[explanation.reviewStatus]
       }}</AppBadge>
       <p v-if="explanation.reviewStatus !== 'human_verified'" class="text-muted text-small ml-auto">

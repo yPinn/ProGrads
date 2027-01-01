@@ -7,7 +7,7 @@ import { QUESTION_TYPE_LABELS } from "~/utils/question-labels";
 import { toSelectItems } from "~/utils/select";
 
 useSeoMeta({
-  title: "考題趨勢",
+  title: "歷年趨勢",
   description: "依考科與學校查看研究所考古題的題型與考點分布，了解歷年出題變化。",
 });
 
@@ -70,7 +70,7 @@ function typeLabel(key: string): string {
 </script>
 
 <template>
-  <AppPage title="歷年趨勢" description="選擇考科與學校，比較歷年的題型和考點。">
+  <AppPage title="歷年趨勢">
     <AppCard class="mb-section flex flex-wrap items-end gap-control">
       <AppSelectMenu
         v-model="subject"
@@ -85,13 +85,13 @@ function typeLabel(key: string): string {
         :items="schoolItems"
         :disabled="!trend"
         label="學校"
-        placeholder="學校(依年份深度預設)"
+        placeholder="學校"
         class="w-full sm:w-56"
       />
     </AppCard>
 
     <!-- State A: no subject chosen yet. -->
-    <EmptyState v-if="!subject">選擇考科,檢視歷屆考題的題型與考點趨勢。</EmptyState>
+    <EmptyState v-if="!subject">選擇考科，看各年題型與考點。</EmptyState>
 
     <!-- State B: subject chosen — pivot tables for the selected/default school. -->
     <QueryState v-else :pending="pending" :error="isError ? error : null" @retry="refetch">
@@ -110,12 +110,12 @@ function typeLabel(key: string): string {
           </SectionHeading>
           <p class="text-muted text-small">{{ trend.years.join(" / ") }}</p>
           <p v-if="sparse" class="text-warning-ink text-small mt-1">
-            此校此考科年份不足(僅 {{ trend.years.length }} 年),尚無法呈現可靠的逐年趨勢。
+            只有 {{ trend.years.length }} 年資料，看不出趨勢。
           </p>
         </header>
 
         <AppCard class="mb-section">
-          <SectionHeading as="h3" class="mb-3 select-none">題型 × 年</SectionHeading>
+          <SectionHeading as="h3" class="mb-3 select-none">各年題型</SectionHeading>
           <TrendMatrix
             label="題型"
             :years="trend.years"
@@ -125,7 +125,7 @@ function typeLabel(key: string): string {
         </AppCard>
 
         <AppCard v-if="trend.byPoint.length > 0">
-          <SectionHeading as="h3" class="mb-3 select-none">考點 × 年</SectionHeading>
+          <SectionHeading as="h3" class="mb-3 select-none">各年考點</SectionHeading>
           <TrendMatrix label="考點" :years="trend.years" :rows="trend.byPoint" />
         </AppCard>
       </div>

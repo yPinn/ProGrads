@@ -4,7 +4,6 @@ import { useRoute, useRouter } from "vue-router";
 import { useSchedules } from "~/composables/useSchedules";
 import { useSchools } from "~/composables/useSchools";
 import { useWideScreen } from "~/composables/useWideScreen";
-import { ADMISSION_EVENT_LABELS } from "~/utils/admission-labels";
 import { currentAcademicYear } from "~/utils/academic-year";
 import { splitByToday } from "~/utils/schedule-days";
 import { toSchoolItems } from "~/utils/select";
@@ -61,13 +60,6 @@ onMounted(() => {
   now.value = Date.now();
 });
 const split = computed(() => splitByToday(items.value, now.value));
-const pastLabel = computed(() => {
-  const last = split.value.past.at(-1);
-  if (!last) return null;
-  const label = (name: string) =>
-    `已過去的 ${split.value.past.length} 筆，最近一筆是${name}${ADMISSION_EVENT_LABELS[last.event]}`;
-  return { short: label(last.school.shortName ?? last.school.name), full: label(last.school.name) };
-});
 
 const wide = useWideScreen();
 </script>
@@ -82,7 +74,7 @@ const wide = useWideScreen();
           multiple
           :items="schoolItems"
           label="學校"
-          placeholder="所有學校"
+          placeholder="全部學校"
           class="min-w-0 flex-1 sm:w-64 sm:flex-none"
         />
         <USelect v-model="year" :items="yearOptions" aria-label="學年" class="w-32 shrink-0" />
@@ -108,10 +100,10 @@ const wide = useWideScreen();
       <template #empty>
         <template v-if="data?.length">
           <p>所選學校在 {{ year }} 學年沒有日程。</p>
-          <AppButton intent="secondary" class="mt-3" @click="picked = []">顯示所有學校</AppButton>
+          <AppButton intent="secondary" class="mt-3" @click="picked = []">顯示全部學校</AppButton>
         </template>
         <template v-else>
-          <p>{{ year }} 學年尚無招生事件。可以切換其他學年查看。</p>
+          <p>{{ year }} 學年還沒有日程。</p>
           <div class="mt-3 flex flex-wrap justify-center gap-2">
             <AppButton
               v-for="option in yearOptions.filter((item) => item.value !== year)"
@@ -130,12 +122,11 @@ const wide = useWideScreen();
           <!-- A finished season has nothing ahead, so its dates are shown without the fold. -->
           <ScheduleList v-if="!split.ahead.length" :items="split.past" :now="now" />
           <template v-else>
-            <details v-if="pastLabel">
+            <details v-if="split.past.length">
               <summary
-                :aria-label="pastLabel.full"
                 class="focus-ring text-muted text-small hover:text-default w-fit cursor-pointer select-none"
               >
-                {{ pastLabel.short }}
+                已過去 {{ split.past.length }} 筆
               </summary>
               <ScheduleList :items="split.past" :now="now" class="mt-4" />
             </details>
@@ -145,7 +136,7 @@ const wide = useWideScreen();
 
         <!-- A month grid needs width, so narrow screens get the list alone and never load it. -->
         <ClientOnly>
-          <RenderBoundary v-if="wide" label="行事曆">
+          <RenderBoundary v-if="wide" label="月曆">
             <LazyScheduleCalendar
               :key="year"
               :items="items"

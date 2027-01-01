@@ -5,7 +5,7 @@ export const ADMISSION_EVENT_LABELS: Record<AdmissionEvent, string> = {
   account_open: "帳號開通",
   registration_start: "報名開始",
   registration_end: "報名截止",
-  document_deadline: "文件繳交截止",
+  document_deadline: "繳件截止",
   admit_card: "准考證",
   written_exam: "筆試",
   shortlist: "初選名單",
@@ -62,5 +62,5 @@ export const ADMISSION_TYPE_LABELS: Record<AdmissionType, string> = {
 export const ADMISSION_METHOD_LABELS: Record<ExamMethod, string> = {
   written: "筆試",
   review: "審查",
-  interview: "口試",
+  interview: "面試",
 };

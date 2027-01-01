@@ -89,8 +89,8 @@ const isCurrent = (to: string) => route.path === to || route.path.startsWith(`${
     <footer class="border-default text-muted mt-16 border-t select-none">
       <UContainer class="text-small flex h-16 items-center justify-between gap-4 tracking-wide">
         <div class="flex items-center gap-4">
-          <span>© {{ new Date().getFullYear() }} ProGrads · 研究所備考資訊平台</span>
-          <AppLink to="/legal/dmca">DMCA / 內容通知</AppLink>
+          <span>© {{ new Date().getFullYear() }} ProGrads</span>
+          <AppLink to="/legal/dmca">著作權與回報</AppLink>
         </div>
         <nav v-if="isDev" aria-label="開發工具" class="flex gap-4">
           <AppLink to="/styleguide">Styleguide</AppLink>

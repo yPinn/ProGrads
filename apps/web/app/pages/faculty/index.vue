@@ -9,7 +9,7 @@ import { toSchoolItems, toSelectItems } from "~/utils/select";
 
 useSeoMeta({
   title: "師資陣容",
-  description: "依學校或所別瀏覽研究所師資，查詢教師的研究方向、實驗室與代表論文。",
+  description: "依學校或所別瀏覽研究所師資，查詢老師的研究方向、實驗室與代表論文。",
 });
 
 // Two axes onto the same roster: by school (學校→系所) or by track (所別→各校).
@@ -87,7 +87,7 @@ const facultyGroups = computed(() => {
 </script>
 
 <template>
-  <AppPage title="師資陣容" description="依學校或所別查看老師的研究方向與實驗室。">
+  <AppPage title="師資陣容">
     <AppCard class="mb-section flex flex-wrap items-end gap-control">
       <AppSegmented v-model="mode" :options="MODES" label="瀏覽方式" />
 
@@ -127,11 +127,11 @@ const facultyGroups = computed(() => {
       <!-- State A: no school chosen yet. -->
       <BrowseStart
         v-if="!school"
-        title="快速選擇學校"
+        title="選擇學校"
         :items="schoolItems"
         :pending="schoolsLoading"
         :failed="schoolsFailed"
-        empty-text="目前沒有可瀏覽的學校資料。"
+        empty-text="還沒有學校資料。"
         @select="school = $event"
         @retry="reloadSchools()"
       />
@@ -164,7 +164,7 @@ const facultyGroups = computed(() => {
             </div>
           </template>
 
-          <template #empty>查無此系所的師資資料。</template>
+          <template #empty>還沒有這個系所的師資。</template>
 
           <p class="text-muted text-small mb-section select-none">共 {{ data?.length ?? 0 }} 位</p>
 
@@ -182,11 +182,11 @@ const facultyGroups = computed(() => {
       <!-- State A: no track chosen yet. -->
       <BrowseStart
         v-if="!track"
-        title="快速選擇所別"
+        title="選擇所別"
         :items="trackItems"
         :pending="tracksLoading"
         :failed="tracksFailed"
-        empty-text="目前沒有可瀏覽的所別資料。"
+        empty-text="還沒有所別資料。"
         @select="track = $event"
         @retry="reloadTracks()"
       />
@@ -208,7 +208,7 @@ const facultyGroups = computed(() => {
             </div>
           </template>
 
-          <template #empty>查無此所別的師資資料。</template>
+          <template #empty>還沒有這個所別的師資。</template>
 
           <p class="text-muted text-small mb-section select-none">共 {{ data?.length ?? 0 }} 位</p>
 
