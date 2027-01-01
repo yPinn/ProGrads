@@ -56,7 +56,7 @@ describe("toCalendarEvents", () => {
   it("buckets the event into its phase calendar and labels the title", () => {
     const ev = onlyEvent({ event: "written_exam" });
     expect(ev.calendarId).toBe("exam");
-    expect(ev.title).toBe("筆試・國立臺灣大學");
+    expect(ev.title).toBe("臺灣大學・筆試");
   });
 
   it("omits location when absent and includes it when present", () => {
@@ -111,6 +111,15 @@ describe("initialSelectedDate", () => {
       item({ at: "2025-11-01T09:00:00+08:00" }),
     ]);
     expect(date.toString()).toBe("2025-09-15");
+  });
+
+  it("opens on the next event, or on today while one is running", () => {
+    const today = isoToPlainDate("2025-11-10T09:00:00+08:00");
+    const past = item({ at: "2025-10-01T09:00:00+08:00" });
+    const next = item({ at: "2025-12-20T09:00:00+08:00" });
+    const running = item({ at: "2025-11-01T00:00:00+08:00", endAt: "2025-11-10T00:00:00+08:00" });
+    expect(initialSelectedDate([next, past], today).toString()).toBe("2025-12-20");
+    expect(initialSelectedDate([past, running, next], today).toString()).toBe("2025-11-10");
   });
 
   it("falls back to today when there are no events", () => {

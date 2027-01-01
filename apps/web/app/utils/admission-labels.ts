@@ -14,9 +14,8 @@ export const ADMISSION_EVENT_LABELS: Record<AdmissionEvent, string> = {
   enrollment: "報到",
 };
 
-// Admission lifecycle phases, in order. Events are grouped under these for the schedule view.
-// Phases are categories (not disjoint time blocks): schools overlap and review-only tracks skip
-// the exam phase, so each phase is shown as its own section, sorted by date within.
+// Admission lifecycle phases, in order; they colour the events on the schedules page. Phases are
+// categories, not disjoint time blocks: schools overlap and review-only tracks skip the exam phase.
 export type AdmissionPhase = "registration" | "exam" | "selection" | "result";
 
 export const ADMISSION_PHASE_ORDER: AdmissionPhase[] = [
@@ -32,6 +31,14 @@ export const ADMISSION_PHASE_LABELS: Record<AdmissionPhase, string> = {
   selection: "甄選",
   result: "放榜",
 };
+
+// Phase colours, shared by the schedule list and the calendar so one hue means one phase in both.
+// Values live in assets/css/schedule-x.css.
+export const phaseColors = (phase: AdmissionPhase) => ({
+  main: `var(--schedule-${phase})`,
+  container: `var(--schedule-${phase}-container)`,
+  onContainer: `var(--schedule-${phase}-on-container)`,
+});
 
 export const ADMISSION_EVENT_PHASE: Record<AdmissionEvent, AdmissionPhase> = {
   account_open: "registration",

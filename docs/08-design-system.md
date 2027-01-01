@@ -11,7 +11,7 @@ Nuxt UI v4 + Tailwind v4；設計 token 以 `@theme` 定義、經 utility 消費
 - `semantic.css`：色彩角色 `--ui-*`（`bg-default`/`text-muted`/`text-dimmed`…），light=`:root`、dark=`.dark`；`text-dimmed` 僅在基底 `bg`／抬升的 `card` 上達 WCAG AA（4.96:1／5.88:1），在更深的 `bg-elevated`/`bg-accented` 上不達標（4.22:1 light／4.01:1 dark）——該用 `text`/`text-muted`。`--board*` 為黑板面。
 - `base.css`：全域元素 + a11y（reduce-motion、隱藏捲軸、按鈕與導覽 `select-none` + iOS `tap-highlight`/`touch-action`）。
 - `components.css`：跨頁共用 class（`.focus-ring`、`.marker` 螢光筆、`.pen` 筆跡、頁面轉場 `.page-*`/`.fade-*`）；也放 `@tailwindcss/typography` 的 `.prose` 色彩映射（unlayered，覆蓋 plugin 預設色，接到 `--ui-*`）。
-- `schedule-x.css`：月曆外觀，以及各招生階段的事件色（`--schedule-*`，隨明暗切換）。
+- `schedule-x.css`：月曆外觀，以及各招生階段的事件色（`--schedule-*`，隨明暗切換，清單與月曆共用）。
 - `app/app.config.ts`：Nuxt UI 元件的全站預設（觸控高度、標籤字級）。**新增字級、圓角或間距 token 時，要同步登記到這裡的 `twMergeConfig`**，否則 class 傳進 Nuxt UI 元件時會被當成衝突而丟掉。
 - 色值的真相來源是 `design/tokens.json`，CSS 為手動鏡像；修改時依[改色流程](../apps/web/design/README.md)進行。
 
@@ -25,7 +25,7 @@ Nuxt UI v4 + Tailwind v4；設計 token 以 `@theme` 定義、經 utility 消費
 2. **跨頁共用樣式** — 不綁定特定資料型別，被多個 feature 頁面共用：
    `ColorModeToggle`、`DepartmentList`、`EmptyState`、`ErrorState`、`ErrorReportDialog`、`GlobalFetchingBar`、`PageHeader`、`PracticeSubject`、`QuestionAnswer`、`QuestionChoices`、`QuestionPassage`、`QuestionText`、`QueryState`、`RenderBoundary`。
 3. **領域元件** — props 型別綁定特定資料模型，只服務對應頁面：
-   `AdmissionCompare`／`AdmissionFigureText`（`AdmissionRound`）、`FacultyMemberCard`（`FacultyMemberWithDepartment`）、`PaperCard`（`PaperSummary`）、`ScheduleCalendar`、`TrendMatrix`、`BrowseStart`、`HomeQuestionPreview`。
+   `AdmissionCompare`／`AdmissionFigureText`（`AdmissionRound`）、`FacultyMemberCard`（`FacultyMemberWithDepartment`）、`PaperCard`（`PaperSummary`）、`ScheduleCalendar`、`TrendMatrix`、`BrowseStart`、`HomeQuestionPreview`、`PhaseBadge`／`ScheduleList`（`AdmissionScheduleItem`）。
 4. **開發工具** — 只在開發環境頁面（`/styleguide`、`/coverage`）出現：
    `StyleguideGallery`、`TokenSwatch`、`CoverageYearHeader`。
 
@@ -47,7 +47,7 @@ Nuxt UI v4 + Tailwind v4；設計 token 以 `@theme` 定義、經 utility 消費
 
 ## 尺寸分級
 
-版面只在 1024px（`lg`）換一次。以上提供左右兩欄、系所側欄與並排對照；以下是單欄，只留查詢與練題的主要流程，需要寬度的功能直接不提供，不做縮小版。功能的開關寫在網址裡時，網址保留使用者的選擇，螢幕變寬後自動恢復。
+版面只在 1024px（`lg`）換一次。以上提供左右兩欄、系所側欄與並排對照；以下是單欄，只留查詢與練題的主要流程，需要寬度的功能（並排對照、招生月曆）直接不提供，不做縮小版，用 `useWideScreen()` 判斷。功能的開關寫在網址裡時，網址保留使用者的選擇，螢幕變寬後自動恢復。
 
 ## 文字能否選取
 
@@ -81,7 +81,7 @@ Nuxt UI v4 + Tailwind v4；設計 token 以 `@theme` 定義、經 utility 消費
 ## 連結、下拉選單與標題
 
 - **`<AppLink>`**：文字連結。預設用於獨立連結（導覽、返回、看全部），觸控高度 44px；夾在內文或清單裡的連結加 `inline`，改以底線標示。字級與底色由外層決定；`http(s)` 網址自動開新分頁。
-- **`<AppSelectMenu>`**：可搜尋的下拉選單；`v-model`+`items`（`{ label, value }`，見 `utils/select.ts`）+`label`，搜尋同時比對名稱與 slug。選項少、不需搜尋時用 `<USelect>`。
+- **`<AppSelectMenu>`**：可搜尋的下拉選單；`v-model`+`items`（`{ label, value }`，見 `utils/select.ts`）+`label`，搜尋同時比對名稱與 slug。加 `multiple` 可多選，並附清除鈕。選項少、不需搜尋時用 `<USelect>`。
 - **`<SectionHeading>`**：頁面標題以下的明體標題，`as` 選 `h2`（預設）或 `h3`。明體只有一種字重，不要另外加粗。
 
 ## 標籤：intent 階層（`utils/badge-intents.ts`）
@@ -96,6 +96,7 @@ Nuxt UI v4 + Tailwind v4；設計 token 以 `@theme` 定義、經 utility 消費
 
 - size 正交：`sm/md/lg`（預設 md）；`intent` 預設 `tag`。
 - **`<AppBadge>`**：`intent`+`size`+`to` 為 props，其餘穿透 UBadge；`to` 有值時走 NuxtLink，自帶 focus-ring + hover 底色。
+- **`<PhaseBadge>`**：招生事件標籤，依階段（報名、考試、甄選、放榜）上色，與月曆的色塊相同。
 - **不開放** `success`/`warning`/`error`/`info` 作為 badge 色：那組是 dot/ring/icon 用的高亮筆標記，當文字色未達 AA。`/styleguide` 的全色階展示是刻意的 dev-only 例外，用來對照 Nuxt UI 原生色階，不代表可用組合。
 
 ## Icon：語意登記（`utils/icons.ts`）

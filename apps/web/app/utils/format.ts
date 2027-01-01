@@ -26,6 +26,11 @@ const dayKeyFmt = new Intl.DateTimeFormat("en-CA", {
   timeZone: TIME_ZONE,
 });
 
+// Taipei calendar day as YYYY-MM-DD, for grouping and comparing days.
+export function dayKey(time: string | number): string {
+  return dayKeyFmt.format(new Date(time));
+}
+
 // Numeric parts zero-padded to two chars so single-digit months/days keep a constant
 // width (2025年01月08日 vs 2025年01月19日) and stay aligned in tabular lists. The 2-digit
 // Intl options can't be used directly — zh-TW switches to a 2025/01/08 slash layout.
@@ -50,23 +55,21 @@ export function formatDate(iso: string): string {
 
 // Month and day without padding, e.g. 1/2, for a date shown as a large figure.
 export function formatMonthDay(iso: string): string {
-  const [, month, day] = dayKeyFmt.format(new Date(iso)).split("-");
+  const [, month, day] = dayKey(iso).split("-");
   return `${Number(month)}/${Number(day)}`;
 }
 
-// A start–end span. Falls back to a single datetime when end is absent. Same-day spans
-// collapse the end to a time only (2025年01月02日 09:00 – 11:00). The " – " keeps a
-// fixed gap so values line up in tabular lists.
-export function formatDateRange(start: string, end: string | null | undefined): string {
-  const startText = formatDateTime(start);
-  if (!end) return startText;
+const weekdayFmt = new Intl.DateTimeFormat(LOCALE, { weekday: "short", timeZone: TIME_ZONE });
 
-  const endText = isSameDay(new Date(start), new Date(end))
-    ? formatPadded(timeFmt, end)
-    : formatDateTime(end);
-  return `${startText} – ${endText}`;
+// Short weekday, e.g. 週六.
+export function formatWeekday(iso: string): string {
+  return weekdayFmt.format(new Date(iso));
 }
 
-function isSameDay(a: Date, b: Date): boolean {
-  return dayKeyFmt.format(a) === dayKeyFmt.format(b);
+// Time of an admission event, e.g. 17:00. The brochures often give only a date, which the content
+// files record as midnight (tools/content-sync/EXTRACTION.md), so midnight gives null: a shown
+// 00:00 would read as an exam at night.
+export function formatEventTime(iso: string): string | null {
+  const time = formatPadded(timeFmt, iso);
+  return time === "00:00" ? null : time;
 }

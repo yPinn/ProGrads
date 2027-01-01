@@ -1,118 +1,156 @@
 <script setup lang="ts">
-import { ref, computed } from "vue";
+import type { AdmissionScheduleItem } from "@prograds/shared";
+import { computed, onMounted } from "vue";
+import { useRoute, useRouter } from "vue-router";
 import { useSchedules } from "~/composables/useSchedules";
-import {
-  ADMISSION_EVENT_LABELS,
-  ADMISSION_TYPE_LABELS,
-  ADMISSION_EVENT_PHASE,
-  ADMISSION_PHASE_LABELS,
-  ADMISSION_PHASE_ORDER,
-} from "~/utils/admission-labels";
+import { useSchools } from "~/composables/useSchools";
+import { useWideScreen } from "~/composables/useWideScreen";
+import { ADMISSION_EVENT_LABELS } from "~/utils/admission-labels";
 import { currentAcademicYear } from "~/utils/academic-year";
-import { formatDateRange } from "~/utils/format";
+import { splitByToday } from "~/utils/schedule-days";
+import { toSelectItems } from "~/utils/select";
 
 useSeoMeta({
   title: "招生日程",
-  description: "用清單與月曆查詢各校研究所報名起訖、筆試、面試及放榜日期，並切換學年瀏覽。",
+  description: "依日期查詢各校研究所報名起訖、筆試、面試及放榜日期，可篩選學校並切換學年。",
 });
 
+// The choices live in the URL, so a filtered list can be shared and bookmarked:
+// year=2026 and school=ntu,nthu. The current year and "every school" are left out.
+const route = useRoute();
+const router = useRouter();
+
 const latestYear = currentAcademicYear(new Date());
-const academicYears = [latestYear, latestYear - 1, latestYear - 2, latestYear - 3];
-const year = ref(latestYear);
-const yearOptions = academicYears.map((y) => ({ label: `${y} 學年`, value: y }));
+const yearOptions = [0, 1, 2, 3].map((back) => ({
+  label: `${latestYear - back} 學年`,
+  value: latestYear - back,
+}));
+const year = computed({
+  get: () => yearOptions.find((o) => String(o.value) === route.query.year)?.value ?? latestYear,
+  set: (y) =>
+    void router.push({ query: { ...route.query, year: y === latestYear ? undefined : y } }),
+});
+const picked = computed({
+  get: () =>
+    String(route.query.school ?? "")
+      .split(",")
+      .filter(Boolean),
+  set: (slugs) =>
+    void router.replace({ query: { ...route.query, school: slugs.join(",") || undefined } }),
+});
 
 const { data, isPending, isError, error, refetch } = useSchedules(
   computed(() => ({ year: year.value })),
 );
 
-// Group the year's events into the four lifecycle phases (fixed order); within a phase the API's
-// time-sorted order is preserved. Empty phases are dropped so review-only seasons don't show a
-// bare "考試" header.
-const phaseGroups = computed(() =>
-  ADMISSION_PHASE_ORDER.map((phase) => ({
-    phase,
-    label: ADMISSION_PHASE_LABELS[phase],
-    items: (data.value ?? []).filter((e) => ADMISSION_EVENT_PHASE[e.event] === phase),
-  })).filter((g) => g.items.length > 0),
+// Schools with events this year, plus the picked ones, which may have none.
+const { data: schools } = useSchools();
+const schoolItems = computed(() => {
+  const listed = new Set([...picked.value, ...(data.value ?? []).map((e) => e.school.slug)]);
+  return toSelectItems(schools.value).filter((s) => listed.has(s.value));
+});
+
+const items = computed(() =>
+  (data.value ?? []).filter(
+    (e) => picked.value.length === 0 || picked.value.includes(e.school.slug),
+  ),
 );
+
+// Shared with the server render, then corrected: the page may have been cached for a while.
+const now = useState("schedules-now", () => Date.now());
+onMounted(() => {
+  now.value = Date.now();
+});
+const split = computed(() => splitByToday(items.value, now.value));
+const pastLabel = computed(() => {
+  const last = split.value.past.at(-1) as AdmissionScheduleItem;
+  return `已過去的 ${split.value.past.length} 筆，最近一筆是${last.school.name}${ADMISSION_EVENT_LABELS[last.event]}`;
+});
+
+const wide = useWideScreen();
 </script>
 
 <template>
-  <AppPage title="招生日程" description="用清單與月曆查看各校報名、考試及放榜日期。">
-    <template #actions>
-      <USelect v-model="year" :items="yearOptions" aria-label="學年" class="w-36" />
-    </template>
+  <UContainer class="py-6">
+    <header class="mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 select-none">
+      <h1 class="font-serif text-figure tracking-tight">招生日程</h1>
+      <div class="flex gap-2 max-sm:w-full">
+        <AppSelectMenu
+          v-model="picked"
+          multiple
+          :items="schoolItems"
+          label="學校"
+          placeholder="所有學校"
+          class="min-w-0 flex-1 sm:w-64 sm:flex-none"
+        />
+        <USelect v-model="year" :items="yearOptions" aria-label="學年" class="w-32 shrink-0" />
+      </div>
+    </header>
 
     <QueryState
       :pending="isPending"
       :error="isError ? error : null"
-      :empty="!data || data.length === 0"
+      :empty="items.length === 0"
       @retry="refetch"
     >
       <template #loading>
-        <AppList as="div">
-          <div v-for="n in 5" :key="n" class="flex items-center gap-4 px-5 py-4">
-            <USkeleton class="h-4 w-40 shrink-0" />
+        <AppList as="div" class="lg:w-1/2">
+          <div v-for="n in 6" :key="n" class="flex items-center gap-4 px-5 py-4">
+            <USkeleton class="h-7 w-14 shrink-0" />
             <USkeleton class="h-5 w-16" />
-            <USkeleton class="h-4 w-48" />
+            <USkeleton class="h-4 w-40" />
           </div>
         </AppList>
       </template>
 
       <template #empty>
-        <p>{{ year }} 學年尚無招生事件。可以切換其他學年查看。</p>
-        <div class="mt-3 flex flex-wrap justify-center gap-2">
-          <AppButton
-            v-for="option in yearOptions.filter((item) => item.value !== year)"
-            :key="option.value"
-            intent="secondary"
-            class="min-h-touch"
-            @click="year = option.value"
-          >
-            {{ option.label }}
-          </AppButton>
-        </div>
+        <template v-if="data?.length">
+          <p>所選學校在 {{ year }} 學年沒有日程。</p>
+          <AppButton intent="secondary" class="mt-3" @click="picked = []">顯示所有學校</AppButton>
+        </template>
+        <template v-else>
+          <p>{{ year }} 學年尚無招生事件。可以切換其他學年查看。</p>
+          <div class="mt-3 flex flex-wrap justify-center gap-2">
+            <AppButton
+              v-for="option in yearOptions.filter((item) => item.value !== year)"
+              :key="option.value"
+              intent="secondary"
+              @click="year = option.value"
+            >
+              {{ option.label }}
+            </AppButton>
+          </div>
+        </template>
       </template>
 
-      <!-- Side-by-side: phase-grouped list (exact times) on the left, month overview on the
-           right. Stacks to a single column below lg; the calendar sticks while the list scrolls. -->
-      <div class="grid gap-section lg:grid-cols-2 lg:items-start">
-        <div class="space-y-section">
-          <section v-for="group in phaseGroups" :key="group.phase">
-            <h2 class="text-muted text-caption mb-3 font-medium select-none">
-              {{ group.label }}
-            </h2>
-            <AppList>
-              <AppListRow
-                v-for="item in group.items"
-                :key="`${item.school.slug}-${item.event}-${item.at}`"
-                interactive
-                class="flex flex-wrap items-center gap-x-4 gap-y-1.5 first:rounded-t-card last:rounded-b-card"
+      <div class="grid gap-8 lg:grid-cols-2 lg:items-start">
+        <div class="min-w-0 space-y-6">
+          <!-- A finished season has nothing ahead, so its dates are shown without the fold. -->
+          <ScheduleList v-if="!split.ahead.length" :items="split.past" :now="now" />
+          <template v-else>
+            <details v-if="split.past.length">
+              <summary
+                class="focus-ring text-muted text-small hover:text-default w-fit cursor-pointer select-none"
               >
-                <span class="text-muted text-small w-44 shrink-0 tabular-nums">{{
-                  formatDateRange(item.at, item.endAt)
-                }}</span>
-                <AppBadge intent="meta" size="sm">{{
-                  ADMISSION_EVENT_LABELS[item.event]
-                }}</AppBadge>
-                <span class="font-medium">{{ item.school.name }}</span>
-                <span class="text-muted text-small">{{
-                  ADMISSION_TYPE_LABELS[item.admissionType]
-                }}</span>
-                <span v-if="item.location" class="text-muted text-small"
-                  >· {{ item.location }}</span
-                >
-              </AppListRow>
-            </AppList>
-          </section>
+                {{ pastLabel }}
+              </summary>
+              <ScheduleList :items="split.past" :now="now" class="mt-4" />
+            </details>
+            <ScheduleList :items="split.ahead" :now="now" ahead />
+          </template>
         </div>
 
+        <!-- A month grid needs width, so narrow screens get the list alone and never load it. -->
         <ClientOnly>
-          <RenderBoundary label="行事曆">
-            <ScheduleCalendar :key="year" :items="data ?? []" class="lg:sticky lg:top-6" />
+          <RenderBoundary v-if="wide" label="行事曆">
+            <LazyScheduleCalendar
+              :key="year"
+              :items="items"
+              class="sticky top-[calc(var(--spacing-nav)+1.5rem)]"
+            />
           </RenderBoundary>
         </ClientOnly>
       </div>
     </QueryState>
-  </AppPage>
+  </UContainer>
 </template>

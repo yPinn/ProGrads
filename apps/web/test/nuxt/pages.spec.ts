@@ -31,7 +31,28 @@ const paperSummary = {
   questions: [{ externalId: "q-1", number: "1", type: "mc", group: null }],
 };
 
-registerEndpoint("/schedules", () => ({ data: [] }));
+// One old year has events, dated around the real today; every other year is empty.
+const scheduleYear = currentAcademicYear(new Date()) - 2;
+const scheduleEvent = (slug: string, name: string, event: string, days: number) => ({
+  school: { slug, name },
+  year: scheduleYear,
+  admissionType: "exam",
+  event,
+  at: new Date(Date.now() + days * 24 * 60 * 60 * 1000).toISOString(),
+  endAt: null,
+  location: null,
+  sequence: null,
+});
+registerEndpoint("/schedules", (event) => ({
+  data: event.node?.req.url?.includes(`year=${scheduleYear}`)
+    ? [
+        scheduleEvent("ntu", "臺灣大學", "registration_end", -40),
+        scheduleEvent("ncu", "中央大學", "admit_card", -30),
+        scheduleEvent("ntu", "臺灣大學", "written_exam", 3),
+        scheduleEvent("ncu", "中央大學", "interview", 60),
+      ]
+    : [],
+}));
 registerEndpoint("/schedules/upcoming", () => ({ data: [] }));
 registerEndpoint("/questions", () => ({
   data: [],
@@ -53,6 +74,36 @@ describe("schedules page", () => {
     expect(otherYear).toBeDefined();
     await otherYear?.trigger("click");
     await vi.waitFor(() => expect(wrapper.text()).toContain(`${latestYear - 1} 學年尚無招生事件`));
+    expect(useRouter().currentRoute.value.query.year).toBe(String(latestYear - 1));
+  });
+
+  it("lists what is ahead by date, folds what is past, and keeps to the schools in the URL", async () => {
+    const all = await mountSuspended(SchedulesPage, { route: `/schedules?year=${scheduleYear}` });
+    await vi.waitFor(() => expect(all.text()).toContain("3 天後"));
+    const fold = all.get("details");
+    expect(fold.attributes("open")).toBeUndefined();
+    expect(fold.get("summary").text()).toBe("已過去的 2 筆，最近一筆是中央大學准考證");
+    expect(all.text().indexOf("筆試")).toBeLessThan(all.text().indexOf("面試"));
+    expect(all.text()).not.toContain("60 天後"); // only the near ones are counted down
+    all.unmount();
+
+    const one = await mountSuspended(SchedulesPage, {
+      route: `/schedules?year=${scheduleYear}&school=ntu`,
+    });
+    await vi.waitFor(() => expect(one.text()).toContain("筆試"));
+    expect(one.text()).not.toContain("面試");
+    expect(one.get("summary").text()).toContain("已過去的 1 筆");
+    one.unmount();
+
+    const none = await mountSuspended(SchedulesPage, {
+      route: `/schedules?year=${scheduleYear}&school=ccu`,
+    });
+    await vi.waitFor(() => expect(none.text()).toContain("所選學校在"));
+    await none
+      .findAll("button")
+      .find((b) => b.text() === "顯示所有學校")
+      ?.trigger("click");
+    await vi.waitFor(() => expect(none.text()).toContain("面試"));
   });
 });
 

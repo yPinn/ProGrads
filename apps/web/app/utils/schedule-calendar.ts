@@ -9,6 +9,7 @@ import {
   ADMISSION_EVENT_PHASE,
   ADMISSION_PHASE_LABELS,
   ADMISSION_PHASE_ORDER,
+  phaseColors,
   type AdmissionPhase,
 } from "./admission-labels";
 
@@ -28,17 +29,6 @@ export function isoToPlainDate(iso: string): Temporal.PlainDate {
   return isoToZonedDateTime(iso).toPlainDate();
 }
 
-// Phase → colour bucket. One Schedule-X "calendar" per admission phase so a registration block
-// reads the same hue as under the "報名" heading in the list view. Schedule-X copies these strings
-// into custom properties on <html>, so var() works and the colours flip with the app's .dark class.
-// Its own dark mode stays off: that swaps the whole calendar to the library's default palette.
-// Values live in assets/css/schedule-x.css.
-const phaseColors = (phase: AdmissionPhase) => ({
-  main: `var(--schedule-${phase})`,
-  container: `var(--schedule-${phase}-container)`,
-  onContainer: `var(--schedule-${phase}-on-container)`,
-});
-
 // Stable event id: a school fires each event type at most once per season, so this is unique
 // across the year's list and lets Schedule-X diff on events.set() without remounting. Schedule-X
 // feeds the id to document.querySelector, so it must be a valid CSS ident — the ISO `at`'s ':'
@@ -48,7 +38,9 @@ export function eventId(item: AdmissionScheduleItem): string {
 }
 
 // Schedule-X calendar definitions, keyed by phase. Passed once as config.calendars; events
-// reference them by calendarId.
+// reference them by calendarId. Schedule-X copies the colour strings into custom properties on
+// <html>, so var() works and the colours flip with the app's .dark class. Its own dark mode stays
+// off: that swaps the whole calendar to the library's default palette.
 export function buildScheduleCalendars(): Record<AdmissionPhase, CalendarType> {
   return Object.fromEntries(
     ADMISSION_PHASE_ORDER.map((phase) => [
@@ -62,6 +54,12 @@ export function buildScheduleCalendars(): Record<AdmissionPhase, CalendarType> {
   ) as Record<AdmissionPhase, CalendarType>;
 }
 
+// The school first and without 國立: a day cell shows about six characters, and the colour already
+// tells the phase.
+function eventTitle(item: AdmissionScheduleItem): string {
+  return `${item.school.name.replace(/^國立/, "")}・${ADMISSION_EVENT_LABELS[item.event]}`;
+}
+
 // Flatten the API's schedule items into Schedule-X all-day events. A null endAt collapses to a
 // single-day block (start === end); a range spans inclusive start..end calendar days.
 export function toCalendarEvents(items: AdmissionScheduleItem[]): CalendarEvent[] {
@@ -69,7 +67,7 @@ export function toCalendarEvents(items: AdmissionScheduleItem[]): CalendarEvent[
     id: eventId(item),
     start: isoToPlainDate(item.at),
     end: isoToPlainDate(item.endAt ?? item.at),
-    title: `${ADMISSION_EVENT_LABELS[item.event]}・${item.school.name}`,
+    title: eventTitle(item),
     calendarId: ADMISSION_EVENT_PHASE[item.event],
     ...(item.location ? { location: item.location } : {}),
   }));
@@ -86,18 +84,26 @@ export function toTimedEvents(items: AdmissionScheduleItem[]): CalendarEvent[] {
       id: eventId(item),
       start,
       end: item.endAt ? isoToZonedDateTime(item.endAt) : start.add({ hours: 1 }),
-      title: `${ADMISSION_EVENT_LABELS[item.event]}・${item.school.name}`,
+      title: eventTitle(item),
       calendarId: ADMISSION_EVENT_PHASE[item.event],
       ...(item.location ? { location: item.location } : {}),
     };
   });
 }
 
-// Open the calendar on the earliest event so a freshly switched year lands on populated months
-// rather than today (admission seasons run months ahead). Falls back to today when empty.
-export function initialSelectedDate(items: AdmissionScheduleItem[]): Temporal.PlainDate {
-  if (items.length === 0) return Temporal.Now.plainDateISO(TZ);
-  return items
-    .map((item) => isoToPlainDate(item.at))
-    .reduce((min, date) => (Temporal.PlainDate.compare(date, min) < 0 ? date : min));
+// Open the calendar on the next event (or today, while one is running), so the month on screen is
+// the one the list starts with. A finished season opens on its first event, an empty one on today.
+export function initialSelectedDate(
+  items: AdmissionScheduleItem[],
+  today = Temporal.Now.plainDateISO(TZ),
+): Temporal.PlainDate {
+  const { compare } = Temporal.PlainDate;
+  const earliest = (list: AdmissionScheduleItem[]) =>
+    list.map((item) => isoToPlainDate(item.at)).sort(compare)[0];
+
+  const next = earliest(
+    items.filter((item) => compare(isoToPlainDate(item.endAt ?? item.at), today) >= 0),
+  );
+  if (next) return compare(next, today) < 0 ? today : next;
+  return earliest(items) ?? today;
 }

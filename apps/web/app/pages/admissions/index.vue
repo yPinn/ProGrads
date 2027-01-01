@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import type { AdmissionRound, AdmissionType } from "@prograds/shared";
-import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useAdmissions } from "~/composables/useAdmissions";
 import { useSchools } from "~/composables/useSchools";
 import { useDepartments } from "~/composables/useDepartments";
 import { useQuestionFacets } from "~/composables/useQuestionFacets";
+import { useWideScreen } from "~/composables/useWideScreen";
 import { ADMISSION_TYPE_LABELS } from "~/utils/admission-labels";
 import { brochureUrl } from "~/utils/admission-brochure";
 import { seasonLine } from "~/utils/admission-season";
@@ -47,17 +48,7 @@ const dept = computed({
 
 // Comparing needs width and the department list beside it, so below 64rem one department is shown.
 // The URL keeps the choice: turning a tablet to landscape brings the comparison back.
-const wide = ref(true);
-let media: MediaQueryList | undefined;
-const syncWide = () => {
-  wide.value = media?.matches ?? true;
-};
-onMounted(() => {
-  media = window.matchMedia("(min-width: 64rem)");
-  syncWide();
-  media.addEventListener("change", syncWide);
-});
-onBeforeUnmount(() => media?.removeEventListener("change", syncWide));
+const wide = useWideScreen();
 
 const picks = computed(() => parsePicks(route.query.cmp));
 const wantsSide = computed(() => route.query.view === "side");
