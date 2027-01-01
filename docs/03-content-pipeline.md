@@ -109,7 +109,7 @@ B
 
 本地設定見 [CONTRIBUTING.md](../CONTRIBUTING.md)，驗證指令見 [EXTRACTION.md](../tools/content-sync/EXTRACTION.md) §驗證閘門。
 
-**驗證**不需要 DB，檢查 Zod 契約、路徑與內容一致、seed slug 存在。兩個 repo 的 CI 都會跑：推送內容時由 content repo 的 `validate.yml` 檢查；修改契約或驗證程式時由本 repo 的 `ci.yml`（`content` job）檢查既有內容是否仍相容。
+**驗證**不需要 DB，檢查 Zod 契約、路徑與內容一致、seed slug 存在。兩個 repo 的 CI 都會跑：推送內容時由 content repo 的 `validate.yml` 檢查；修改契約或驗證程式時由本 repo 的 `content.yml` 檢查既有內容是否仍相容。契約與內容要一起改時，先推本 repo 再推內容；期間 `content.yml` 會失敗，推完內容後重跑即可，不影響前端上線。
 
 **同步**由能連到 DB 的機器手動執行 `pnpm sync`（正式環境的步驟見 [deploy/README.md](../deploy/README.md)），逐檔 transaction：
 

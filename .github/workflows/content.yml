@@ -1,0 +1,60 @@
+name: Content
+
+# Checks that the existing content still passes after a change to the contracts or validators.
+# Kept out of CI, which gates the frontend deploy: content problems cannot break the site,
+# because the sync validates again before it writes. After pushing matching content, re-run this.
+on:
+  push:
+    branches: [main]
+    paths: &paths
+      - packages/shared/**
+      - packages/db/prisma/seed/**
+      - tools/content-sync/**
+      - .github/workflows/content.yml
+      - package.json
+      - pnpm-lock.yaml
+  pull_request:
+    branches: [main]
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: content-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  content:
+    runs-on: ubuntu-latest
+    # Dependabot and forks get no CONTENT_DEPLOY_KEY, so the checkout would always fail for them.
+    if: github.actor != 'dependabot[bot]' && !github.event.pull_request.head.repo.fork
+    defaults:
+      run:
+        working-directory: ProGrads
+    steps:
+      # Side by side, as on a developer machine, so that the same command works.
+      - uses: actions/checkout@v7
+        with:
+          path: ProGrads
+
+      - uses: actions/checkout@v7
+        with:
+          repository: yPinn/ProGrads-content
+          ssh-key: ${{ secrets.CONTENT_DEPLOY_KEY }}
+          path: ProGrads-content
+
+      - uses: pnpm/action-setup@v6.1.1
+        with:
+          package_json_file: ProGrads/package.json
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: ProGrads/.nvmrc
+          cache: pnpm
+          cache-dependency-path: ProGrads/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm content:check
