@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { errorText } from "~/utils/api-error";
+import { BUTTON_INTENT } from "~/utils/button-intents";
 
-// Uniform error display for failed queries. Pairs with QueryState's loading/empty states.
-// color="error" carries the semantic via the icon/ring/tint; title + description use ink text
-// (text-highlighted/text-toned) because the base error tone on cream is only ~4.4:1 — below AA
-// for small text (see DESIGN.md: coloured text stays primary/neutral). class falls through.
-defineProps<{ error?: Error | null }>();
+// Uniform error block with a retry button: failed queries (through QueryState, which passes `error`)
+// and crashed widgets (RenderBoundary, which passes its own title and description).
+withDefaults(defineProps<{ error?: Error | null; title?: string; description?: string }>(), {
+  error: null,
+  title: "載入失敗",
+  description: undefined,
+});
 const emit = defineEmits<{ retry: [] }>();
 </script>
 
@@ -14,9 +17,10 @@ const emit = defineEmits<{ retry: [] }>();
     role="alert"
     color="error"
     variant="subtle"
-    title="載入失敗"
-    :description="errorText(error)"
-    :ui="{ title: 'text-highlighted', description: 'text-toned' }"
-    :actions="[{ label: '重試', onClick: () => emit('retry') }]"
+    :title="title"
+    :description="description ?? errorText(error)"
+    :actions="[
+      { ...BUTTON_INTENT.secondary, size: 'sm', label: '重試', onClick: () => emit('retry') },
+    ]"
   />
 </template>

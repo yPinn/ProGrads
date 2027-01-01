@@ -7,7 +7,7 @@
 withDefaults(defineProps<{ label?: string }>(), { label: "此區塊" });
 
 // Dev-only diagnostics: the user-facing fallback stays generic so raw JS/stack messages never
-// leak (unlike ErrorState, which surfaces curated API-envelope messages).
+// leak.
 function logError(error: Error) {
   if (import.meta.dev) console.error(error);
 }
@@ -17,14 +17,10 @@ function logError(error: Error) {
   <NuxtErrorBoundary @error="logError">
     <slot />
     <template #error="{ clearError }">
-      <UAlert
-        role="alert"
-        color="error"
-        variant="subtle"
+      <ErrorState
         :title="`${label}無法顯示`"
         description="請稍後重試，若持續發生請回報。"
-        :ui="{ title: 'text-highlighted', description: 'text-toned' }"
-        :actions="[{ label: '重試', onClick: () => clearError() }]"
+        @retry="clearError()"
       />
     </template>
   </NuxtErrorBoundary>

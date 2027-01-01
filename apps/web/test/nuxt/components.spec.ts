@@ -1,7 +1,8 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { mountSuspended } from "@nuxt/test-utils/runtime";
 import { h } from "vue";
 import type { NuxtError } from "#app";
+import ErrorReportDialog from "~/components/ErrorReportDialog.vue";
 import ErrorState from "~/components/ErrorState.vue";
 import QueryState from "~/components/QueryState.vue";
 import AppButton from "~/components/AppButton.vue";
@@ -112,5 +113,24 @@ describe("error page", () => {
     const wrapper = await mountSuspended(ErrorPage, { props: { error } });
     expect(wrapper.text()).toContain("404");
     expect(wrapper.text()).toContain("Not Found");
+  });
+});
+
+describe("ErrorReportDialog", () => {
+  it("says in Chinese what is missing", async () => {
+    const wrapper = await mountSuspended(ErrorReportDialog, {
+      props: { questionExternalId: "q-1", open: true },
+      attachTo: document.body,
+    });
+    await vi.waitFor(() => expect(document.querySelector("[role=dialog] form")).not.toBeNull());
+    document
+      .querySelector("[role=dialog] form")
+      ?.dispatchEvent(new Event("submit", { cancelable: true }));
+    await vi.waitFor(() => {
+      const text = document.querySelector("[role=dialog]")?.textContent;
+      expect(text).toContain("請選擇錯誤類型。");
+      expect(text).toContain("請寫下問題，最多 2000 字。");
+    });
+    wrapper.unmount();
   });
 });

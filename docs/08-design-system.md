@@ -84,6 +84,17 @@ Nuxt UI v4 + Tailwind v4；設計 token 以 `@theme` 定義、經 utility 消費
 - **`<AppSelectMenu>`**：可搜尋的下拉選單；`v-model`+`items`（`{ label, value }`，見 `utils/select.ts`）+`label`，搜尋同時比對名稱與 slug。加 `multiple` 可多選，並附清除鈕。選項少、不需搜尋時用 `<USelect>`。
 - **`<SectionHeading>`**：頁面標題以下的明體標題，`as` 選 `h2`（預設）或 `h3`。明體只有一種字重，不要另外加粗。
 
+## Nuxt UI 元件的預設外觀（`app.config.ts`）
+
+直接使用的 Nuxt UI 元件（`UModal`、`USlideover`、`USelect`、`UFormField`、`UAlert`、通知）不在頁面上個別調外觀，一律改 `app.config.ts`：
+
+- **浮起來的都用卡片底色**：下拉選單、對話框、側邊與底部面板、通知。元件庫預設是較暗的頁面底色，蓋在卡片上會像凹進去。
+- **狀態色不當文字色**：提示框的文字用墨色，顏色只出現在底色、邊框與圖示；表單錯誤訊息用 `error-ink`。
+- 對話框與面板的標題用明體，與區塊標題一致。
+- 載入失敗與區塊當掉都用 `<ErrorState>`，不要另外寫 `UAlert`。
+
+改完到 `/styleguide` 看明暗兩種主題。
+
 ## 標籤：intent 階層（`utils/badge-intents.ts`）
 
 使用端只選 **intent + size**，不碰 color/variant，與 Button 同構：

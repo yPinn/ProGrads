@@ -1,9 +1,12 @@
 <script setup lang="ts">
 // Colour-token + base-component gallery for /styleguide. No theme logic here — renders in the
 // active colour mode, so the nav theme switch flips every swatch/component. Zones: Colors →
-// Typography → Buttons → Icons → Badges → Forms → Feedback → States → Surfaces → Navigation → Prose.
+// Typography → Buttons → Icons → Badges → Forms → Feedback → States → Overlays → Surfaces →
+// Navigation → Prose.
 import { ref } from "vue";
 import { icons } from "~/utils/icons";
+import type { BadgeIntent } from "~/utils/badge-intents";
+import { ADMISSION_PHASE_LABELS, ADMISSION_PHASE_ORDER } from "~/utils/admission-labels";
 import type { ButtonIntent, ButtonSize } from "~/utils/button-intents";
 
 // Colour tokens as swatches — the palette source of truth (semantic.css). Classes are literal so
@@ -72,11 +75,15 @@ const selectItems = [
 ];
 const selectVal = ref("cs");
 const menuVal = ref("cs");
+const menuVals = ref(["cs", "ee"]);
+const modalOpen = ref(false);
+const sheetOpen = ref(false);
 const page = ref(2);
 
 // Canonical button hierarchy (see utils/button-intents): callers pick an intent + size, never
 // raw color/variant. This gallery is the visual source of truth for the migration.
 const buttonIntents: ButtonIntent[] = ["primary", "secondary", "ghost", "danger", "link"];
+const badgeIntents: BadgeIntent[] = ["tag", "meta", "count"];
 const buttonSizes: ButtonSize[] = ["sm", "md", "lg"];
 const iconEntries = Object.entries(icons) as [string, string][];
 const toOptions = <T extends string>(values: readonly T[]) =>
@@ -134,6 +141,11 @@ const demoState = ref<(typeof demoStates)[number]>("data");
           <p class="text-body">內文 body · Inter，研究所備考資訊平台。</p>
           <p class="text-muted text-small">說明 small · 次要文字（墨階見上方 Ink）。</p>
           <p class="text-caption">caption · 最小級（eyebrow / 標註）。</p>
+          <p class="text-figure font-semibold tabular-nums">figure · 1/26、45 人、12.5%</p>
+          <p class="text-board">board · 黑板題幹</p>
+          <p class="text-reading">reading · 篇章與長題幹</p>
+          <p class="text-choice">choice · 選項</p>
+          <p class="text-answer">answer · 標準解析</p>
         </div>
       </section>
     </div>
@@ -214,10 +226,16 @@ const demoState = ref<(typeof demoStates)[number]>("data");
       </div>
     </section>
 
-    <!-- Badges — raw UBadge on purpose: this sweeps Nuxt UI's native colour/variant scale for
-         comparison (docs/08), which the intent-locked <AppBadge> no longer exposes. -->
+    <!-- Badges — AppBadge intents and the admission phases first. Then raw UBadge on purpose: it
+         sweeps Nuxt UI's native colour/variant scale for comparison (docs/08). -->
     <section class="space-y-3">
       <h3 class="text-muted text-caption font-medium tracking-eyebrow uppercase">Badges</h3>
+      <div class="flex flex-wrap items-center gap-2">
+        <AppBadge v-for="i in badgeIntents" :key="i" :intent="i">{{ i }}</AppBadge>
+        <PhaseBadge v-for="p in ADMISSION_PHASE_ORDER" :key="p" :phase="p">{{
+          ADMISSION_PHASE_LABELS[p]
+        }}</PhaseBadge>
+      </div>
       <div class="flex flex-wrap items-center gap-2">
         <UBadge v-for="c in badgeColors" :key="c" :color="c" variant="subtle">{{ c }}</UBadge>
       </div>
@@ -242,7 +260,17 @@ const demoState = ref<(typeof demoStates)[number]>("data");
           class="w-44"
         />
       </div>
-      <UTextarea placeholder="多行輸入…" :rows="2" class="w-full max-w-md" />
+      <AppSelectMenu
+        v-model="menuVals"
+        multiple
+        :items="selectItems"
+        label="系所（多選）"
+        placeholder="所有系所"
+        class="w-64"
+      />
+      <UFormField label="欄位名稱" required error="錯誤訊息用 error-ink" class="max-w-md">
+        <UTextarea placeholder="多行輸入…" :rows="2" class="w-full" />
+      </UFormField>
     </section>
 
     <!-- Feedback -->
@@ -292,11 +320,27 @@ const demoState = ref<(typeof demoStates)[number]>("data");
       </QueryState>
     </section>
 
+    <!-- Overlays -->
+    <section class="space-y-3">
+      <h3 class="text-muted text-caption font-medium tracking-eyebrow uppercase">Overlays</h3>
+      <div class="flex flex-wrap gap-2">
+        <AppButton intent="secondary" @click="modalOpen = true">UModal</AppButton>
+        <AppButton intent="secondary" @click="sheetOpen = true">USlideover</AppButton>
+      </div>
+      <UModal v-model:open="modalOpen" title="對話框標題" description="說明文字。">
+        <template #footer>
+          <AppButton @click="modalOpen = false">確定</AppButton>
+        </template>
+      </UModal>
+      <USlideover v-model:open="sheetOpen" side="bottom" title="底部面板" description="說明文字。">
+        <template #body>面板內容。</template>
+      </USlideover>
+    </section>
+
     <!-- Surfaces -->
     <section class="space-y-3">
       <h3 class="text-muted text-caption font-medium tracking-eyebrow uppercase">Surfaces</h3>
-      <!-- AppCard: 靜態面板。填色 --surface-card(亮 #faf9f5 浮於頁面上 / 暗 bg-muted)+ border-accented 銳邊,
-           內文限 text/text-muted。 -->
+      <!-- AppCard: 靜態面板。填色 --surface-card（浮於頁面上）+ border-accented 銳邊，內文限 text/text-muted。 -->
       <AppCard>
         <p class="font-medium">AppCard · 靜態</p>
         <p class="text-muted text-small">扁平面板,靠色調層 + 1px 邊框,無陰影。</p>
@@ -313,7 +357,7 @@ const demoState = ref<(typeof demoStates)[number]>("data");
         </AppListRow>
       </AppList>
       <AppBoard>
-        <p>Board 黑板面 · board-ink 粉筆字（解題題幹用）</p>
+        <p>Board 黑板面 · board-ink 粉筆字（只放題目）</p>
       </AppBoard>
     </section>
 
@@ -322,7 +366,7 @@ const demoState = ref<(typeof demoStates)[number]>("data");
       <h3 class="text-muted text-caption font-medium tracking-eyebrow uppercase">Navigation</h3>
       <div class="flex flex-wrap items-center gap-4">
         <UPagination v-model:page="page" :total="120" :items-per-page="20" />
-        <ColorModeToggle />
+        <ClientOnly><ColorModeToggle /></ClientOnly>
       </div>
     </section>
 

@@ -1,6 +1,10 @@
 // Nuxt UI theme tokens. See https://ui.nuxt.com/getting-started/theme
 const TOUCH = "pointer-coarse:min-h-touch";
 const TOUCH_ITEM = `${TOUCH} pointer-coarse:items-center`;
+// Anything that floats takes the card surface; the library's bg-default is the darker page colour,
+// which made menus and dialogs look sunk into the cards they cover.
+const FLOATING = "bg-(--surface-card)";
+const DIALOG_TITLE = "font-serif text-title-sm font-normal tracking-tight select-none";
 const TOUCH_CLOSE = "pointer-coarse:min-w-touch pointer-coarse:justify-center";
 
 export default defineAppConfig({
@@ -43,16 +47,33 @@ export default defineAppConfig({
     // border-accented fixes that.
     skeleton: { base: "animate-pulse rounded-card bg-(--ui-border-accented)" },
     // Controls stay compact for a mouse and grow to the 44px touch target on touch devices.
-    button: { slots: { base: TOUCH } },
+    button: {
+      slots: { base: TOUCH },
+      compoundVariants: [
+        { color: "error", variant: "solid", class: "bg-error-ink hover:bg-error-ink/85" },
+      ],
+    },
     input: { slots: { base: TOUCH } },
-    select: { slots: { base: TOUCH, item: TOUCH_ITEM } },
-    selectMenu: { slots: { base: TOUCH, item: TOUCH_ITEM } },
+    select: { slots: { base: TOUCH, item: TOUCH_ITEM, content: FLOATING } },
+    selectMenu: { slots: { base: TOUCH, item: TOUCH_ITEM, content: FLOATING } },
     // Dialog titles and field labels are interface text, so a drag does not select them.
     modal: {
-      slots: { close: TOUCH_CLOSE, title: "select-none", description: "select-none" },
+      slots: {
+        content: FLOATING,
+        close: TOUCH_CLOSE,
+        title: DIALOG_TITLE,
+        description: "select-none",
+      },
     },
-    slideover: { slots: { close: TOUCH_CLOSE, title: "select-none" } },
-    formField: { slots: { label: "select-none" } },
+    slideover: { slots: { content: FLOATING, close: TOUCH_CLOSE, title: DIALOG_TITLE } },
+    toast: { slots: { root: FLOATING } },
+    // The bare status colours are pale markers, unreadable as text (semantic.css): messages use ink
+    // and leave the colour to the tint, edge and icon; where the words themselves are red, -ink.
+    alert: { slots: { title: "text-highlighted", description: "text-toned opacity-100" } },
+    formField: {
+      slots: { label: "select-none", error: "text-error-ink" },
+      variants: { required: { true: { label: "after:text-error-ink" } } },
+    },
     // Nuxt UI's sm badge is 10px; caption (12px) is the smallest step in the type scale.
     badge: { variants: { size: { sm: { base: "px-1.5 py-0.5 text-caption" } } } },
   },

@@ -16,6 +16,19 @@ const state = reactive<{ type: ErrorReportType | undefined; description: string 
   description: "",
 });
 
+// The contract decides what is valid; only the wording is ours, because zod's own is English.
+const FIELD_MESSAGES: Record<string, string> = {
+  type: "請選擇錯誤類型。",
+  description: "請寫下問題，最多 2000 字。",
+};
+function validate(values: Partial<typeof state>) {
+  const { error } = formSchema.safeParse(values);
+  return (error?.issues ?? []).map(({ path }) => {
+    const name = String(path[0]);
+    return { name, message: FIELD_MESSAGES[name] ?? "內容有誤，請檢查。" };
+  });
+}
+
 const typeOptions = Object.entries(ERROR_REPORT_TYPE_LABELS).map(([value, label]) => ({
   label,
   value: value as ErrorReportType,
@@ -24,12 +37,12 @@ const typeOptions = Object.entries(ERROR_REPORT_TYPE_LABELS).map(([value, label]
 const toast = useToast();
 const { mutate, isPending } = useSubmitErrorReport();
 
-function onSubmit(event: FormSubmitEvent<typeof formSchema._output>) {
+function onSubmit(event: FormSubmitEvent<typeof state>) {
   mutate(
-    { questionExternalId: props.questionExternalId, ...event.data },
+    { questionExternalId: props.questionExternalId, ...formSchema.parse(event.data) },
     {
       onSuccess: () => {
-        toast.add({ title: "回報已送出,感謝協助", color: "success" });
+        toast.add({ title: "回報已送出，感謝協助", color: "success" });
         open.value = false;
         state.type = undefined;
         state.description = "";
@@ -45,7 +58,7 @@ function onSubmit(event: FormSubmitEvent<typeof formSchema._output>) {
 <template>
   <UModal v-model:open="open" title="回報此題錯誤" description="協助我們修正題目或解析的問題。">
     <template #body>
-      <UForm :schema="formSchema" :state="state" class="space-y-4" @submit="onSubmit">
+      <UForm :validate="validate" :state="state" class="space-y-4" @submit="onSubmit">
         <UFormField label="錯誤類型" name="type" required>
           <USelect
             v-model="state.type"
@@ -59,7 +72,7 @@ function onSubmit(event: FormSubmitEvent<typeof formSchema._output>) {
           <UTextarea
             v-model="state.description"
             :rows="4"
-            placeholder="請描述問題(例如:第 3 題答案應為 B,不是 A)"
+            placeholder="請描述問題（例如：第 3 題答案應為 B，不是 A）"
             class="w-full"
           />
         </UFormField>
