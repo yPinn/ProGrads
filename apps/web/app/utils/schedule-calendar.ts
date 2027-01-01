@@ -29,31 +29,15 @@ export function isoToPlainDate(iso: string): Temporal.PlainDate {
 }
 
 // Phase → colour bucket. One Schedule-X "calendar" per admission phase so a registration block
-// reads the same hue as under the "報名" heading in the list view. Concrete hex (Schedule-X can't
-// read CSS tokens) but drawn from the Homer ramps (design/tokens.json): info / warning / secondary
-// / success for 報名 / 考試 / 甄選 / 放榜. Light = role-600 main on a role-100 chip with role-900
-// text; dark inverts. The calendar follows the app theme through the --sx-* chrome mapping (see
-// ScheduleCalendar.vue); these phase chips stay legible on both the cream and dark surfaces.
-const PHASE_COLORS: Record<AdmissionPhase, { light: ColorTriplet; dark: ColorTriplet }> = {
-  registration: {
-    light: { main: "#4d5f86", container: "#e1e5ee", onContainer: "#253047" },
-    dark: { main: "#8e9ec0", container: "#253047", onContainer: "#e1e5ee" },
-  },
-  exam: {
-    light: { main: "#9c6408", container: "#f2e6d8", onContainer: "#4b2e00" },
-    dark: { main: "#d2a46b", container: "#4b2e00", onContainer: "#f2e6d8" },
-  },
-  selection: {
-    light: { main: "#8f7c38", container: "#edeadd", onContainer: "#43370c" },
-    dark: { main: "#c6b782", container: "#43370c", onContainer: "#edeadd" },
-  },
-  result: {
-    light: { main: "#4c6941", container: "#e1e8df", onContainer: "#24361e" },
-    dark: { main: "#8ea785", container: "#24361e", onContainer: "#e1e8df" },
-  },
-};
-
-type ColorTriplet = { main: string; container: string; onContainer: string };
+// reads the same hue as under the "報名" heading in the list view. Schedule-X copies these strings
+// into custom properties on <html>, so var() works and the colours flip with the app's .dark class.
+// Its own dark mode stays off: that swaps the whole calendar to the library's default palette.
+// Values live in assets/css/schedule-x.css.
+const phaseColors = (phase: AdmissionPhase) => ({
+  main: `var(--schedule-${phase})`,
+  container: `var(--schedule-${phase}-container)`,
+  onContainer: `var(--schedule-${phase}-on-container)`,
+});
 
 // Stable event id: a school fires each event type at most once per season, so this is unique
 // across the year's list and lets Schedule-X diff on events.set() without remounting. Schedule-X
@@ -72,8 +56,7 @@ export function buildScheduleCalendars(): Record<AdmissionPhase, CalendarType> {
       {
         colorName: phase,
         label: ADMISSION_PHASE_LABELS[phase],
-        lightColors: PHASE_COLORS[phase].light,
-        darkColors: PHASE_COLORS[phase].dark,
+        lightColors: phaseColors(phase),
       },
     ]),
   ) as Record<AdmissionPhase, CalendarType>;

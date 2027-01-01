@@ -30,6 +30,8 @@
   --sx-color-neutral-variant: var(--ui-text-muted);
   --sx-color-outline: var(--ui-border-accented);
   --sx-color-outline-variant: var(--ui-border);
+  /* The library builds this on :root, where it has already resolved to its own grey. */
+  --sx-border: 1px solid var(--ui-border);
 
   /* radius — the library has no bare --sx-rounding; the real vars are small/extra-small */
   --sx-rounding-small: var(--radius-card);
@@ -68,4 +70,36 @@
    sits a step off the canvas and follows the theme. */
 .schedule-calendar .sx__month-grid-week__week-number {
   background-color: var(--ui-bg-muted);
+}
+
+/* Event colours per admission phase, read by utils/schedule-calendar.ts. Drawn from the info /
+   warning / secondary / success ramps in design/tokens.json: light = 600 bar, 100 chip, 900 text;
+   dark = 400 bar, 900 chip, 100 text. */
+:root {
+  --schedule-registration: #4d5f86;
+  --schedule-registration-container: #e1e5ee;
+  --schedule-registration-on-container: #253047;
+  --schedule-exam: #9c6408;
+  --schedule-exam-container: #f2e6d8;
+  --schedule-exam-on-container: #4b2e00;
+  --schedule-selection: #8f7c38;
+  --schedule-selection-container: #edeadd;
+  --schedule-selection-on-container: #43370c;
+  --schedule-result: #4c6941;
+  --schedule-result-container: #e1e8df;
+  --schedule-result-on-container: #24361e;
+}
+.dark {
+  --schedule-registration: #8e9ec0;
+  --schedule-registration-container: #253047;
+  --schedule-registration-on-container: #e1e5ee;
+  --schedule-exam: #d2a46b;
+  --schedule-exam-container: #4b2e00;
+  --schedule-exam-on-container: #f2e6d8;
+  --schedule-selection: #c6b782;
+  --schedule-selection-container: #43370c;
+  --schedule-selection-on-container: #edeadd;
+  --schedule-result: #8ea785;
+  --schedule-result-container: #24361e;
+  --schedule-result-on-container: #e1e8df;
 }

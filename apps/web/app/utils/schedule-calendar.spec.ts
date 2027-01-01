@@ -95,12 +95,11 @@ describe("toTimedEvents", () => {
 });
 
 describe("buildScheduleCalendars", () => {
-  it("defines one labelled calendar per phase with light and dark colours", () => {
+  it("defines one labelled calendar per phase with theme-aware colours", () => {
     const cals = buildScheduleCalendars();
     expect(Object.keys(cals)).toEqual(["registration", "exam", "selection", "result"]);
     expect(cals.registration.label).toBe("報名");
-    expect(cals.exam.lightColors?.main).toMatch(/^#/);
-    expect(cals.exam.darkColors?.main).toMatch(/^#/);
+    expect(cals.exam.lightColors?.main).toBe("var(--schedule-exam)");
   });
 });
 
