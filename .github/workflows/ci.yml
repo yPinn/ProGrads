@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
 
+# No job writes to the repo; the default token would otherwise be read-write.
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -16,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v6.1.0
+      - uses: pnpm/action-setup@v6.1.1
 
       - uses: actions/setup-node@v7
         with:
@@ -34,13 +38,17 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      # Catches dependency updates that pass typecheck but break the production bundle.
+      - name: Build
+        run: pnpm build
+
   test:
     name: test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v6.1.0
+      - uses: pnpm/action-setup@v6.1.1
 
       - uses: actions/setup-node@v7
         with:
@@ -72,7 +80,7 @@ jobs:
           ssh-key: ${{ secrets.CONTENT_DEPLOY_KEY }}
           path: content-repo
 
-      - uses: pnpm/action-setup@v6.1.0
+      - uses: pnpm/action-setup@v6.1.1
 
       - uses: actions/setup-node@v7
         with:

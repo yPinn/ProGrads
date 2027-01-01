@@ -6,12 +6,29 @@ updates:
       interval: weekly
     open-pull-requests-limit: 10
     ignore:
-      # Zod pinned to v3 for @vee-validate/zod and nestjs-zod compatibility (D13).
+      # Zod 4 is a planned migration of the shared contracts, not a routine bump (D13).
       - dependency-name: "zod"
         update-types: ["version-update:semver-major"]
+      # Types must match the Node major we run (.nvmrc, Dockerfile).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+      # Prettier after 3.9.6 escapes "_" inside some $...$ math in the content repo, which breaks KaTeX.
+      # Drop this once `pnpm content:check` passes on a newer version.
+      - dependency-name: "prettier"
+        versions: [">3.9.6"]
     groups:
+      # Nest packages require matching majors, so a single-package bump mixes versions.
+      nestjs:
+        patterns:
+          - "@nestjs/*"
       dev-dependencies:
         dependency-type: development
+        update-types:
+          - minor
+          - patch
+      # One PR for routine updates; ungrouped, they filled the PR limit and blocked newer ones.
+      production-dependencies:
+        dependency-type: production
         update-types:
           - minor
           - patch
