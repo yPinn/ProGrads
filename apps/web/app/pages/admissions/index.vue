@@ -24,7 +24,7 @@ import {
 import { papersByTiebreak } from "~/utils/papers-by-tiebreak";
 import { icons } from "~/utils/icons";
 import { formatDateTime } from "~/utils/format";
-import { toSelectItems } from "~/utils/select";
+import { toSchoolItems, toSelectItems } from "~/utils/select";
 
 // The choices live in the URL, so a department or a comparison can be shared, bookmarked and
 // reached with the back button: school, dept, view=side and cmp=school.dept,school.dept.
@@ -97,12 +97,14 @@ const {
   refetch: reloadSchools,
 } = useSchools();
 const { data: depts, isLoading: deptsLoading } = useDepartments(school);
-const schoolItems = computed(() => toSelectItems(schools.value));
+const schoolItems = computed(() => toSchoolItems(schools.value, side.value ? "full" : "short"));
 const deptItems = computed(() => toSelectItems(depts.value));
 const schoolNames = computed(() =>
-  Object.fromEntries(schoolItems.value.map((s) => [s.value, s.label])),
+  Object.fromEntries((schools.value ?? []).map((s) => [s.slug, s.name])),
 );
-const schoolName = computed(() => schoolNames.value[school.value ?? ""]);
+const selectedSchool = computed(() => schools.value?.find((s) => s.slug === school.value));
+const schoolName = computed(() => selectedSchool.value?.name);
+const admissionsUrl = computed(() => selectedSchool.value?.admissionsUrl);
 const deptName = computed(() => deptItems.value.find((d) => d.value === dept.value)?.label);
 
 useSeoMeta({
@@ -194,7 +196,7 @@ const FIGURE_LABELS = ["名額", "報名人數", "錄取率"];
       </AppButton>
     </template>
 
-    <AppCard class="mb-section">
+    <AppCard class="mb-section flex flex-wrap items-center gap-control">
       <AppSelectMenu
         v-model="school"
         :items="schoolItems"
@@ -203,6 +205,9 @@ const FIGURE_LABELS = ["名額", "報名人數", "錄取率"];
         placeholder="選擇學校"
         class="w-full sm:w-56"
       />
+      <AppLink v-if="admissionsUrl" :to="admissionsUrl" inline class="text-small select-none">
+        官方招生資訊
+      </AppLink>
     </AppCard>
 
     <BrowseStart
@@ -246,6 +251,9 @@ const FIGURE_LABELS = ["名額", "報名人數", "錄取率"];
         placeholder="選擇系所"
         class="mt-2 w-full lg:hidden"
       />
+      <p v-if="admissionsUrl" class="text-small mt-3 select-none">
+        <AppLink :to="admissionsUrl" inline>官方招生資訊</AppLink>
+      </p>
       <p v-if="side" class="text-muted text-small mt-3 select-none">
         點系所加入或移除，可換學校再加，最多 {{ MAX_COMPARED }} 個。
       </p>

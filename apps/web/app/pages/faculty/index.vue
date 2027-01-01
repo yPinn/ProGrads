@@ -5,7 +5,7 @@ import { useFaculty } from "~/composables/useFaculty";
 import { useTracks } from "~/composables/useTracks";
 import { useSchools } from "~/composables/useSchools";
 import { useDepartments } from "~/composables/useDepartments";
-import { toSelectItems } from "~/utils/select";
+import { toSchoolItems, toSelectItems } from "~/utils/select";
 
 useSeoMeta({
   title: "師資陣容",
@@ -38,10 +38,10 @@ const {
   isError: tracksFailed,
   refetch: reloadTracks,
 } = useTracks();
-const schoolItems = computed(() => toSelectItems(schools.value));
+const schoolItems = computed(() => toSchoolItems(schools.value, "short"));
 const deptItems = computed(() => toSelectItems(depts.value));
 const trackItems = computed(() => toSelectItems(tracks.value));
-const schoolName = computed(() => schoolItems.value.find((s) => s.value === school.value)?.label);
+const schoolName = computed(() => schools.value?.find((s) => s.slug === school.value)?.name);
 const deptName = computed(() => deptItems.value.find((d) => d.value === dept.value)?.label);
 const trackName = computed(() => trackItems.value.find((t) => t.value === track.value)?.label);
 

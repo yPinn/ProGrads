@@ -22,13 +22,14 @@ interface ScheduleEventRow {
   season: {
     year: number;
     admissionType: AdmissionScheduleItem["admissionType"];
-    school: { slug: string; name: string };
+    school: AdmissionScheduleItem["school"];
   };
 }
 
 function mapScheduleEvent(e: ScheduleEventRow): AdmissionScheduleItem {
+  const { slug, name, shortName } = e.season.school;
   return {
-    school: { slug: e.season.school.slug, name: e.season.school.name },
+    school: { slug, name, shortName },
     year: e.season.year,
     admissionType: e.season.admissionType,
     event: e.event,

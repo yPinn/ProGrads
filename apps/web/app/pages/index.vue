@@ -7,7 +7,7 @@ import { useUpcomingSchedules } from "~/composables/useUpcomingSchedules";
 import { ADMISSION_EVENT_LABELS } from "~/utils/admission-labels";
 import { formatMonthDay } from "~/utils/format";
 import { icons } from "~/utils/icons";
-import { toSelectItems } from "~/utils/select";
+import { toSchoolItems, toSelectItems } from "~/utils/select";
 
 useSeoMeta({
   title: "研究所備考",
@@ -43,7 +43,7 @@ const { data: upcoming } = useUpcomingSchedules(6);
           <div class="grid gap-2 sm:grid-cols-2">
             <AppSelectMenu
               v-model="school"
-              :items="toSelectItems(schools)"
+              :items="toSchoolItems(schools, 'full')"
               :loading="schoolsLoading"
               label="學校"
               placeholder="選擇學校"
@@ -107,7 +107,10 @@ const { data: upcoming } = useUpcomingSchedules(6);
             class="text-title-sm font-semibold tabular-nums max-sm:w-14 max-sm:shrink-0 sm:text-figure"
             >{{ formatMonthDay(item.at) }}</time
           >
-          <p>{{ item.school.name }}</p>
+          <p>
+            <span aria-hidden="true">{{ item.school.shortName ?? item.school.name }}</span>
+            <span class="sr-only">{{ item.school.name }}</span>
+          </p>
           <p class="text-muted text-small max-sm:ml-auto max-sm:shrink-0">
             {{ ADMISSION_EVENT_LABELS[item.event] }}
           </p>

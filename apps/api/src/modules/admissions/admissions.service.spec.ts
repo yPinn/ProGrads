@@ -171,7 +171,7 @@ describe("AdmissionsService.getSchedule", () => {
         season: {
           year: 2025,
           admissionType: "MASTER",
-          school: { slug: "nccu", name: "國立政治大學" },
+          school: { id: "s1", slug: "nccu", name: "國立政治大學", shortName: "政大" },
         },
       },
     ]);
@@ -182,7 +182,7 @@ describe("AdmissionsService.getSchedule", () => {
     expect(findEvents).toHaveBeenCalledWith({ year: 2025, school: "nccu" });
     expect(result).toEqual([
       {
-        school: { slug: "nccu", name: "國立政治大學" },
+        school: { slug: "nccu", name: "國立政治大學", shortName: "政大" },
         year: 2025,
         admissionType: "MASTER",
         event: "APPLICATION",
@@ -205,7 +205,7 @@ describe("AdmissionsService.getSchedule", () => {
         season: {
           year: 2025,
           admissionType: "MASTER",
-          school: { slug: "ntu", name: "國立臺灣大學" },
+          school: { slug: "ntu", name: "國立臺灣大學", shortName: null },
         },
       },
     ]);
@@ -214,6 +214,7 @@ describe("AdmissionsService.getSchedule", () => {
     const [item] = await service.getSchedule({ year: 2025 });
 
     expect(item?.endAt).toBeNull();
+    expect(item?.school.shortName).toBeNull();
     expect(item?.at).toBe("2025-04-01T00:00:00.000Z");
   });
 });
@@ -230,7 +231,7 @@ describe("AdmissionsService.getUpcomingSchedule", () => {
         season: {
           year: 2027,
           admissionType: "MASTER",
-          school: { slug: "nccu", name: "國立政治大學" },
+          school: { slug: "nccu", name: "國立政治大學", shortName: "政大" },
         },
       },
     ]);
@@ -241,7 +242,7 @@ describe("AdmissionsService.getUpcomingSchedule", () => {
     expect(findUpcomingEvents).toHaveBeenCalledWith(5);
     expect(result).toEqual([
       {
-        school: { slug: "nccu", name: "國立政治大學" },
+        school: { slug: "nccu", name: "國立政治大學", shortName: "政大" },
         year: 2027,
         admissionType: "MASTER",
         event: "APPLICATION",

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { AdmissionScheduleItem } from "@prograds/shared";
 import { computed, onMounted } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useSchedules } from "~/composables/useSchedules";
@@ -8,7 +7,7 @@ import { useWideScreen } from "~/composables/useWideScreen";
 import { ADMISSION_EVENT_LABELS } from "~/utils/admission-labels";
 import { currentAcademicYear } from "~/utils/academic-year";
 import { splitByToday } from "~/utils/schedule-days";
-import { toSelectItems } from "~/utils/select";
+import { toSchoolItems } from "~/utils/select";
 
 useSeoMeta({
   title: "招生日程",
@@ -47,7 +46,7 @@ const { data, isPending, isError, error, refetch } = useSchedules(
 const { data: schools } = useSchools();
 const schoolItems = computed(() => {
   const listed = new Set([...picked.value, ...(data.value ?? []).map((e) => e.school.slug)]);
-  return toSelectItems(schools.value).filter((s) => listed.has(s.value));
+  return toSchoolItems(schools.value, "short").filter((s) => listed.has(s.value));
 });
 
 const items = computed(() =>
@@ -63,8 +62,11 @@ onMounted(() => {
 });
 const split = computed(() => splitByToday(items.value, now.value));
 const pastLabel = computed(() => {
-  const last = split.value.past.at(-1) as AdmissionScheduleItem;
-  return `已過去的 ${split.value.past.length} 筆，最近一筆是${last.school.name}${ADMISSION_EVENT_LABELS[last.event]}`;
+  const last = split.value.past.at(-1);
+  if (!last) return null;
+  const label = (name: string) =>
+    `已過去的 ${split.value.past.length} 筆，最近一筆是${name}${ADMISSION_EVENT_LABELS[last.event]}`;
+  return { short: label(last.school.shortName ?? last.school.name), full: label(last.school.name) };
 });
 
 const wide = useWideScreen();
@@ -128,11 +130,12 @@ const wide = useWideScreen();
           <!-- A finished season has nothing ahead, so its dates are shown without the fold. -->
           <ScheduleList v-if="!split.ahead.length" :items="split.past" :now="now" />
           <template v-else>
-            <details v-if="split.past.length">
+            <details v-if="pastLabel">
               <summary
+                :aria-label="pastLabel.full"
                 class="focus-ring text-muted text-small hover:text-default w-fit cursor-pointer select-none"
               >
-                {{ pastLabel }}
+                {{ pastLabel.short }}
               </summary>
               <ScheduleList :items="split.past" :now="now" class="mt-4" />
             </details>

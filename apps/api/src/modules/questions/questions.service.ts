@@ -11,7 +11,6 @@ import type {
   Subject,
   Trend,
   TrendRow,
-  TrendSchool,
 } from "@prograds/shared";
 import { mapSchool, metaNumber, metaString, uniqueDepartments } from "../../common/mappers.js";
 import { QuestionFilters, QuestionsRepository } from "./questions.repository.js";
@@ -128,7 +127,7 @@ export class QuestionsService {
         name: s.name,
         paperCount: s._count.examSubjects,
       })),
-      schools: schools.map((s) => ({ id: s.id, slug: s.slug, name: s.name })),
+      schools: schools.map(mapSchool),
       years: years.map((e) => e.year),
     };
   }
@@ -275,7 +274,7 @@ export class QuestionsService {
       entry.years.add(r.examSubject.exam.year);
       bySchool.set(sc.slug, entry);
     }
-    const schools: TrendSchool[] = [...bySchool.values()]
+    const schools = [...bySchool.values()]
       .map((e) => ({ ...mapSchool(e.school), years: e.years.size }))
       .sort((a, b) => b.years - a.years || a.name.localeCompare(b.name));
 
@@ -313,7 +312,7 @@ export class QuestionsService {
     return {
       subject,
       schools,
-      selectedSchool: { id: selected.id, slug: selected.slug, name: selected.name },
+      selectedSchool: mapSchool(selected),
       years,
       byType,
       byPoint,

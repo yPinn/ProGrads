@@ -1,6 +1,7 @@
-import { describe, it, expect, vi } from "vitest";
+import { beforeAll, describe, it, expect, vi } from "vitest";
 import { useRouter } from "#app";
 import { mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime";
+import type { AdmissionScheduleItem } from "@prograds/shared";
 import { currentAcademicYear } from "~/utils/academic-year";
 import SchedulesPage from "~/pages/schedules.vue";
 import QuestionsPage from "~/pages/questions/index.vue";
@@ -31,10 +32,26 @@ const paperSummary = {
   questions: [{ externalId: "q-1", number: "1", type: "mc", group: null }],
 };
 
+const school = {
+  id: "sc1",
+  slug: "ntu",
+  name: "臺灣大學",
+  shortName: "臺大",
+  admissionsUrl: "https://example.edu.tw/admissions",
+};
+const central = { id: "sc3", slug: "ncu", name: "中央大學" };
+registerEndpoint("/schools", () => ({
+  data: [school, { id: "sc2", slug: "nthu", name: "清華大學" }, central],
+}));
+
 // One old year has events, dated around the real today; every other year is empty.
 const scheduleYear = currentAcademicYear(new Date()) - 2;
-const scheduleEvent = (slug: string, name: string, event: string, days: number) => ({
-  school: { slug, name },
+const scheduleEvent = (
+  { slug, name, shortName }: AdmissionScheduleItem["school"],
+  event: AdmissionScheduleItem["event"],
+  days: number,
+) => ({
+  school: { slug, name, shortName },
   year: scheduleYear,
   admissionType: "exam",
   event,
@@ -46,10 +63,10 @@ const scheduleEvent = (slug: string, name: string, event: string, days: number) 
 registerEndpoint("/schedules", (event) => ({
   data: event.node?.req.url?.includes(`year=${scheduleYear}`)
     ? [
-        scheduleEvent("ntu", "臺灣大學", "registration_end", -40),
-        scheduleEvent("ncu", "中央大學", "admit_card", -30),
-        scheduleEvent("ntu", "臺灣大學", "written_exam", 3),
-        scheduleEvent("ncu", "中央大學", "interview", 60),
+        scheduleEvent(school, "registration_end", -40),
+        scheduleEvent(central, "admit_card", -30),
+        scheduleEvent(school, "written_exam", 3),
+        scheduleEvent(central, "interview", 60),
       ]
     : [],
 }));
@@ -77,6 +94,20 @@ describe("schedules page", () => {
     expect(useRouter().currentRoute.value.query.year).toBe(String(latestYear - 1));
   });
 
+  it("shows short labels and exposes all full names in the school filter", async () => {
+    const wrapper = await mountSuspended(SchedulesPage, {
+      route: `/schedules?year=${scheduleYear}&school=ntu,ncu`,
+    });
+    await vi.waitFor(() => {
+      const filter = wrapper.get('[aria-label="學校，臺大（臺灣大學），中央大學"]');
+      expect(filter.text()).toContain("臺大");
+      expect(filter.text()).toContain("中央大學");
+      expect(wrapper.get("details li span[aria-hidden=true]").text()).toBe("臺大");
+      expect(wrapper.get("details li .sr-only").text()).toBe("臺灣大學");
+    });
+    wrapper.unmount();
+  });
+
   it("lists what is ahead by date, folds what is past, and keeps to the schools in the URL", async () => {
     const all = await mountSuspended(SchedulesPage, { route: `/schedules?year=${scheduleYear}` });
     await vi.waitFor(() => expect(all.text()).toContain("3 天後"));
@@ -92,7 +123,8 @@ describe("schedules page", () => {
     });
     await vi.waitFor(() => expect(one.text()).toContain("筆試"));
     expect(one.text()).not.toContain("面試");
-    expect(one.get("summary").text()).toContain("已過去的 1 筆");
+    expect(one.get("summary").text()).toBe("已過去的 1 筆，最近一筆是臺大報名截止");
+    expect(one.get("summary").attributes("aria-label")).toContain("臺灣大學報名截止");
     one.unmount();
 
     const none = await mountSuspended(SchedulesPage, {
@@ -194,10 +226,7 @@ describe("admissions page", () => {
       { name: "作業研究", section: null, weight: 50, note: null, subjects: [] },
     ],
   };
-  const school = { id: "sc1", slug: "ntu", name: "臺灣大學" };
-
-  it("opens the department in the URL and links only subjects that have questions", async () => {
-    registerEndpoint("/schools", () => ({ data: [school] }));
+  beforeAll(() => {
     registerEndpoint("/departments", () => ({
       data: [
         { id: "d1", slug: "ee", name: "電機工程學系", schoolId: "sc1", trackId: null, school },
@@ -213,15 +242,28 @@ describe("admissions page", () => {
     registerEndpoint("/admissions", () => ({
       data: [{ id: "g1", code: "a", name: "甲組", displayOrder: 0, rounds: [round] }],
     }));
+  });
 
+  it("opens the department in the URL and links only subjects that have questions", async () => {
     const wrapper = await mountSuspended(AdmissionsPage, {
       route: "/admissions?school=ntu&dept=ee",
     });
     await vi.waitFor(() => expect(wrapper.text()).toContain("甲組"));
     expect(wrapper.get("h1").text()).toBe("臺灣大學 電機工程學系");
+    expect(wrapper.get(`a[href="${school.admissionsUrl}"]`).text()).toBe("官方招生資訊");
     expect(wrapper.text()).toContain("7.0%");
     expect(wrapper.find('a[href="/questions?subject=algorithms"]').exists()).toBe(true);
     expect(wrapper.find('a[href="/questions?subject=control"]').exists()).toBe(false);
+  });
+
+  it("updates the official link when switching schools before choosing a department", async () => {
+    const wrapper = await mountSuspended(AdmissionsPage, { route: "/admissions?school=ntu" });
+    const link = `a[href="${school.admissionsUrl}"]`;
+    await vi.waitFor(() => expect(wrapper.find(link).exists()).toBe(true));
+    await useRouter().push("/admissions?school=nthu");
+    await vi.waitFor(() => expect(wrapper.text()).toContain("清華大學 · 系所"));
+    expect(wrapper.find(link).exists()).toBe(false);
+    expect(wrapper.text()).not.toContain("官方招生資訊");
   });
 
   it("puts the department on screen into the comparison and keeps it in the URL", async () => {
@@ -240,6 +282,7 @@ describe("admissions page", () => {
     await vi.waitFor(() => expect(wrapper.find("table").exists()).toBe(true));
     expect(useRouter().currentRoute.value.query).toMatchObject({ view: "side", cmp: "ntu.ee" });
     expect(wrapper.get("table").text()).toContain("電機工程學系");
+    expect(wrapper.get("table").text()).toContain(school.name);
     await vi.waitFor(() => expect(wrapper.get("table").text()).toContain("作業研究"));
     vi.unstubAllGlobals();
   });

@@ -2,6 +2,14 @@ import { Injectable } from "@nestjs/common";
 import type { QuestionType } from "@prograds/shared";
 import { PrismaService } from "../../prisma/prisma.service.js";
 
+const schoolSelect = {
+  id: true,
+  slug: true,
+  name: true,
+  shortName: true,
+  admissionsUrl: true,
+} as const;
+
 export interface QuestionFilters {
   subject?: string;
   track?: string;
@@ -122,7 +130,7 @@ export class QuestionsRepository {
       }),
       this.prisma.school.findMany({
         where: { exams: { some: { examSubjects: { some: { questions: { some: {} } } } } } },
-        select: { id: true, slug: true, name: true },
+        select: schoolSelect,
         orderBy: [{ displayOrder: "asc" }, { slug: "asc" }],
       }),
       this.prisma.exam.findMany({
@@ -155,7 +163,7 @@ export class QuestionsRepository {
         examSubject: {
           select: {
             exam: {
-              select: { year: true, school: { select: { id: true, slug: true, name: true } } },
+              select: { year: true, school: { select: schoolSelect } },
             },
           },
         },

@@ -53,7 +53,11 @@ const { data: trend, isLoading, isError, error, refetch } = useQuestionTrends(qu
 const pending = computed(() => isLoading.value || (!trend.value && !isError.value));
 
 const schoolItems = computed(() =>
-  (trend.value?.schools ?? []).map((s) => ({ label: `${s.name} · ${s.years} 年`, value: s.slug })),
+  (trend.value?.schools ?? []).map((s) => ({
+    label: `${s.name} · ${s.years} 年`,
+    value: s.slug,
+    alias: s.shortName ?? undefined,
+  })),
 );
 
 // Fewer than 3 years reads as a snapshot, not a trend (a 2-point line is misleading) — still

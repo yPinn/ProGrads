@@ -81,7 +81,7 @@ Nuxt UI v4 + Tailwind v4；設計 token 以 `@theme` 定義、經 utility 消費
 ## 連結、下拉選單與標題
 
 - **`<AppLink>`**：文字連結。預設用於獨立連結（導覽、返回、看全部），觸控高度 44px；夾在內文或清單裡的連結加 `inline`，改以底線標示。字級與底色由外層決定；`http(s)` 網址自動開新分頁。
-- **`<AppSelectMenu>`**：可搜尋的下拉選單；`v-model`+`items`（`{ label, value }`，見 `utils/select.ts`）+`label`，搜尋同時比對名稱與 slug。加 `multiple` 可多選，並附清除鈕。選項少、不需搜尋時用 `<USelect>`。
+- **`<AppSelectMenu>`** 使用 `v-model`、`items` 與 `label`。選項的 `label` 是顯示名稱，`value` 是 slug，另可用 `alias` 提供別名。三者都能搜尋，見 `utils/select.ts`。加 `multiple` 可多選，並附清除鈕。學校以簡稱顯示時，螢幕閱讀器仍可讀取每所已選學校的全名。選項少、不需搜尋時用 `<USelect>`。
 - **`<SectionHeading>`**：頁面標題以下的明體標題，`as` 選 `h2`（預設）或 `h3`。明體只有一種字重，不要另外加粗。
 
 ## Nuxt UI 元件的預設外觀（`app.config.ts`）

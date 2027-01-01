@@ -6,6 +6,8 @@ export interface SchoolRow {
   id: string;
   slug: string;
   name: string;
+  shortName: string | null;
+  admissionsUrl: string | null;
 }
 
 export interface DepartmentRow {
@@ -16,8 +18,8 @@ export interface DepartmentRow {
   trackId: string | null;
 }
 
-export function mapSchool(s: SchoolRow) {
-  return { id: s.id, slug: s.slug, name: s.name };
+export function mapSchool({ id, slug, name, shortName, admissionsUrl }: SchoolRow) {
+  return { id, slug, name, shortName, admissionsUrl };
 }
 
 export function mapDepartment(d: DepartmentRow) {

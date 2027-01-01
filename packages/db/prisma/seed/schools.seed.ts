@@ -11,11 +11,21 @@ import type { PrismaClient } from "../../generated/client/client.ts";
 type DeptSeed = { slug: string; name: string; track: string };
 
 // Exported for tools/content-sync (no live DB there).
-export const SCHOOLS: { slug: string; name: string; departments: DeptSeed[] }[] = [
+export const SCHOOLS: {
+  slug: string;
+  name: string;
+  shortName: string;
+  admissionsUrl: string;
+  departments: DeptSeed[];
+}[] = [
   // ── 四大（台清交成）──────────────────────────────────────────
   {
     slug: "ntu",
     name: "國立臺灣大學",
+    // 2027-01-01 https://www.ntu.edu.tw/
+    shortName: "臺大",
+    // 2027-01-01 https://www.aca.ntu.edu.tw/w/aca/LocalAdmissionClass_21072014071675661
+    admissionsUrl: "https://www.aca.ntu.edu.tw/w/aca/LocalAdmissionClass_21072014071675661",
     departments: [
       { slug: "csie", name: "資訊工程學系", track: "cs" },
       { slug: "nm", name: "資訊網路與多媒體研究所", track: "cs" },
@@ -34,6 +44,10 @@ export const SCHOOLS: { slug: string; name: string; departments: DeptSeed[] }[] 
   {
     slug: "nthu",
     name: "國立清華大學",
+    // 2027-01-01 https://www.nthu.edu.tw/
+    shortName: "清大",
+    // 2027-01-01 https://adms.site.nthu.edu.tw/p/412-1207-17261.php?Lang=zh-tw
+    admissionsUrl: "https://adms.site.nthu.edu.tw/p/412-1207-17261.php?Lang=zh-tw",
     departments: [
       { slug: "cs", name: "資訊工程學系", track: "cs" }, // 官方英文 Department of Computer Science
       { slug: "isa", name: "資訊系統與應用研究所", track: "cs" },
@@ -51,6 +65,10 @@ export const SCHOOLS: { slug: string; name: string; departments: DeptSeed[] }[] 
   {
     slug: "nycu",
     name: "國立陽明交通大學",
+    // 2027-01-01 https://www.nycu.edu.tw/
+    shortName: "陽明交大",
+    // 2027-01-01 https://exam.nycu.edu.tw/ma-me.html
+    admissionsUrl: "https://exam.nycu.edu.tw/ma-me.html",
     departments: [
       // 資訊學院（資工系為大學部，研究所分五所）
       { slug: "cse", name: "資訊科學與工程研究所", track: "cs" },
@@ -76,6 +94,10 @@ export const SCHOOLS: { slug: string; name: string; departments: DeptSeed[] }[] 
   {
     slug: "ncku",
     name: "國立成功大學",
+    // 2027-01-01 https://adms-acad.ncku.edu.tw/p/406-1044-227148%2Cr3265.php?Lang=zh-tw
+    shortName: "成大",
+    // 2027-01-01 https://adms-acad.ncku.edu.tw/p/406-1044-227148%2Cr3265.php?Lang=zh-tw
+    admissionsUrl: "https://adms-acad.ncku.edu.tw/p/406-1044-227148%2Cr3265.php?Lang=zh-tw",
     departments: [
       { slug: "csie", name: "資訊工程學系", track: "cs" },
       { slug: "ee", name: "電機工程學系", track: "ee" },
@@ -95,6 +117,10 @@ export const SCHOOLS: { slug: string; name: string; departments: DeptSeed[] }[] 
   {
     slug: "nccu",
     name: "國立政治大學",
+    // 2027-01-01 https://www.nccu.edu.tw/index.php?Lang=zh-tw
+    shortName: "政大",
+    // 2027-01-01 https://www.nccu.edu.tw/p/403-1000-122.php?Lang=zh-tw
+    admissionsUrl: "https://www.nccu.edu.tw/p/403-1000-122.php?Lang=zh-tw",
     departments: [
       { slug: "cs", name: "資訊科學系", track: "cs" }, // 資科系，官方英文 Computer Science
       { slug: "mis", name: "資訊管理學系", track: "info-mgmt" },
@@ -123,6 +149,10 @@ export const SCHOOLS: { slug: string; name: string; departments: DeptSeed[] }[] 
   {
     slug: "ncu",
     name: "國立中央大學",
+    // 2027-01-01 https://www.ncu.edu.tw/
+    shortName: "中大",
+    // 2027-01-01 https://admission.ncu.edu.tw/p/412-1024-2360.php
+    admissionsUrl: "https://admission.ncu.edu.tw/p/412-1024-2360.php",
     departments: [
       { slug: "csie", name: "資訊工程學系", track: "cs" },
       { slug: "ee", name: "電機工程學系", track: "ee" },
@@ -141,6 +171,10 @@ export const SCHOOLS: { slug: string; name: string; departments: DeptSeed[] }[] 
   {
     slug: "nsysu",
     name: "國立中山大學",
+    // 2027-01-01 https://www.nsysu.edu.tw/index.php?Lang=zh-tw
+    shortName: "中山",
+    // 2027-01-01 https://exam-oaa.nsysu.edu.tw/p/412-1065-2039.php?Lang=zh-tw
+    admissionsUrl: "https://exam-oaa.nsysu.edu.tw/p/412-1065-2039.php?Lang=zh-tw",
     departments: [
       { slug: "cse", name: "資訊工程學系", track: "cs" }, // 官方英文 Computer Science and Engineering
       { slug: "ee", name: "電機工程學系", track: "ee" },
@@ -158,6 +192,10 @@ export const SCHOOLS: { slug: string; name: string; departments: DeptSeed[] }[] 
   {
     slug: "nchu",
     name: "國立中興大學",
+    // 2027-01-01 https://www.nchu.edu.tw/
+    shortName: "興大",
+    // 2027-01-01 https://recruit.nchu.edu.tw/grade-exam/master/index-master.aspx?examc=B
+    admissionsUrl: "https://recruit.nchu.edu.tw/grade-exam/master/index-master.aspx?examc=B",
     departments: [
       { slug: "cse", name: "資訊工程學系", track: "cs" }, // 官方英文 Computer Science and Engineering
       { slug: "ee", name: "電機工程學系", track: "ee" },
@@ -175,6 +213,10 @@ export const SCHOOLS: { slug: string; name: string; departments: DeptSeed[] }[] 
   {
     slug: "ccu",
     name: "國立中正大學",
+    // 2027-01-01 https://www.ccu.edu.tw/
+    shortName: "中正",
+    // 2027-01-01 https://exams.ccu.edu.tw/p/403-1032-2821.php?Lang=zh-tw
+    admissionsUrl: "https://exams.ccu.edu.tw/p/403-1032-2821.php?Lang=zh-tw",
     departments: [
       { slug: "csie", name: "資訊工程學系", track: "cs" },
       { slug: "ee", name: "電機工程學系", track: "ee" },
@@ -191,11 +233,19 @@ export const SCHOOLS: { slug: string; name: string; departments: DeptSeed[] }[] 
   {
     slug: "ntust",
     name: "國立臺灣科技大學",
+    // 2027-01-01 https://www.ntust.edu.tw/index.php?Lang=zh-tw
+    shortName: "臺科大",
+    // 2027-01-01 https://www.admission.ntust.edu.tw/p/412-1052-8736.php?Lang=zh-tw
+    admissionsUrl: "https://www.admission.ntust.edu.tw/p/412-1052-8736.php?Lang=zh-tw",
     departments: [{ slug: "csie", name: "資訊工程系", track: "cs" }],
   },
   {
     slug: "ntnu",
     name: "國立臺灣師範大學",
+    // 2027-01-01 https://www.ntnu.edu.tw/
+    shortName: "臺師大",
+    // 2027-01-01 https://enroll.itc.ntnu.edu.tw/Enroll/MsEntry
+    admissionsUrl: "https://enroll.itc.ntnu.edu.tw/Enroll/MsEntry",
     departments: [{ slug: "csie", name: "資訊工程學系", track: "cs" }],
   },
 ];
@@ -213,12 +263,14 @@ export async function seedSchools(
 ): Promise<SchoolsSeedResult> {
   let departmentCount = 0;
 
-  // Array index is the curated display rank (四大 → 政大 → 四中 → 二科 → 其他).
+  // Array order is shared with the offline coverage reports.
   for (const [index, school] of SCHOOLS.entries()) {
+    const { slug, name, shortName, admissionsUrl } = school;
+    const data = { name, shortName, admissionsUrl, displayOrder: index };
     const row = await prisma.school.upsert({
-      where: { slug: school.slug },
-      update: { name: school.name, displayOrder: index },
-      create: { slug: school.slug, name: school.name, displayOrder: index },
+      where: { slug },
+      update: data,
+      create: { slug, ...data },
     });
     for (const dept of school.departments) {
       const trackId = trackIdBySlug.get(dept.track);

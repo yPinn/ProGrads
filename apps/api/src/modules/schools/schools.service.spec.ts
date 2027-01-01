@@ -7,7 +7,13 @@ function makeService(repo: Partial<SchoolsRepository>) {
   return new SchoolsService(repo as SchoolsRepository);
 }
 
-const school = { id: "s1", slug: "nccu", name: "國立政治大學" };
+const school = {
+  id: "s1",
+  slug: "nccu",
+  name: "國立政治大學",
+  shortName: "政大",
+  admissionsUrl: "https://www.nccu.edu.tw/p/403-1000-122.php?Lang=zh-tw",
+};
 const dept = { id: "d1", slug: "cs", name: "資訊科學系", schoolId: "s1", trackId: "t1" };
 
 describe("SchoolsService.getSchools", () => {

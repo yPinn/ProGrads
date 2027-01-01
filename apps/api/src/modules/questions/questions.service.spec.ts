@@ -7,7 +7,13 @@ function makeService(repo: Partial<QuestionsRepository>) {
   return new QuestionsService(repo as QuestionsRepository);
 }
 
-const school = { id: "s1", slug: "nccu", name: "國立政治大學" };
+const school = {
+  id: "s1",
+  slug: "nccu",
+  name: "國立政治大學",
+  shortName: "政大",
+  admissionsUrl: null,
+};
 const dept = { id: "d1", slug: "cs", name: "資訊科學系", schoolId: "s1", trackId: "t1" };
 const subjectLink = { subject: { id: "subj1", slug: "calculus", name: "微積分" } };
 
@@ -212,8 +218,14 @@ describe("QuestionsService.getPaperTest", () => {
 });
 
 describe("QuestionsService.getTrends", () => {
-  const ntu = { id: "sc-ntu", slug: "ntu", name: "國立臺灣大學" };
-  const nccu2 = { id: "sc-nccu", slug: "nccu", name: "國立政治大學" };
+  const ntu = {
+    id: "sc-ntu",
+    slug: "ntu",
+    name: "國立臺灣大學",
+    shortName: "臺大",
+    admissionsUrl: "https://example.edu.tw/admissions",
+  };
+  const nccu2 = { ...school, id: "sc-nccu" };
   const algo = { id: "subj-algo", slug: "algo", name: "演算法" };
 
   // NTU spans 3 years (dp trends down, graph trends up); NCCU has a single year — used to check
@@ -276,10 +288,10 @@ describe("QuestionsService.getTrends", () => {
 
     expect(findForTrends).toHaveBeenCalledWith("algo");
     expect(trend.subject).toEqual(algo);
-    expect(trend.selectedSchool).toEqual({ id: "sc-ntu", slug: "ntu", name: "國立臺灣大學" });
+    expect(trend.selectedSchool).toEqual(ntu);
     expect(trend.schools).toEqual([
-      { id: "sc-ntu", slug: "ntu", name: "國立臺灣大學", years: 3 },
-      { id: "sc-nccu", slug: "nccu", name: "國立政治大學", years: 1 },
+      { ...ntu, years: 3 },
+      { ...nccu2, years: 1 },
     ]);
     expect(trend.years).toEqual([2021, 2023, 2024]);
   });

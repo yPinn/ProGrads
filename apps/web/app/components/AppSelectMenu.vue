@@ -1,9 +1,9 @@
 <script setup lang="ts" generic="M extends boolean = false">
-// Searchable select over { label, value } items (see utils/select.ts); search also matches the
-// slug, so "ntu" finds 臺灣大學. `multiple` makes the model a list and adds a clear button.
-// placeholder, loading, disabled and class fall through.
+import { selectAriaLabel, selectFilterFields, type SelectItem } from "~/utils/select";
+
+// `multiple` makes the model a list and adds a clear button.
 defineProps<{
-  items: { label: string; value: string }[];
+  items: SelectItem[];
   label: string;
   multiple?: M & boolean;
 }>();
@@ -17,7 +17,11 @@ const model = defineModel<M extends true ? string[] : string>();
     value-key="value"
     :multiple="multiple"
     :clear="multiple"
-    :filter-fields="['label', 'value']"
-    :aria-label="label"
-  />
+    :filter-fields="selectFilterFields"
+    :aria-label="selectAriaLabel(label, items, model)"
+  >
+    <template #item-label="{ item }">
+      {{ item.label }}<span v-if="item.alias" class="sr-only">（{{ item.alias }}）</span>
+    </template>
+  </USelectMenu>
 </template>

@@ -81,7 +81,10 @@ function timeText(item: AdmissionScheduleItem) {
                 >{{ timeText(item) }}</span
               >
               <span class="flex flex-wrap items-baseline gap-x-3 max-sm:w-full">
-                <span class="font-medium">{{ item.school.name }}</span>
+                <span class="font-medium">
+                  <span aria-hidden="true">{{ item.school.shortName ?? item.school.name }}</span>
+                  <span class="sr-only">{{ item.school.name }}</span>
+                </span>
                 <span v-if="mixed" class="text-muted text-small">{{
                   ADMISSION_TYPE_LABELS[item.admissionType]
                 }}</span>

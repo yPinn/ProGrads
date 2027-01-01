@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import type { SelectItem } from "~/utils/select";
+
 defineProps<{
   title: string;
-  items: { label: string; value: string }[];
+  items: SelectItem[];
   pending?: boolean;
   failed?: boolean;
   emptyText: string;
@@ -29,7 +31,7 @@ const emit = defineEmits<{ select: [value: string]; retry: [] }>();
             class="min-h-touch"
             @click="emit('select', item.value)"
           >
-            {{ item.label }}
+            {{ item.label }}<span v-if="item.alias" class="sr-only">（{{ item.alias }}）</span>
           </AppButton>
         </li>
       </ul>

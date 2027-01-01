@@ -4,6 +4,7 @@ import { useRoute, useRouter } from "vue-router";
 import { useQuestionPapers } from "~/composables/useQuestionPapers";
 import { useQuestionFacets } from "~/composables/useQuestionFacets";
 import { icons } from "~/utils/icons";
+import { toSchoolItems } from "~/utils/select";
 
 useSeoMeta({
   title: "研究所考古題",
@@ -36,7 +37,7 @@ const subjectItems = computed(() => [
 ]);
 const schoolItems = computed(() => [
   { label: "全部學校", value: "all" },
-  ...(facets.value?.schools ?? []).map((s) => ({ label: s.name, value: s.slug })),
+  ...toSchoolItems(facets.value?.schools, "full"),
 ]);
 const yearOptions = computed(() => [
   { label: "全部年度", value: "all" as const },

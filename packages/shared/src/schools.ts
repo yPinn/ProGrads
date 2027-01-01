@@ -8,6 +8,9 @@ export const SchoolSchema = z.object({
   id: z.string(),
   slug: z.string().describe("學校 slug(如 ntu)"),
   name: z.string().describe("例:國立臺灣大學"),
+  // Older API responses omit these fields. Migrated rows may still await seeding.
+  shortName: z.string().min(1).nullish().describe("中文簡稱"),
+  admissionsUrl: z.string().url().startsWith("https://").nullish().describe("研究所招生入口"),
 });
 export type School = z.infer<typeof SchoolSchema>;
 

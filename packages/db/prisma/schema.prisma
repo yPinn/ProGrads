@@ -166,18 +166,20 @@ model KnowledgePoint {
 // ---------- Schools / exams ----------
 
 model School {
-  id          String              @id @default(cuid())
-  slug        String              @unique
-  name        String
-  // Curated display rank (4大 > 政大 > 4中 > 2科 > others); seeded from the seed array order.
-  displayOrder Int                @default(0)
-  departments Department[]
-  exams       Exam[]
-  schedules   AdmissionSchedule[]
-  stats       AdmissionStat[]
-  seasons     AdmissionSeason[]
-  createdAt   DateTime            @default(now())
-  updatedAt   DateTime            @updatedAt
+  id            String              @id @default(cuid())
+  slug          String              @unique
+  name          String
+  shortName     String?
+  admissionsUrl String?
+  // Seed array order determines display rank.
+  displayOrder  Int                 @default(0)
+  departments   Department[]
+  exams         Exam[]
+  schedules     AdmissionSchedule[]
+  stats         AdmissionStat[]
+  seasons       AdmissionSeason[]
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
 }
 
 model Department {

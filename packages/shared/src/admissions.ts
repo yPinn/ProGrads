@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { dataResponse } from "./api.js";
 import { AdmissionEvent, AdmissionType, ExamMethod } from "./enums.js";
+import { SchoolSchema } from "./schools.js";
 import { SubjectSchema } from "./taxonomy.js";
 
 // Admissions contracts: department → admission_group → admission_round (year) → papers.
@@ -73,7 +74,7 @@ export type AdmissionQuery = z.infer<typeof AdmissionQuerySchema>;
 // Events are school-level (per admission season), so they carry only the school, not the
 // department/group; group-level facts like interview dates live on the /admissions round.
 export const AdmissionScheduleItemSchema = z.object({
-  school: z.object({ slug: z.string(), name: z.string() }).describe("學校"),
+  school: SchoolSchema.pick({ slug: true, name: true, shortName: true }).describe("學校"),
   year: z.number().int().describe("西元學年"),
   admissionType: AdmissionType,
   event: AdmissionEvent,
