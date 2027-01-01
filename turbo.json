@@ -1,13 +1,15 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "ui": "tui",
-  "globalDependencies": ["tsconfig.base.json", ".env"],
+  "globalDependencies": ["tsconfig.base.json", "eslint.config.mjs", "vitest.shared.ts"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", ".env"],
       "outputs": ["dist/**", ".output/**", ".nuxt/**", "generated/**"]
     },
     "dev": {
+      "dependsOn": ["^build"],
       "cache": false,
       "persistent": true
     },
@@ -19,16 +21,6 @@
       "dependsOn": ["^build"]
     },
     "test": {
-      "dependsOn": ["^build"],
-      "outputs": ["coverage/**"]
-    },
-    "@prograds/ai-pipeline#test": {
-      "dependsOn": ["^build"]
-    },
-    "@prograds/content-sync#test": {
-      "dependsOn": ["^build"]
-    },
-    "@prograds/exam-solvers#test": {
       "dependsOn": ["^build"]
     }
   }
