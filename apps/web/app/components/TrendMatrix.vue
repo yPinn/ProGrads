@@ -38,7 +38,7 @@ const TREND_COLOR = { up: "text-success-ink", down: "text-error-ink", flat: "tex
         }}
       </caption>
       <thead>
-        <tr class="border-default border-b text-muted">
+        <tr class="border-default border-b text-muted select-none">
           <th scope="col" class="min-w-24 px-2 py-1.5 text-left font-medium">{{ label }}</th>
           <th v-for="y in years" :key="y" scope="col" class="px-2 py-1.5 text-right font-medium">
             {{ y }}

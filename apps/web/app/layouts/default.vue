@@ -26,7 +26,9 @@ const isCurrent = (to: string) => route.path === to || route.path.startsWith(`${
 <template>
   <div class="flex min-h-dvh flex-col">
     <GlobalFetchingBar />
-    <header class="border-default sticky top-0 z-10 border-b bg-default/80 backdrop-blur">
+    <header
+      class="border-default sticky top-0 z-10 border-b bg-default/80 backdrop-blur select-none"
+    >
       <UContainer class="flex h-nav items-center gap-8">
         <!-- The wordmark is a logo, not a text link. -->
         <!-- eslint-disable-next-line vue/no-restricted-syntax -->
@@ -35,7 +37,7 @@ const isCurrent = (to: string) => route.path === to || route.path.startsWith(`${
           class="focus-ring inline-flex min-h-touch items-center gap-2 font-serif text-title-sm tracking-tight"
         >
           <!-- Decorative: the adjacent wordmark already names the site (alt=""). -->
-          <img src="/logo.svg" alt="" width="28" height="28" class="size-7" />
+          <img src="/logo.svg" alt="" width="28" height="28" draggable="false" class="size-7" />
           ProGrads
         </NuxtLink>
         <nav aria-label="主要導覽" class="text-muted text-small hidden gap-8 md:flex">
@@ -67,7 +69,7 @@ const isCurrent = (to: string) => route.path === to || route.path.startsWith(`${
 
     <USlideover v-model:open="mobileNavOpen" title="主要導覽" side="left">
       <template #body>
-        <nav aria-label="主要導覽" class="flex flex-col">
+        <nav aria-label="主要導覽" class="flex flex-col select-none">
           <AppLink
             v-for="link in navLinks"
             :key="link.to"
@@ -84,7 +86,7 @@ const isCurrent = (to: string) => route.path === to || route.path.startsWith(`${
       <slot />
     </main>
 
-    <footer class="border-default text-muted mt-16 border-t">
+    <footer class="border-default text-muted mt-16 border-t select-none">
       <UContainer class="text-small flex h-16 items-center justify-between gap-4 tracking-wide">
         <div class="flex items-center gap-4">
           <span>© {{ new Date().getFullYear() }} ProGrads · 研究所備考資訊平台</span>

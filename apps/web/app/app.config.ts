@@ -47,8 +47,12 @@ export default defineAppConfig({
     input: { slots: { base: TOUCH } },
     select: { slots: { base: TOUCH, item: TOUCH_ITEM } },
     selectMenu: { slots: { base: TOUCH, item: TOUCH_ITEM } },
-    modal: { slots: { close: TOUCH_CLOSE } },
-    slideover: { slots: { close: TOUCH_CLOSE } },
+    // Dialog titles and field labels are interface text, so a drag does not select them.
+    modal: {
+      slots: { close: TOUCH_CLOSE, title: "select-none", description: "select-none" },
+    },
+    slideover: { slots: { close: TOUCH_CLOSE, title: "select-none" } },
+    formField: { slots: { label: "select-none" } },
     // Nuxt UI's sm badge is 10px; caption (12px) is the smallest step in the type scale.
     badge: { variants: { size: { sm: { base: "px-1.5 py-0.5 text-caption" } } } },
   },

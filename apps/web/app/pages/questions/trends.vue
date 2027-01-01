@@ -111,7 +111,7 @@ function typeLabel(key: string): string {
         </header>
 
         <AppCard class="mb-section">
-          <SectionHeading as="h3" class="mb-3">題型 × 年</SectionHeading>
+          <SectionHeading as="h3" class="mb-3 select-none">題型 × 年</SectionHeading>
           <TrendMatrix
             label="題型"
             :years="trend.years"
@@ -121,7 +121,7 @@ function typeLabel(key: string): string {
         </AppCard>
 
         <AppCard v-if="trend.byPoint.length > 0">
-          <SectionHeading as="h3" class="mb-3">考點 × 年</SectionHeading>
+          <SectionHeading as="h3" class="mb-3 select-none">考點 × 年</SectionHeading>
           <TrendMatrix label="考點" :years="trend.years" :rows="trend.byPoint" />
         </AppCard>
       </div>

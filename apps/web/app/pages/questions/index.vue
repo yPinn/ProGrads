@@ -117,7 +117,7 @@ const { data, isPending, isError, error, refetch, isPlaceholderData } = useQuest
     </AppCard>
 
     <div v-if="!hasFilters && quickSubjects.length" class="mb-6 flex flex-wrap items-center gap-2">
-      <span class="text-muted text-small mr-2">從有較多考卷的考科開始</span>
+      <span class="text-muted text-small mr-2 select-none">從有較多考卷的考科開始</span>
       <AppButton
         v-for="item in quickSubjects"
         :key="item.slug"

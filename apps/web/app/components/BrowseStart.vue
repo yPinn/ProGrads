@@ -12,7 +12,7 @@ const emit = defineEmits<{ select: [value: string]; retry: [] }>();
 
 <template>
   <section
-    class="border-default grid gap-5 border-y py-7 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
+    class="border-default grid gap-5 border-y select-none py-7 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]"
   >
     <h2 class="font-serif text-title-md self-center">{{ title }}</h2>
     <div class="self-center">

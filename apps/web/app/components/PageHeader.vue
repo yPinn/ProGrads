@@ -5,7 +5,9 @@ defineProps<{ eyebrow?: string; title: string; description?: string }>();
 </script>
 
 <template>
-  <header class="mb-header flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+  <header
+    class="mb-header flex select-none flex-col gap-6 sm:flex-row sm:items-end sm:justify-between"
+  >
     <div class="space-y-control">
       <p v-if="eyebrow" class="text-muted text-caption font-medium tracking-eyebrow uppercase">
         {{ eyebrow }}

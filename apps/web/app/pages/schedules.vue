@@ -79,7 +79,7 @@ const phaseGroups = computed(() =>
       <div class="grid gap-section lg:grid-cols-2 lg:items-start">
         <div class="space-y-section">
           <section v-for="group in phaseGroups" :key="group.phase">
-            <h2 class="text-muted text-caption mb-3 font-medium tracking-eyebrow uppercase">
+            <h2 class="text-muted text-caption mb-3 font-medium select-none">
               {{ group.label }}
             </h2>
             <AppList>

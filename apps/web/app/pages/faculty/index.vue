@@ -166,7 +166,7 @@ const facultyGroups = computed(() => {
 
           <template #empty>查無此系所的師資資料。</template>
 
-          <p class="text-muted text-small mb-section">共 {{ data?.length ?? 0 }} 位</p>
+          <p class="text-muted text-small mb-section select-none">共 {{ data?.length ?? 0 }} 位</p>
 
           <ul class="grid gap-card sm:grid-cols-2">
             <li v-for="m in data" :key="m.id">
@@ -210,7 +210,7 @@ const facultyGroups = computed(() => {
 
           <template #empty>查無此所別的師資資料。</template>
 
-          <p class="text-muted text-small mb-section">共 {{ data?.length ?? 0 }} 位</p>
+          <p class="text-muted text-small mb-section select-none">共 {{ data?.length ?? 0 }} 位</p>
 
           <section v-for="g in facultyGroups" :key="g.key" class="mb-section">
             <header class="mb-3">

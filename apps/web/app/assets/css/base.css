@@ -42,4 +42,13 @@
     user-select: none;
     -webkit-touch-callout: none;
   }
+
+  /* Interface text that is always interface text. Everything else opts out with `select-none` where
+     it is written (docs/08). Never add `label`: a question's choices are labels, and people copy them. */
+  nav,
+  summary,
+  legend {
+    -webkit-user-select: none;
+    user-select: none;
+  }
 }
