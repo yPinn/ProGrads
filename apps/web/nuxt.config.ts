@@ -159,7 +159,7 @@ export default defineNuxtConfig({
   eslint: { config: { stylistic: false } },
   site: {
     name: "ProGrads",
-    url: process.env.NUXT_PUBLIC_SITE_URL || "https://prograds.pages.dev",
+    url: process.env.NUXT_PUBLIC_SITE_URL || "https://prograds.llazypilot.com",
   },
   sitemap: { exclude: ["/styleguide", "/coverage"] },
   // Share a static PNG so Cloudflare Pages needs no image renderer.
