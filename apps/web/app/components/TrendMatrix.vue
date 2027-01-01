@@ -29,7 +29,8 @@ const TREND_COLOR = { up: "text-success-ink", down: "text-error-ink", flat: "tex
 </script>
 
 <template>
-  <div class="overflow-x-auto">
+  <!-- relative: keeps the hidden column title inside the scroll area, or it widens the page. -->
+  <div class="relative overflow-x-auto">
     <table class="w-full border-collapse text-small">
       <caption class="sr-only">
         {{
