@@ -96,6 +96,21 @@ docker compose --env-file .env.production -f "releases/$C/deploy/compose.prod.ya
 
 最後一行出現 `content-sync done:` 才算完成。頁面最長約 1 小時後才會顯示新內容，因為 API 回應有邊緣快取。
 
+## 設定前端與 API 的共用密鑰
+
+API 靠這組密鑰辨認前端伺服器，讓 SSR 的請求依訪客計算限流。沒設定時網站照常運作，只是所有訪客共用一份額度。更換密鑰時也照下面做，先刪掉 `.env.production` 裡舊的那一行。
+
+1. 在主機產生密鑰，寫入 `.env.production` 並複製到剪貼簿，畫面不會顯示內容：
+
+   ```bash
+   KEY=$(openssl rand -hex 32)
+   printf '\nPROGRADS_WEB_SERVER_KEY=%s\n' "$KEY" >> ~/ProGrads/.env.production
+   printf %s "$KEY" | pbcopy
+   ```
+
+2. 在 Cloudflare 後台的 Pages 專案，到 Settings → Variables and Secrets，為 Production 新增 `NUXT_WEB_SERVER_KEY`，類型選 Secret，貼上密鑰。
+3. 重跑[部署腳本](#部署-api)，並重新部署前端（推上 `main`，或在 Cloudflare 後台按 Retry deployment）。先後順序不影響。
+
 ## 出問題時
 
 | 現象                     | 處理                                                                                        |

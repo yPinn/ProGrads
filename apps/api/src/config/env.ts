@@ -8,6 +8,8 @@ export const envSchema = z.object({
   DATABASE_URL: z.string().min(1),
   WEB_BASE_URL: z.string().url(),
   WEB_ADDITIONAL_ORIGIN: z.union([z.string().url(), z.literal("")]).optional(),
+  // Shared with the web server so that page renders count against the visitor; see visitor-ip.ts.
+  WEB_SERVER_KEY: z.union([z.string().min(32), z.literal("")]).optional(),
   // Absolute path to a checked-out ProGrads-content; gates the dev-only /coverage endpoint
   // (see app.module.ts). Unset in every deployment — the content repo never ships there.
   CONTENT_DIR: z.string().optional(),

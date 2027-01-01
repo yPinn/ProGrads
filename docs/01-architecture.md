@@ -18,6 +18,7 @@ SEO 是命脈、非營利要省成本、開源要好協作、AI 內容工廠與�
 - **前端建置閘門**：Pages 由 Git 觸發建置，`tools/wait-for-pages-ci.mjs` 會等同一個 commit 的 CI 成功才放行，並確認它仍是 `main` 的最新 commit。
 - **API 容器**只綁 `127.0.0.1`，由主機上的 Cloudflare Tunnel 對外。`PROGRADS_DB_PASSWORD` 必填，其餘變數與預設值見 `deploy/compose.prod.yaml`。
 - **訪客 IP**：API 只信任來自 loopback 與私有網段的 `X-Forwarded-For`，取最右邊的公開 IP 作為限流依據。Tunnel 傳來的最後一個公開 IP 就是訪客；若改用 nginx 之類的代理，要先用 `CF-Connecting-IP` 還原訪客 IP，否則取到的會是 Cloudflare 節點的 IP。
+- **前端伺服器的請求**：SSR 呼叫 API 時，來源是所有 Cloudflare Worker 共用的 IP。前端會附上訪客 IP 與一組只有它和 API 知道的密鑰，API 驗證相符才改用該 IP 計算限流。不可直接放行共用 IP，因為任何人的 Worker 都用它。任一邊沒設密鑰時，所有訪客的 SSR 請求共用同一份額度；設定方式見 [deploy/README.md](../deploy/README.md)。
 - **CORS** 只允許 `WEB_BASE_URL`；換網域期間可用 `WEB_ADDITIONAL_ORIGIN` 多允許一個來源。
 
 分支與環境策略見 [06-decisions.md](06-decisions.md) D11、D12。

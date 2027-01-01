@@ -31,6 +31,7 @@ services:
       PORT: 8088
       WEB_BASE_URL: ${PROGRADS_WEB_ORIGIN:-https://prograds.llazypilot.com}
       WEB_ADDITIONAL_ORIGIN: ${PROGRADS_ADDITIONAL_WEB_ORIGIN:-}
+      WEB_SERVER_KEY: ${PROGRADS_WEB_SERVER_KEY:-}
       DATABASE_URL: postgresql://prograds:${PROGRADS_DB_PASSWORD:?Set PROGRADS_DB_PASSWORD to a URL-safe value}@postgres:5432/prograds
     ports:
       - "127.0.0.1:${PROGRADS_API_PORT:-18088}:8088"

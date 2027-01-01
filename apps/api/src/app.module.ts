@@ -1,8 +1,9 @@
 import { Module } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { ConfigModule, ConfigService } from "@nestjs/config";
-import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
+import { normalizeIp, ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { LoggerModule } from "nestjs-pino";
+import { visitorIp } from "./common/visitor-ip.js";
 import { validateEnv, type Env } from "./config/env.js";
 import { HealthModule } from "./health/health.module.js";
 import { PrismaModule } from "./prisma/prisma.module.js";
@@ -25,10 +26,16 @@ import { ReportsModule } from "./modules/reports/reports.module.js";
         throttlers: [
           { ttl: config.getOrThrow("THROTTLE_TTL"), limit: config.getOrThrow("THROTTLE_LIMIT") },
         ],
+        // normalizeIp is what the default tracker does: it groups IPv6 addresses by subnet.
+        getTracker: (req) =>
+          normalizeIp(
+            visitorIp(req as Parameters<typeof visitorIp>[0], config.get("WEB_SERVER_KEY")),
+          ),
       }),
     }),
     LoggerModule.forRoot({
       pinoHttp: {
+        redact: ['req.headers["x-web-server-key"]'],
         transport: process.env.NODE_ENV === "production" ? undefined : { target: "pino-pretty" },
       },
     }),

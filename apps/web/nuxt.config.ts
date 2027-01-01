@@ -58,8 +58,10 @@ export default defineNuxtConfig({
       langs: ["c", "cpp", "java", "python", "javascript", "sql", "asm", "bash"],
     },
   },
-  // Public runtime config; override per-env via NUXT_PUBLIC_* (see docs/01-architecture.md env layers).
+  // Runtime config; override per-env via NUXT_* and, for public values, NUXT_PUBLIC_* (see docs/01-architecture.md env layers).
   runtimeConfig: {
+    // Secret, server only. Set as NUXT_WEB_SERVER_KEY; see app/utils/visitor-headers.ts.
+    webServerKey: "",
     public: {
       apiBaseUrl: process.env.NUXT_PUBLIC_API_BASE_URL || "http://localhost:8088/api/v1",
     },
