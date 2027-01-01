@@ -78,7 +78,7 @@ export default defineNuxtConfig({
     // reach the origin DB at build time, and enumerating every question/dept route up front
     // doesn't scale). useApiQuery prefetches during SSR so the response HTML carries real
     // content. These headers only reach the browser: the edge caches the API responses instead
-    // (app/plugins/api-client.ts, docs/01-architecture.md).
+    // (app/utils/edge-cached-fetch.ts, docs/01-architecture.md).
     "/questions": {
       headers: {
         "cache-control": "public, max-age=60, s-maxage=3600, stale-while-revalidate=86400",
