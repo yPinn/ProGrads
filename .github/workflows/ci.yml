@@ -58,7 +58,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Test
-        run: pnpm turbo run test --ui=stream
+        run: pnpm test
 
   content:
     name: content
@@ -89,7 +89,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # validate-questions needs the QuestionFrontmatter Zod schema built (packages/db's seed
+      # The validators need the Zod contracts built (packages/db's seed
       # files are read as plain text, no build/generate needed — see seed-refs.ts).
       - name: Build shared
         run: pnpm --filter @prograds/shared build
@@ -97,14 +97,5 @@ jobs:
       - name: Format (content repo)
         run: pnpm exec prettier --check content-repo && pnpm exec markdownlint-cli2 "content-repo/**/*.md"
 
-      - name: Validate questions
-        run: pnpm --filter @prograds/content-sync validate-questions content-repo/questions
-
-      - name: Validate admissions
-        run: pnpm --filter @prograds/content-sync validate-admissions content-repo/admissions
-
-      - name: Validate admission-stats
-        run: pnpm --filter @prograds/content-sync validate-admission-stats content-repo/admission-stats
-
-      - name: Validate faculty
-        run: pnpm --filter @prograds/content-sync validate-faculty content-repo/faculty
+      - name: Validate
+        run: pnpm --filter @prograds/content-sync validate all content-repo

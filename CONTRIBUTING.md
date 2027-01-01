@@ -10,6 +10,7 @@
 corepack enable
 corepack prepare pnpm@11.9.0 --activate # 對齊 packageManager
 pnpm install                               # 完成後 Husky hooks 會自動安裝
+pnpm build                                # 產生 Prisma client 與共用套件，seed 與 sync 需要
 docker compose up -d postgres             # 本機 Postgres（host 5433，僅綁 localhost）
 cp packages/db/.env.example packages/db/.env   # 設 DATABASE_URL
 cp apps/api/.env.example apps/api/.env         # DATABASE_URL 帳密改成與上一行相同
@@ -17,8 +18,7 @@ pnpm --filter @prograds/db db:migrate     # 套用 migration（建表）
 pnpm --filter @prograds/db db:seed        # 灌參照資料（分類/學校/系所）
 cp tools/content-sync/.env.example tools/content-sync/.env  # 設 DATABASE_URL + CONTENT_DIR（指向 ProGrads-content）
 pnpm sync                                 # 同步內容 → DB；需先 seed，且需私有 content repo 權限
-pnpm --filter @prograds/api dev           # 後端 API（http://localhost:8088/api/v1，docs 於 /api/v1/docs）
-pnpm --filter @prograds/web dev           # 前端（http://localhost:3000）
+pnpm dev                                  # 前端 http://localhost:3000、API http://localhost:8088/api/v1（docs 於 /api/v1/docs）
 ```
 
 ## 常用指令
@@ -27,26 +27,25 @@ pnpm --filter @prograds/web dev           # 前端（http://localhost:3000）
 
 ### 日常開發
 
-| 指令             | 用途                               |
-| ---------------- | ---------------------------------- |
-| `pnpm dev`       | 各 app 並行開發伺服器（turbo）     |
-| `pnpm build`     | 建置全部 app                       |
-| `pnpm typecheck` | 全 workspace 型別檢查              |
-| `pnpm test`      | 全 workspace 測試                  |
-| `pnpm clean`     | 清 build 產物並移除 `node_modules` |
+| 指令             | 用途                                 |
+| ---------------- | ------------------------------------ |
+| `pnpm dev`       | 先建置共用套件，再並行啟動前端與 API |
+| `pnpm build`     | 建置全部 app                         |
+| `pnpm typecheck` | 全 workspace 型別檢查                |
+| `pnpm test`      | 全 workspace 測試                    |
 
 ### 程式碼品質
 
-CI 用 `lint` / `:check`，本機修用 `fix`。
+提交前跑 `pnpm check`，要自動修正用 `pnpm fix`；其餘是它們的組成步驟。
 
-| 指令                | 用途                                                  |
-| ------------------- | ----------------------------------------------------- |
-| `pnpm lint`         | eslint + markdownlint + 各 workspace lint（唯讀檢查） |
-| `pnpm lint:fix`     | eslint + markdownlint + 各 workspace 自動修復         |
-| `pnpm lint:md`      | 只跑 markdownlint（針對性手動執行）                   |
-| `pnpm format`       | prettier 寫入整個 repo                                |
-| `pnpm format:check` | prettier 唯讀檢查                                     |
-| `pnpm fix`          | 一鍵 `format` + `lint:fix`                            |
+| 指令                | 用途                                                       |
+| ------------------- | ---------------------------------------------------------- |
+| `pnpm check`        | 提交前檢查：`format:check` + `lint` + `typecheck` + `test` |
+| `pnpm fix`          | 一鍵 `lint:fix` + `format`                                 |
+| `pnpm lint`         | eslint + markdownlint + 各 workspace lint（唯讀檢查）      |
+| `pnpm lint:fix`     | eslint + markdownlint + 各 workspace 自動修復              |
+| `pnpm format`       | prettier 寫入整個 repo                                     |
+| `pnpm format:check` | prettier 唯讀檢查                                          |
 
 ### 內容資料
 
@@ -57,8 +56,8 @@ CI 用 `lint` / `:check`，本機修用 `fix`。
 | `pnpm sync`          | content → DB 同步（題目/招生/報名統計/師資；需先 seed）    |
 | `pnpm sync:prune`    | 同步並刪除已從 content repo 移除且帶 `sourcePath` 的資料   |
 | `pnpm db:refresh`    | 一鍵 `migrate deploy → seed → sync`（空庫/重置用）         |
-| `pnpm content`       | 對 `../ProGrads-content` 跑 prettier + markdownlint 並寫入 |
-| `pnpm content:check` | 同上唯讀檢查                                               |
+| `pnpm content:check` | 檢查 `../ProGrads-content` 的排版與全部內容契約（免 DB）   |
+| `pnpm content:fix`   | 對 `../ProGrads-content` 跑 prettier + markdownlint 並寫入 |
 
 ## 分支與發布
 
@@ -66,7 +65,7 @@ CI 用 `lint` / `:check`，本機修用 `fix`。
 
 - **外部貢獻**：從 `main` 開短命分支（`feat/...`、`fix/...`、`docs/...`、`chore/...`）→ PR → CI 綠 → 合併。
 - **維護者**：可直接提交 `main`。
-- **提交前**：`pnpm lint && pnpm format:check && pnpm typecheck && pnpm test`。pre-commit hook 只跑 lint-staged，不含測試。
+- **提交前**：`pnpm check`。pre-commit hook 只跑 lint-staged，不含測試。
 - **版本**：release-please 從 commit 累積 Release PR，合併後打 `vX.Y.Z`（見 D10）。
 
 ## Commit 與 PR 訊息（統一格式，英文）

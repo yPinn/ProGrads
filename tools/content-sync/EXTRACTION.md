@@ -25,11 +25,10 @@
 - 原文有價值但無對應欄位者，放 `note` / `metadata` 逃生口（`metadata` 對映 DB jsonb）。
 - 辨識不確定處：題目 markdown 用 `[?]` 標記待人工修正；結構化 YAML 於 `note` 記原文。
 
-## 驗證閘門（三段，由輕到重）
+## 驗證閘門
 
-1. **格式**：`pnpm content:check`（prettier + markdownlint）。
-2. **契約（免 DB）**：`pnpm --filter @prograds/content-sync validate <questions|admissions|admission-stats|faculty> <dir>`——離線 Zod + slug/路徑一致，**commit 前主閘門**。
-3. **入庫（需 DB）**：設 `CONTENT_DIR` 後 `pnpm --filter @prograds/content-sync sync`。
+1. **commit 前（免 DB）**：`pnpm content:check`，依序檢查排版（prettier + markdownlint）與全部內容契約（Zod、slug 與路徑一致）。編輯途中只想驗一種，用 `pnpm --filter @prograds/content-sync validate <questions|admissions|admission-stats|faculty> <dir>`。
+2. **入庫（需 DB）**：設 `CONTENT_DIR` 後 `pnpm --filter @prograds/content-sync sync`。
 
 任一步失敗 = 依錯誤訊息（會指出可修正的欄位/路徑）修正後重跑。
 

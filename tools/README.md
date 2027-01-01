@@ -52,4 +52,4 @@ CLI 行為需一致：
 ## 自動寫回內容的要求
 
 - markdown 寫回必須有單元測試；大量自動寫回前先支援 dry-run 或 preview。
-- 寫回後以 `pnpm content:check` 與 `validate` 為完成門檻，再視需要 `pnpm sync`。
+- 寫回後以 `pnpm content:check` 為完成門檻，再視需要 `pnpm sync`。

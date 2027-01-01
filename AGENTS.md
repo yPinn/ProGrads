@@ -27,10 +27,11 @@
 從 root 執行，完整清單見 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ```bash
-pnpm lint && pnpm format:check && pnpm typecheck && pnpm test   # 提交前檢查
-pnpm --filter <套件名> test                                     # 只跑單一套件
-pnpm content:check                                              # 內容 repo 排版檢查
-pnpm --filter @prograds/content-sync validate <questions|admissions|admission-stats|faculty> <dir>
+pnpm check                     # 提交前檢查：排版、lint、型別、測試
+pnpm fix                       # 自動修正 lint 與排版
+pnpm --filter <套件名> test    # 只跑單一套件
+pnpm content:check             # 內容 repo 的排版與全部契約
+pnpm --filter @prograds/content-sync validate <questions|admissions|admission-stats|faculty> <dir>   # 只驗一種
 ```
 
 ## 程式碼看不出來的規則
