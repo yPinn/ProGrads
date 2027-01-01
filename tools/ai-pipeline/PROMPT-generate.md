@@ -2,7 +2,7 @@
 
 每次處理考題時，請完整遵守本文件。這是品質基線，確保跨 session 的解答一致性。
 
-生成後的複查規格見 [PROMPT-review.md](./PROMPT-review.md)（Codex 或人工複查用，不重複本檔內容）。
+生成後的複查規格見 [PROMPT-review.md](./PROMPT-review.md)（由不同模型獨立解題後複查）。
 
 ## 工作流程
 
@@ -12,22 +12,21 @@
    pnpm --filter @prograds/ai-pipeline list-pending
    ```
 
-2. **逐題處理**：對清單中每一個檔案：
+2. **逐題處理**：只處理維護者啟動的批次，不由排程自動啟動。對本批每一個檔案：
    - 讀取完整 markdown 檔案
    - 依照下方規格生成 `## 標準解答`（+ `## 知識點延伸`，若有）
-   - 更新 frontmatter：`model_used`、`confidence`、`review_status: ai_generated`
+   - 更新 frontmatter：`model_used`、`confidence`、`review_status`（爭議題依品質紅線處理）
    - 寫回檔案（可用 `tools/ai-pipeline/src/patch.ts` 或直接編輯）
 
-3. **交由 Codex 或人工複查正確性**：跑
+3. **交由不同模型獨立解題並複查完整解析**：跑
    `pnpm --filter @prograds/ai-pipeline list-unreviewed` 列出已生成、尚未複查（`review_status: ai_generated`
    且有內容）的題目；依 [PROMPT-review.md](./PROMPT-review.md) 逐題複查，發現問題就修正或標 `flagged`。複查
    通過 → `review_status: ai_reviewed`；`human_verified` 嚴格保留給真人簽核，不會由複查自動觸發。
 
-4. **完成後驗證並同步**：先離線契約檢查（免 DB），全綠後再入庫（需 DB）：
+4. **完成後離線驗證**：回報例外，整卷通過複查後交維護者決定同步。
 
    ```bash
    pnpm --filter @prograds/content-sync validate questions {content-repo}/questions
-   pnpm --filter @prograds/content-sync sync
    ```
 
 ## 注意事項
@@ -117,10 +116,13 @@
 ```yaml
 model_used: claude-opus-4-8 # 或當次使用的實際模型
 confidence: high # 依上方評分標準
-review_status: ai_generated # 初次生成固定填此值
+review_status: ai_generated # 一般初次生成；爭議題依下方規則標記 flagged
 ```
 
 ## 品質紅線（不可違反）
+
+- 未核對可追溯的校方答案公告，不得聲稱「官方答案」「官方解答」或「官方取」。試題來源本身不能證明答案。
+- 逐題核對 `## 答案` 和整段解析，包含各選項的理由。若推導否定答案欄、沒有正確選項，或單選題有多個正確選項，先核對原卷。仍有矛盾時設 `review_status: flagged` 及 `confidence: low`，說明爭點，交由維護者處理，不猜選項充當正解。明載多選的題目按原規則判斷。
 
 1. **不可捏造來源**：若需引用定理，用通用名稱（如「Master Theorem」），不可虛構論文
 2. **不可截斷**：答案必須完整，不可以「...以此類推」略過關鍵步驟
