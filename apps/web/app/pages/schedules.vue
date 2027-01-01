@@ -8,6 +8,7 @@ import {
   ADMISSION_PHASE_LABELS,
   ADMISSION_PHASE_ORDER,
 } from "~/utils/admission-labels";
+import { currentAcademicYear } from "~/utils/academic-year";
 import { formatDateRange } from "~/utils/format";
 
 useSeoMeta({
@@ -15,8 +16,9 @@ useSeoMeta({
   description: "用清單與月曆查詢各校研究所報名起訖、筆試、面試及放榜日期，並切換學年瀏覽。",
 });
 
-const academicYears = [2026, 2025, 2024] as const;
-const year = ref<(typeof academicYears)[number]>(academicYears[0]);
+const latestYear = currentAcademicYear(new Date());
+const academicYears = [latestYear, latestYear - 1, latestYear - 2, latestYear - 3];
+const year = ref(latestYear);
 const yearOptions = academicYears.map((y) => ({ label: `${y} 學年`, value: y }));
 
 const { data, isPending, isError, error, refetch } = useSchedules(

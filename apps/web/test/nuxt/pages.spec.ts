@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime";
+import { currentAcademicYear } from "~/utils/academic-year";
 import SchedulesPage from "~/pages/schedules.vue";
 import QuestionsPage from "~/pages/questions/index.vue";
 import IndexPage from "~/pages/index.vue";
@@ -40,12 +41,15 @@ registerEndpoint("/questions/papers", () => ({
 
 describe("schedules page", () => {
   it("offers a different year when there are no events", async () => {
+    const latestYear = currentAcademicYear(new Date());
     const wrapper = await mountSuspended(SchedulesPage);
-    await vi.waitFor(() => expect(wrapper.text()).toContain("2026 學年尚無招生事件"));
-    const otherYear = wrapper.findAll("button").find((button) => button.text() === "2025 學年");
+    await vi.waitFor(() => expect(wrapper.text()).toContain(`${latestYear} 學年尚無招生事件`));
+    const otherYear = wrapper
+      .findAll("button")
+      .find((button) => button.text() === `${latestYear - 1} 學年`);
     expect(otherYear).toBeDefined();
     await otherYear?.trigger("click");
-    await vi.waitFor(() => expect(wrapper.text()).toContain("2025 學年尚無招生事件"));
+    await vi.waitFor(() => expect(wrapper.text()).toContain(`${latestYear - 1} 學年尚無招生事件`));
   });
 });
 
