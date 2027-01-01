@@ -1,4 +1,8 @@
 // Nuxt UI theme tokens. See https://ui.nuxt.com/getting-started/theme
+const TOUCH = "pointer-coarse:min-h-touch";
+const TOUCH_ITEM = `${TOUCH} pointer-coarse:items-center`;
+const TOUCH_CLOSE = "pointer-coarse:min-w-touch pointer-coarse:justify-center";
+
 export default defineAppConfig({
   ui: {
     // Homer «A Basket of Clams» (ColorLisa, TUNED): ink-blue primary, warm stone neutral.
@@ -7,14 +11,39 @@ export default defineAppConfig({
       primary: "blue",
       neutral: "stone",
     },
-    // bg-elevated skeleton default is near-invisible on cream and disappears without motion;
-    // border-accented fixes that. rounded-sm not rounded-card: tailwind-merge doesn't know
-    // rounded-card conflicts with the base theme's rounded-md/lg, so it'd append not override.
-    skeleton: { base: "animate-pulse rounded-sm bg-(--ui-border-accented)" },
-    select: { slots: { base: "rounded-sm", content: "rounded-sm", item: "before:rounded-sm" } },
-    selectMenu: {
-      slots: { base: "rounded-sm", content: "rounded-sm", item: "before:rounded-sm" },
+    // tailwind-merge only knows Tailwind's own names. Without these it reads text-title-sm as a
+    // colour and drops it, and keeps rounded-card next to the default radius. Mirrors tokens.css.
+    tv: {
+      twMergeConfig: {
+        extend: {
+          theme: {
+            text: [
+              "caption",
+              "small",
+              "body",
+              "reading",
+              "title-sm",
+              "title-md",
+              "title-lg",
+              "display",
+            ],
+            radius: ["card"],
+            spacing: ["page", "hero", "section", "header", "nav", "card", "control", "touch"],
+          },
+        },
+      },
     },
-    toast: { slots: { root: "rounded-sm" } },
+    // bg-elevated skeleton default is near-invisible on cream and disappears without motion;
+    // border-accented fixes that.
+    skeleton: { base: "animate-pulse rounded-card bg-(--ui-border-accented)" },
+    // Controls stay compact for a mouse and grow to the 44px touch target on touch devices.
+    button: { slots: { base: TOUCH } },
+    input: { slots: { base: TOUCH } },
+    select: { slots: { base: TOUCH, item: TOUCH_ITEM } },
+    selectMenu: { slots: { base: TOUCH, item: TOUCH_ITEM } },
+    modal: { slots: { close: TOUCH_CLOSE } },
+    slideover: { slots: { close: TOUCH_CLOSE } },
+    // Nuxt UI's sm badge is 10px; caption (12px) is the smallest step in the type scale.
+    badge: { variants: { size: { sm: { base: "px-1.5 py-0.5 text-caption" } } } },
   },
 });

@@ -144,7 +144,7 @@ components:
     textColor: "{colors.text}"
     typography: "{typography.body-base}"
     rounded: "{rounded.card}"
-    height: "{spacing.touch}"
+    height: 2rem
     padding: 0 0.75rem
   board:
     backgroundColor: "{colors.board}"
@@ -242,7 +242,8 @@ The lone shadow exception is the `board` chalkboard surface, which carries a sin
 ## Shapes
 
 A single, uniform corner radius of **0.375rem (6px)** (`rounded.card`, aligned with Nuxt
-UI's `--ui-radius`) applies to buttons, cards, inputs, and the board. The shape language is
+UI's `--ui-radius`) applies to buttons, cards, inputs, overlays, and the board; Nuxt UI's
+`rounded-md`/`rounded-lg` steps resolve to it. The shape language is
 quiet and consistent — no mixing of sharp and round within a view.
 
 ## Components
@@ -258,9 +259,12 @@ Built on **Nuxt UI v4**; app-owned classes fill the gaps. Patterns:
   Use `<AppCard>`.
 - **Interactive list rows** — transparent by default, hover composites `bg-elevated` at 50%.
   Use `<AppList>` (container) + `<AppListRow>` (row).
-- **Inputs** — `bg` fill, 1px border, 44px tall for tap targets.
+- **Inputs** — `bg` fill, 1px border, 32px tall.
 - **Board** — the chalkboard surface (`board` ground, `board-ink` chalk) for worked
   solutions, using the serif reading style.
+
+Buttons, inputs, selects and linked badges stay compact for a mouse and grow to the 44px `touch`
+height on touch devices (`pointer: coarse`).
 
 Focus is a shared `focus-ring`: `outline-primary`, 2px, 2px offset — applied to all
 app-owned interactive elements (Nuxt UI components ship their own).

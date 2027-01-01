@@ -23,7 +23,7 @@ const style = computed(() => BADGE_INTENT[props.intent]);
     :variant="style.variant"
     :size="size"
     class="select-none"
-    :class="to && 'focus-ring hover:bg-elevated transition-colors'"
+    :class="to && 'focus-ring hover:bg-elevated pointer-coarse:min-h-touch transition-colors'"
     ><slot
   /></UBadge>
 </template>

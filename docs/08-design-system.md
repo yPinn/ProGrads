@@ -5,10 +5,12 @@ Nuxt UI v4 + Tailwind v4；設計 token 以 `@theme` 定義、經 utility 消費
 ## Token 分層（`app/assets/css/`）
 
 - `main.css`：分層入口，只做 `@import` 排序（tailwindcss → typography plugin → `@nuxt/ui` → tokens → semantic → base → components → schedule-x），順序即 cascade 順序，不放實際規則。
-- `tokens.css`（`@theme`）：字級/間距/圓角/容器/動效 → `text-body`、`p-card`、`rounded-card`、`max-w-reading`、`min-h-touch`、`--spacing-nav`（nav 高度單一真相，header 與其下 sticky bar 共用）。**卷/卡/頁層級走 token utility、勿裸數值**；子元件微間距可用原生 Tailwind。
+- `tokens.css`（`@theme`）：字級/間距/圓角/容器/動效 → `text-body`、`p-card`、`rounded-card`、`max-w-reading`、`min-h-touch`、`--spacing-nav`（nav 高度單一真相，header 與其下 sticky bar 共用）。**卷/卡/頁層級走 token utility、勿裸數值**；子元件微間距可用原生 Tailwind。圓角全站只有一種，`rounded-md`／`rounded-lg` 也指向 `--radius-card`。
 - `semantic.css`：色彩角色 `--ui-*`（`bg-default`/`text-muted`/`text-dimmed`…），light=`:root`、dark=`.dark`；`text-dimmed` 僅在基底 `bg`／抬升的 `card` 上達 WCAG AA（4.70:1／5.17:1），recessed 的 `bg-muted`/`bg-elevated`/`bg-accented` 上不達標（4.13:1 light／2.36:1 dark）——該用 `text`/`text-muted`（詳見 DESIGN.md Do's and Don'ts）。`--board*` 為黑板面。
 - `base.css`：全域元素 + a11y（reduce-motion、隱藏捲軸、按鈕 `select-none` + iOS `tap-highlight`/`touch-action`）。
 - `components.css`：跨頁共用 class（`.focus-ring`、頁面轉場 `.page-*`/`.fade-*`）與共用表面（`.board`，因為要套進 `<MDC>` render 出的根節點，component-scoped style 碰不到）；也放 `@tailwindcss/typography` 的 `.prose` 色彩映射（unlayered，覆蓋 plugin 預設色，接到 `--ui-*`）。
+- `schedule-x.css`：月曆外觀，以及各招生階段的事件色（`--schedule-*`，隨明暗切換）。
+- `app/app.config.ts`：Nuxt UI 元件的全站預設（觸控高度、標籤字級）。**新增字級、圓角或間距 token 時，要同步登記到這裡的 `twMergeConfig`**，否則 class 傳進 Nuxt UI 元件時會被當成衝突而丟掉。
 - 色值的真相來源是 `design/tokens.json`，CSS 為手動鏡像；改色流程見 [apps/web/design/README.md](../apps/web/design/README.md)。
 
 ## 元件分層（`app/components/`）
@@ -39,7 +41,7 @@ Nuxt UI v4 + Tailwind v4；設計 token 以 `@theme` 定義、經 utility 消費
 | `danger`    | error / solid     | 破壞性             |
 | `link`      | primary / link    | 行內文字連結       |
 
-- size 正交：`sm/md/lg`（預設 md）。
+- size 正交：`sm/md/lg`（預設 md）。滑鼠環境維持緊湊；觸控裝置（`pointer: coarse`）上，按鈕、輸入框、下拉選單與可點標籤自動增高到 44px，頁面不需另外處理。
 - **`<AppButton>`**：文字按鈕；`intent`+`size` 為 props，其餘（to/icon/loading/disabled/@click）穿透 UButton。
 - **`<IconButton>`**：icon-only；`icon`+`label`（強制 → aria-label）、固定 44px 觸控框、預設 ghost、**無 size**（觸控底線使 sm/md 同大）。
 - 分段控制（toggle 群）非單顆按鈕，屬待做的 `AppSegmented`；暫以 raw UButton + `eslint-disable` 豁免。

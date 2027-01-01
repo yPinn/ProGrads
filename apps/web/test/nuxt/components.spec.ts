@@ -4,7 +4,20 @@ import { h } from "vue";
 import type { NuxtError } from "#app";
 import ErrorState from "~/components/ErrorState.vue";
 import QueryState from "~/components/QueryState.vue";
+import AppButton from "~/components/AppButton.vue";
 import ErrorPage from "~/error.vue";
+
+describe("AppButton", () => {
+  it("lets design tokens replace Nuxt UI's default size and radius", async () => {
+    const wrapper = await mountSuspended(AppButton, {
+      attrs: { class: "text-title-sm text-default rounded-card" },
+    });
+    const classes = wrapper.get("button").classes();
+    expect(classes).toEqual(expect.arrayContaining(["text-title-sm", "text-default"]));
+    expect(classes).not.toContain("text-sm");
+    expect(classes).not.toContain("rounded-md");
+  });
+});
 
 describe("ErrorState", () => {
   it("renders the failure title and a visitor-facing message", async () => {

@@ -45,6 +45,9 @@
   --container-reading: 52rem;
   --container-page: 80rem;
   --radius-card: 0.375rem; /* aligned with Nuxt UI's --ui-radius */
+  /* One corner radius everywhere: Nuxt UI's larger steps (buttons, alerts, overlays) use it too. */
+  --radius-md: var(--radius-card);
+  --radius-lg: var(--radius-card);
 
   /* Extra breakpoint below Tailwind's sm (40rem) — PaperCard's stacked→side-by-side switch only
      needs ~30rem once the button row is narrow (5/row); bare `sm` would strand ~10rem unused. */
