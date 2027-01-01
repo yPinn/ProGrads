@@ -11,7 +11,14 @@ import { countdown, daysUntil, groupByMonth } from "~/utils/schedule-days";
 
 // Admission events by date: month, day, then that day's events. With `ahead`, the next two weeks
 // (at least the next day with an event) stand out and say how far away they are.
-const props = defineProps<{ items: AdmissionScheduleItem[]; now: number; ahead?: boolean }>();
+const props = defineProps<{
+  items: AdmissionScheduleItem[];
+  now: number;
+  ahead?: boolean;
+  desktop: boolean;
+  highlight: AdmissionScheduleItem[];
+}>();
+const emit = defineEmits<{ preview: [items: AdmissionScheduleItem[]]; locate: [key: string] }>();
 const SOON_DAYS = 14;
 
 const months = computed(() =>
@@ -46,15 +53,31 @@ function timeText(item: AdmissionScheduleItem) {
         <AppListRow
           v-for="day in month.days"
           :key="day.key"
+          :data-start="day.key"
           class="grid grid-cols-[6rem_minmax(0,1fr)] gap-x-4 max-sm:px-4"
           :class="
             day.soon
               ? 'bg-(--surface-card) py-3 first:rounded-t-card last:rounded-b-card'
               : 'py-2.5'
           "
+          @mouseenter="emit('preview', day.items)"
+          @mouseleave="emit('preview', [])"
         >
           <div class="flex flex-wrap items-baseline gap-x-2 self-center">
+            <AppButton
+              v-if="desktop"
+              intent="ghost"
+              class="-mx-1 px-1 py-0 font-semibold tracking-tight tabular-nums"
+              :class="day.soon ? 'text-figure' : 'text-body'"
+              :aria-label="`在月曆查看 ${day.key}`"
+              @focus="emit('preview', day.items)"
+              @blur="emit('preview', [])"
+              @click="emit('locate', day.key)"
+            >
+              <time :datetime="day.key">{{ formatMonthDay(day.at) }}</time>
+            </AppButton>
             <time
+              v-else
               :datetime="day.key"
               class="font-semibold tracking-tight tabular-nums"
               :class="day.soon ? 'text-figure' : 'min-w-11'"
@@ -70,6 +93,10 @@ function timeText(item: AdmissionScheduleItem) {
               v-for="item in day.items"
               :key="`${item.school.slug}-${item.admissionType}-${item.event}-${item.sequence}`"
               class="flex flex-wrap items-center gap-x-3 gap-y-1"
+              :class="
+                highlight.includes(item) &&
+                'rounded-card bg-elevated outline-primary outline outline-offset-2'
+              "
             >
               <PhaseBadge :phase="ADMISSION_EVENT_PHASE[item.event]" class="sm:w-26">{{
                 ADMISSION_EVENT_LABELS[item.event]

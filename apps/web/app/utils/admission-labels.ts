@@ -33,7 +33,7 @@ export const ADMISSION_PHASE_LABELS: Record<AdmissionPhase, string> = {
 };
 
 // Phase colours, shared by the schedule list and the calendar so one hue means one phase in both.
-// Values live in assets/css/schedule-x.css.
+// Values live in assets/css/schedule.css.
 export const phaseColors = (phase: AdmissionPhase) => ({
   main: `var(--schedule-${phase})`,
   container: `var(--schedule-${phase}-container)`,

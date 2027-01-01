@@ -167,15 +167,6 @@ importers:
       '@prograds/shared':
         specifier: workspace:*
         version: link:../../packages/shared
-      '@schedule-x/calendar':
-        specifier: ^4.9.2
-        version: 4.9.2(@preact/signals@2.12.0(preact@10.29.8))(preact@10.29.8)(temporal-polyfill@1.0.9)
-      '@schedule-x/theme-default':
-        specifier: ^4.9.2
-        version: 4.9.2
-      '@schedule-x/vue':
-        specifier: ^4.1.0
-        version: 4.1.0(@schedule-x/calendar@4.9.2(@preact/signals@2.12.0(preact@10.29.8))(preact@10.29.8)(temporal-polyfill@1.0.9))(@schedule-x/date-picker@4.2.0(@preact/signals@2.12.0(preact@10.29.8))(preact@10.29.8))(vue@3.5.48(typescript@6.0.3))
       '@tanstack/vue-query':
         specifier: ^5.109.0
         version: 5.109.0(vue@3.5.48(typescript@6.0.3))
@@ -2536,14 +2527,6 @@ packages:
   '@poppinss/exception@1.2.3':
     resolution: {integrity: sha512-dCED+QRChTVatE9ibtoaxc+WkdzOSjYTKi/+uacHWIsfodVfpsueo3+DKpgU5Px8qXjgmXkSvhXvSCz3fnP9lw==}
 
-  '@preact/signals-core@1.15.0':
-    resolution: {integrity: sha512-iYhZ8rLdxFjzrBhQol4fKeSgYUJzjVEqeYeIJdT6EbcFSOpbMtA6org/SdJ2mBxVqvRJVdRD67SH+kKGpNTlMg==}
-
-  '@preact/signals@2.12.0':
-    resolution: {integrity: sha512-7WhK67IFwHdzpKZftNpzRZWMXq27+sJoP7MtlepdZAMB6UW2U2hQc7mJ5RbtbJem5zzd5EM4+MA/S7Nmu8iQig==}
-    peerDependencies:
-      preact: '>= 10.25.0 || >=11.0.0-0'
-
   '@prisma/adapter-pg@7.10.1':
     resolution: {integrity: sha512-EP9ruPYHjKP80WZlb5qVaEXKgZjJieBFjAxcBtQnDAHD6+16UN4keVmBh6L/RUpuDQT2FQRbvKNgq5d4Ix+IkQ==}
 
@@ -3112,29 +3095,6 @@ packages:
 
   '@scarf/scarf@1.4.0':
     resolution: {integrity: sha512-xxeapPiUXdZAE3che6f3xogoJPeZgig6omHEy1rIY5WVsB3H2BHNnZH+gHG6x91SCWyQCzWGsuL2Hh3ClO5/qQ==}
-
-  '@schedule-x/calendar@4.9.2':
-    resolution: {integrity: sha512-PLWU6D24s4XGCbdbyu9zSyk4FkoBrEwD4el4x2MM2/Rld4ctW5CEGbJM0L+pX8pDNmuhwRUFVEUQl0IJU8n77A==}
-    peerDependencies:
-      '@preact/signals': ^2.0.2
-      preact: ^10.19.2
-      temporal-polyfill: 0.3.2
-
-  '@schedule-x/date-picker@4.2.0':
-    resolution: {integrity: sha512-qgGgG3+MccTCLd2Acw1hGpDWOrlsrFMvG75lScsNi6KHwVIHc2ckKUmV8rhe0ObvbHZqOKM6YQmAJO0lkMyW/w==}
-    peerDependencies:
-      '@preact/signals': ^2.0.2
-      preact: ^10.19.2
-
-  '@schedule-x/theme-default@4.9.2':
-    resolution: {integrity: sha512-upBgC+46I+kYoCgvENMfS7nV7XXdMpd7h5BuJ3l8jc3ycNQnCZBOlCUEAZEw6csQaxOUDSl2FmT9B2DeiIQk2A==}
-
-  '@schedule-x/vue@4.1.0':
-    resolution: {integrity: sha512-PYOkl28cgJVS6RLidbE2cbrS8cns2xxnqjfdmWTUu6AW/UmB5JTcy1g5okeCMTVKAURpcB6rHj+LoXMdhbDhFQ==}
-    peerDependencies:
-      '@schedule-x/calendar': ^3.4.0 || ^4.0.0
-      '@schedule-x/date-picker': 4.2.0
-      vue: ^3
 
   '@shikijs/core@4.8.3':
     resolution: {integrity: sha512-gMEJ06JRc3ENitcN/z47h/G1FhgqYmQx9CR67ByAfLW4sUXeXkMDW25N/BPSo/IhQKZpXN2ZtQ2V3JzYr8upSw==}
@@ -7273,14 +7233,6 @@ packages:
   powershell-utils@0.2.1:
     resolution: {integrity: sha512-C+y9x90UElAddDZmV4qOx9W53B61PO7cIqWz2dQsWlwswuq4mr8NEwytdGKboYbQlGZ3awrkTeNvcZiZNHnQ8A==}
     engines: {node: '>=20'}
-
-  preact@10.29.8:
-    resolution: {integrity: sha512-ej2aVZ+vZ8WO7tvlQWRM9N63A0KzF9q4mWJfDUHgYaIofWY9hu74QdnQrjoPMmZi2/nZ5gN0bJCQF49xQqx09Q==}
-    peerDependencies:
-      preact-render-to-string: '>=5'
-    peerDependenciesMeta:
-      preact-render-to-string:
-        optional: true
 
   prelude-ls@1.2.1:
     resolution: {integrity: sha512-vkcDPrRZo1QZLbn5RLGPpg/WmIQ65qoWWhcGKf/b5eplkkarX0m9z8ppCat4mlOqUsWpyNuYgO3VRyrYHSzX5g==}
@@ -11782,13 +11734,6 @@ snapshots:
 
   '@poppinss/exception@1.2.3': {}
 
-  '@preact/signals-core@1.15.0': {}
-
-  '@preact/signals@2.12.0(preact@10.29.8)':
-    dependencies:
-      '@preact/signals-core': 1.15.0
-      preact: 10.29.8
-
   '@prisma/adapter-pg@7.10.1':
     dependencies:
       '@prisma/driver-adapter-utils': 7.10.1
@@ -12201,25 +12146,6 @@ snapshots:
     optional: true
 
   '@scarf/scarf@1.4.0': {}
-
-  '@schedule-x/calendar@4.9.2(@preact/signals@2.12.0(preact@10.29.8))(preact@10.29.8)(temporal-polyfill@1.0.9)':
-    dependencies:
-      '@preact/signals': 2.12.0(preact@10.29.8)
-      preact: 10.29.8
-      temporal-polyfill: 1.0.9
-
-  '@schedule-x/date-picker@4.2.0(@preact/signals@2.12.0(preact@10.29.8))(preact@10.29.8)':
-    dependencies:
-      '@preact/signals': 2.12.0(preact@10.29.8)
-      preact: 10.29.8
-
-  '@schedule-x/theme-default@4.9.2': {}
-
-  '@schedule-x/vue@4.1.0(@schedule-x/calendar@4.9.2(@preact/signals@2.12.0(preact@10.29.8))(preact@10.29.8)(temporal-polyfill@1.0.9))(@schedule-x/date-picker@4.2.0(@preact/signals@2.12.0(preact@10.29.8))(preact@10.29.8))(vue@3.5.48(typescript@6.0.3))':
-    dependencies:
-      '@schedule-x/calendar': 4.9.2(@preact/signals@2.12.0(preact@10.29.8))(preact@10.29.8)(temporal-polyfill@1.0.9)
-      '@schedule-x/date-picker': 4.2.0(@preact/signals@2.12.0(preact@10.29.8))(preact@10.29.8)
-      vue: 3.5.48(typescript@6.0.3)
 
   '@shikijs/core@4.8.3':
     dependencies:
@@ -17270,8 +17196,6 @@ snapshots:
   postgres@3.4.7: {}
 
   powershell-utils@0.2.1: {}
-
-  preact@10.29.8: {}
 
   prelude-ls@1.2.1: {}
 

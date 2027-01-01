@@ -1,0 +1,29 @@
+/* Admission phase colours shared by the calendar and list. */
+:root {
+  --schedule-registration: #4d5f86;
+  --schedule-registration-container: #c7d0e2;
+  --schedule-registration-on-container: #253047;
+  --schedule-exam: #9c4540;
+  --schedule-exam-container: #e9cbc2;
+  --schedule-exam-on-container: #4f1d18;
+  --schedule-selection: #8f7c38;
+  --schedule-selection-container: #e2dbc0;
+  --schedule-selection-on-container: #43370c;
+  --schedule-result: #4c6941;
+  --schedule-result-container: #c7d4c3;
+  --schedule-result-on-container: #24361e;
+}
+.dark {
+  --schedule-registration: #8e9ec0;
+  --schedule-registration-container: #35456a;
+  --schedule-registration-on-container: #e1e5ee;
+  --schedule-exam: #e08c86;
+  --schedule-exam-container: #623832;
+  --schedule-exam-on-container: #f3dcd6;
+  --schedule-selection: #c6b782;
+  --schedule-selection-container: #534a2b;
+  --schedule-selection-on-container: #edeadd;
+  --schedule-result: #8ea785;
+  --schedule-result-container: #364c33;
+  --schedule-result-on-container: #e1e8df;
+}

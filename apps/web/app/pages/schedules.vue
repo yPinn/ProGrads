@@ -1,5 +1,18 @@
 <script setup lang="ts">
-import { computed, onMounted } from "vue";
+import {
+  computed,
+  defineAsyncComponent,
+  onBeforeUnmount,
+  onMounted,
+  ref,
+  shallowRef,
+  useTemplateRef,
+  watch,
+} from "vue";
+import type { AdmissionScheduleItem } from "@prograds/shared";
+import ScheduleCalendarSkeleton from "~/components/ScheduleCalendarSkeleton.vue";
+import type { CalendarDay } from "~/utils/schedule-calendar";
+import { dayKey } from "~/utils/format";
 import { useRoute, useRouter } from "vue-router";
 import { useSchedules } from "~/composables/useSchedules";
 import { useSchools } from "~/composables/useSchools";
@@ -56,12 +69,69 @@ const items = computed(() =>
 
 // Shared with the server render, then corrected: the page may have been cached for a while.
 const now = useState("schedules-now", () => Date.now());
-onMounted(() => {
+const today = computed(() => dayKey(now.value));
+let timer: ReturnType<typeof setTimeout>;
+function syncClock() {
+  clearTimeout(timer);
   now.value = Date.now();
+  const midnight = Date.parse(`${today.value}T00:00:00+08:00`);
+  timer = setTimeout(syncClock, midnight + 86_400_000 - now.value);
+}
+const mounted = ref(false);
+onMounted(() => {
+  mounted.value = true;
+  syncClock();
+  document.addEventListener("visibilitychange", syncClock);
+});
+onBeforeUnmount(() => {
+  clearTimeout(timer);
+  document.removeEventListener("visibilitychange", syncClock);
 });
 const split = computed(() => splitByToday(items.value, now.value));
 
 const wide = useWideScreen();
+const desktop = computed(() => mounted.value && wide.value);
+const MonthGrid = defineAsyncComponent({
+  loader: () => import("~/components/ScheduleCalendar.vue"),
+  loadingComponent: ScheduleCalendarSkeleton,
+  delay: 0,
+});
+const calendar = useTemplateRef<{ focusDate: (key: string) => void }>("calendar");
+const list = useTemplateRef<HTMLElement>("list");
+const past = useTemplateRef<HTMLDetailsElement>("past");
+const names = computed(
+  () =>
+    new Map(
+      (schools.value ?? []).flatMap((school) =>
+        school.shortName ? [[school.slug, school.shortName] as const] : [],
+      ),
+    ),
+);
+const highlight = shallowRef<AdmissionScheduleItem[]>([]);
+const preview = shallowRef<AdmissionScheduleItem[]>([]);
+watch([items, desktop], () => {
+  highlight.value = preview.value = [];
+});
+const listProps = computed(() => ({
+  now: now.value,
+  desktop: desktop.value,
+  highlight: highlight.value,
+  onPreview: (items: AdmissionScheduleItem[]) => {
+    preview.value = items;
+  },
+  onLocate: (key: string) => calendar.value?.focusDate(key),
+}));
+
+function locate(day: CalendarDay) {
+  // Ongoing events have a list row only on their start date, possibly in another month.
+  const target = day.items.find((item) => dayKey(item.at) === day.key) ?? day.items[0];
+  if (!target) return;
+  if (past.value && split.value.past.includes(target)) past.value.open = true;
+  const section = split.value.past.includes(target) && past.value ? past.value : list.value;
+  section
+    ?.querySelector<HTMLElement>(`[data-start="${dayKey(target.at)}"]`)
+    ?.scrollIntoView({ block: "center" });
+}
 </script>
 
 <template>
@@ -88,13 +158,16 @@ const wide = useWideScreen();
       @retry="refetch"
     >
       <template #loading>
-        <AppList as="div" class="lg:w-1/2">
-          <div v-for="n in 6" :key="n" class="flex items-center gap-4 px-5 py-4">
-            <USkeleton class="h-7 w-14 shrink-0" />
-            <USkeleton class="h-5 w-16" />
-            <USkeleton class="h-4 w-40" />
-          </div>
-        </AppList>
+        <div class="schedule-layout">
+          <AppList as="div">
+            <div v-for="n in 6" :key="n" class="flex items-center gap-4 px-5 py-4">
+              <USkeleton class="h-7 w-14 shrink-0" />
+              <USkeleton class="h-5 w-16" />
+              <USkeleton class="h-4 w-40" />
+            </div>
+          </AppList>
+          <ScheduleCalendarSkeleton />
+        </div>
       </template>
 
       <template #empty>
@@ -117,34 +190,52 @@ const wide = useWideScreen();
         </template>
       </template>
 
-      <div class="grid gap-8 lg:grid-cols-2 lg:items-start">
-        <div class="min-w-0 space-y-6">
+      <div class="schedule-layout">
+        <div ref="list" class="min-w-0 space-y-6">
           <!-- A finished season has nothing ahead, so its dates are shown without the fold. -->
-          <ScheduleList v-if="!split.ahead.length" :items="split.past" :now="now" />
+          <ScheduleList v-if="!split.ahead.length" :items="split.past" v-bind="listProps" />
           <template v-else>
-            <details v-if="split.past.length">
+            <details v-if="split.past.length" ref="past">
               <summary
                 class="focus-ring text-muted text-small hover:text-default w-fit cursor-pointer select-none"
               >
                 已過去 {{ split.past.length }} 筆
               </summary>
-              <ScheduleList :items="split.past" :now="now" class="mt-4" />
+              <ScheduleList :items="split.past" v-bind="listProps" class="mt-4" />
             </details>
-            <ScheduleList :items="split.ahead" :now="now" ahead />
+            <ScheduleList :items="split.ahead" v-bind="listProps" ahead />
           </template>
         </div>
 
         <!-- A month grid needs width, so narrow screens get the list alone and never load it. -->
-        <ClientOnly>
-          <RenderBoundary v-if="wide" label="月曆">
-            <LazyScheduleCalendar
-              :key="year"
-              :items="items"
-              class="sticky top-[calc(var(--spacing-nav)+1.5rem)]"
-            />
-          </RenderBoundary>
-        </ClientOnly>
+        <RenderBoundary v-if="desktop" label="月曆">
+          <MonthGrid
+            ref="calendar"
+            :key="year"
+            :items="items"
+            :today="today"
+            :names="names"
+            :preview="preview"
+            class="sticky top-[calc(var(--spacing-nav)+1.5rem)]"
+            @highlight="highlight = $event"
+            @locate="locate"
+          />
+        </RenderBoundary>
+        <ScheduleCalendarSkeleton v-else-if="!mounted" />
       </div>
     </QueryState>
   </UContainer>
 </template>
+
+<style scoped>
+.schedule-layout {
+  display: grid;
+  align-items: start;
+  gap: clamp(1rem, 8vw - 4rem, 2rem);
+}
+@media (min-width: 64rem) {
+  .schedule-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(32rem, 1fr);
+  }
+}
+</style>

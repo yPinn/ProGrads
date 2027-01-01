@@ -6,12 +6,12 @@ Nuxt UI v4 + Tailwind v4；設計 token 以 `@theme` 定義、經 utility 消費
 
 ## Token 分層（`app/assets/css/`）
 
-- `main.css`：分層入口，只做 `@import` 排序（tailwindcss → typography plugin → `@nuxt/ui` → tokens → semantic → base → components → schedule-x），順序即 cascade 順序，不放實際規則。
+- `main.css`：分層入口，只做 `@import` 排序（tailwindcss → typography plugin → `@nuxt/ui` → tokens → semantic → base → components → schedule），順序即 cascade 順序，不放實際規則。
 - `tokens.css`（`@theme`）：字級/間距/圓角/容器/動效 → `text-body`、`p-card`、`rounded-card`、`max-w-reading`、`min-h-touch`、`--spacing-nav`（nav 高度單一真相，header 與其下 sticky bar 共用）。**卷/卡/頁層級走 token utility、勿裸數值**；子元件微間距可用原生 Tailwind。圓角全站只有一種，`rounded-md`／`rounded-lg` 也指向 `--radius-card`。
 - `semantic.css`：色彩角色 `--ui-*`（`bg-default`/`text-muted`/`text-dimmed`…），light=`:root`、dark=`.dark`；`text-dimmed` 僅在基底 `bg`／抬升的 `card` 上達 WCAG AA（4.96:1／5.88:1），在更深的 `bg-elevated`/`bg-accented` 上不達標（4.22:1 light／4.01:1 dark）——該用 `text`/`text-muted`。`--board*` 為黑板面。
 - `base.css`：全域元素 + a11y（reduce-motion、隱藏捲軸、按鈕與導覽 `select-none` + iOS `tap-highlight`/`touch-action`）。
 - `components.css`：跨頁共用 class（`.focus-ring`、`.marker` 螢光筆、`.pen` 筆跡、頁面轉場 `.page-*`/`.fade-*`）；也放 `@tailwindcss/typography` 的 `.prose` 色彩映射（unlayered，覆蓋 plugin 預設色，接到 `--ui-*`）。
-- `schedule-x.css`：月曆外觀，以及各招生階段的事件色（`--schedule-*`，隨明暗切換，清單與月曆共用）。
+- `schedule.css`：各招生階段的日程色（`--schedule-*`，隨明暗切換，清單與月曆共用）。
 - `app/app.config.ts`：Nuxt UI 元件的全站預設（觸控高度、標籤字級）。**新增字級、圓角或間距 token 時，要同步登記到這裡的 `twMergeConfig`**，否則 class 傳進 Nuxt UI 元件時會被當成衝突而丟掉。
 - 色值的真相來源是 `design/tokens.json`，CSS 為手動鏡像；修改時依[改色流程](../apps/web/design/README.md)進行。
 
@@ -48,6 +48,18 @@ Nuxt UI v4 + Tailwind v4；設計 token 以 `@theme` 定義、經 utility 消費
 ## 尺寸分級
 
 版面只在 1024px（`lg`）換一次。以上提供左右兩欄、系所側欄與並排對照；以下是單欄，只留查詢與練題的主要流程，需要寬度的功能（並排對照、招生月曆）直接不提供，不做縮小版，用 `useWideScreen()` 判斷。功能的開關寫在網址裡時，網址保留使用者的選擇，螢幕變寬後自動恢復。
+
+## 招生日程月曆
+
+考生可在月曆上比對各校筆試日期。清單和月曆共用台北日期與四個階段色。藍色筆圈標示今天，框線與底色標示選取或對照的日期。筆試另加粗並列出每所學校，校數只代表當天有筆試的學校數。
+
+日期格、當日明細與螢幕閱讀器依相同順序呈現日程。優先順序為筆試、報名截止與繳件截止（同順位）、放榜、面試、報名開始、初選名單、准考證、報到、帳號開通。同順位保留資料順序。
+
+同日、同類、同為單日或區間起日、迄日的日程合併顯示。報名截止與繳件截止只有在學校完全相同時合併。跨日筆試每天列出，其他區間用「起」「迄」和中間的細線連接。
+
+日程名稱只在頓號後或空格處換行。校名依資料順序橫排，正式簡稱不可拆開。缺少簡稱時去掉校名前的「國立」，只有超過格寬的校名才分兩行。單校一定列出校名，多校從兩校起標示校數，同校多梯只算一校。除筆試外，多校名稱放不下時只列校數。未列出的日程以原始筆數計。
+
+選取日期會定位左欄，並在明細中依日程類型逐筆列出完整資料。選取清單日期可回到月曆。鍵盤可用方向鍵移動日期、Home／End 到週首或週末、Page Up／Page Down 換月、Enter 或空白鍵開啟明細、Escape 關閉。螢幕閱讀器可讀取區間、校數與學校全名。
 
 ## 文字能否選取
 

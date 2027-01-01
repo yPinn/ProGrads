@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Component-level error boundary for heavy third-party render trees (Schedule-X calendar,
+// Component-level error boundary for complex render trees (admission calendar,
 // MDC/KaTeX markdown). error.vue only catches fatal/SSR errors and replaces the whole app; a
 // *client* render crash inside one of these widgets would otherwise blank the page. This isolates
 // the crash to its own subtree, so the rest of the page — nav, other content — survives.

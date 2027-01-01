@@ -177,17 +177,15 @@ export default defineNuxtConfig({
   },
   vite: {
     // Pre-bundle deps Vite would otherwise discover mid-session (MDC math plugins, vue-query,
-    // schema-org, and the Schedule-X calendar + its temporal polyfill, which only load on
+    // schema-org, and the Temporal polyfill, which only loads on
     // /schedules) so dev doesn't trigger a re-optimize page reload.
     optimizeDeps: {
       include: [
-        "@schedule-x/calendar",
-        "@schedule-x/vue",
         "@tanstack/vue-query",
         "@unhead/schema-org/vue",
         "rehype-katex",
         "remark-math",
-        "temporal-polyfill/global",
+        "temporal-polyfill",
       ],
     },
   },
