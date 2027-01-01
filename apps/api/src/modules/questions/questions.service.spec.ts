@@ -14,7 +14,7 @@ const school = {
   shortName: "政大",
   admissionsUrl: null,
 };
-const dept = { id: "d1", slug: "cs", name: "資訊科學系", schoolId: "s1", trackId: "t1" };
+const dept = { id: "d1", slug: "cs", name: "資訊工程學系", schoolId: "s1", trackId: "t1" };
 const subjectLink = { subject: { id: "subj1", slug: "calculus", name: "微積分" } };
 
 describe("QuestionsService.getQuestions", () => {
@@ -45,7 +45,7 @@ describe("QuestionsService.getQuestions", () => {
     expect(findMany).toHaveBeenCalledWith({ subject: "calculus" }, 2, 20);
     expect(result.meta).toEqual({ page: 2, pageSize: 20, total: 42 });
     expect(result.data[0]?.examSubject.departments).toEqual([
-      { id: "d1", slug: "cs", name: "資訊科學系", schoolId: "s1", trackId: "t1" },
+      { id: "d1", slug: "cs", name: "資訊工程學系", schoolId: "s1", trackId: "t1" },
     ]);
     expect(result.data[0]?.exam.school).toEqual(school);
     expect(result.data[0]?.subjects).toEqual([{ id: "subj1", slug: "calculus", name: "微積分" }]);
@@ -397,7 +397,7 @@ describe("QuestionsService.getQuestion", () => {
     expect(detail.prev).toEqual({ externalId: "Q-0", number: "0" });
     expect(detail.next).toEqual({ externalId: "Q-2", number: "2" });
     expect(detail.examSubject.departments).toEqual([
-      { id: "d1", slug: "cs", name: "資訊科學系", schoolId: "s1", trackId: "t1" },
+      { id: "d1", slug: "cs", name: "資訊工程學系", schoolId: "s1", trackId: "t1" },
     ]);
   });
 

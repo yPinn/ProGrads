@@ -1,12 +1,8 @@
 import type { PrismaClient } from "../../generated/client/client.ts";
 
-// Schools + 研究所 (graduate institutes)：四大(台清交成)+政大+四中(中央中山中興中正)。
-// 以研究所/碩士班為單位（大學部不計）；同學院考科相近的所一併歸入對應 track
-// （資工群→cs、電機群→ee、資管→info-mgmt）。名稱/縮寫 2026-06 逐校官網查證。
-// dept slug 同校內唯一、反映各校官方英文名（故資工系 csie/cs/cse 因校而異）。
-// 政大無工學院故無 ee 群；清大無資管系（isa 歸 cs 群）。
-// 管理/商學院核心系所已納入四大(台清交成)+四中(中央/中山/中興/中正)（師資軸；考科軸暫未涵蓋
-// → 對應 track 尚未連 subjects；PAM 等就近歸類 business-admin）。政大覆蓋整個商學院（本無工學院）。
+// Use the latest announced graduate admissions names for all years (116 as of 2027-01-01).
+// School and department slugs are stable content keys, even when a program is renamed.
+// Tracks group related exams and may also cover departments listed only for faculty.
 
 type DeptSeed = { slug: string; name: string; track: string };
 
@@ -35,7 +31,8 @@ export const SCHOOLS: {
       { slug: "photonics", name: "光電工程學研究所", track: "ee" },
       { slug: "im", name: "資訊管理學系", track: "info-mgmt" },
       // 管理學院 (師資軸擴充; 考科軸暫未涵蓋)
-      { slug: "ba", name: "工商管理學系暨商學研究所", track: "business-admin" },
+      // 2027-01-01 https://exam.aca.ntu.edu.tw/grab/Brochure/detail
+      { slug: "ba", name: "商學研究所", track: "business-admin" },
       { slug: "accounting", name: "會計學系", track: "business-admin" },
       { slug: "finance", name: "財務金融學系", track: "finance" },
       { slug: "ib", name: "國際企業學系", track: "intl-business" },
@@ -74,7 +71,8 @@ export const SCHOOLS: {
       { slug: "cse", name: "資訊科學與工程研究所", track: "cs" },
       { slug: "net", name: "網路工程研究所", track: "cs" },
       { slug: "mm", name: "多媒體工程研究所", track: "cs" },
-      { slug: "dsci", name: "資料科學與工程研究所", track: "cs" },
+      // 2027-01-01 https://admission.cs.nycu.edu.tw/admission/345
+      { slug: "dsci", name: "數據科學與工程研究所", track: "cs" },
       { slug: "isec", name: "資訊安全研究所", track: "cs" },
       // 電機學院
       { slug: "ee", name: "電機工程學系", track: "ee" },
@@ -102,14 +100,16 @@ export const SCHOOLS: {
       { slug: "csie", name: "資訊工程學系", track: "cs" },
       { slug: "ee", name: "電機工程學系", track: "ee" },
       { slug: "micro", name: "微電子工程研究所", track: "ee" },
-      { slug: "cce", name: "電腦與通信工程研究所", track: "ee" }, // 電機學院；含通訊/計算機考科
+      // 2027-01-01 https://adms-acad.ncku.edu.tw/p/406-1044-227324%2Cr2763.php?Lang=zh-tw
+      { slug: "cce", name: "通訊工程研究所", track: "ee" },
       { slug: "iim", name: "資訊管理研究所", track: "info-mgmt" },
       // 管理學院 (師資軸擴充; 考科軸暫未涵蓋)
       { slug: "ba", name: "企業管理學系", track: "business-admin" },
       { slug: "accounting", name: "會計學系", track: "business-admin" },
       { slug: "finance", name: "財務金融研究所", track: "finance" },
       { slug: "ib", name: "國際企業研究所", track: "intl-business" },
-      { slug: "stat", name: "統計學系", track: "stat" },
+      // 2027-01-01 https://adms-acad.ncku.edu.tw/p/406-1044-227324%2Cr2763.php?Lang=zh-tw
+      { slug: "stat", name: "統計與資料科學學系", track: "stat" },
       { slug: "tm", name: "交通管理科學系", track: "ind-mgmt" },
     ],
   },
@@ -122,7 +122,8 @@ export const SCHOOLS: {
     // 2027-01-01 https://www.nccu.edu.tw/p/403-1000-122.php?Lang=zh-tw
     admissionsUrl: "https://www.nccu.edu.tw/p/403-1000-122.php?Lang=zh-tw",
     departments: [
-      { slug: "cs", name: "資訊科學系", track: "cs" }, // 資科系，官方英文 Computer Science
+      // 2027-01-01 https://www.cs.nccu.edu.tw/csnccu/web/enrollment/enrollment_in.jsp?dm_no=DM1555054693539&np_no=NP1793242971484
+      { slug: "cs", name: "資訊工程學系", track: "cs" },
       { slug: "mis", name: "資訊管理學系", track: "info-mgmt" },
       // 商學院 + 數理（招生情報涵蓋；track 取最近的既有分類）。
       { slug: "math", name: "應用數學系", track: "math" },
@@ -131,7 +132,8 @@ export const SCHOOLS: {
       { slug: "finance", name: "財務管理學系", track: "finance" },
       { slug: "accounting", name: "會計學系", track: "business-admin" },
       { slug: "stat", name: "統計學系", track: "stat" },
-      { slug: "mba", name: "企業管理研究所", track: "business-admin" },
+      // 2027-01-01 https://mecas.nccu.edu.tw/upload/48/doc/43671/116%E7%A2%A9%E7%8F%AD%E7%B0%A1%E7%AB%A0.pdf#page=75
+      { slug: "mba", name: "企業管理研究所（MBA 學位學程）", track: "business-admin" },
       { slug: "rmi", name: "風險管理與保險學系", track: "finance" },
       { slug: "tiipm", name: "科技管理與智慧財產研究所", track: "ind-mgmt" },
       // 文學院（招生情報 + 考科軸全涵蓋，見 admissions/2026/nccu/departments.yml）。

@@ -8,7 +8,7 @@ function makeService(repo: Partial<ExamsRepository>) {
 }
 
 const school = { id: "s1", slug: "nccu", name: "國立政治大學" };
-const deptA = { id: "d1", slug: "cs", name: "資訊科學系", schoolId: "s1", trackId: "t1" };
+const deptA = { id: "d1", slug: "cs", name: "資訊工程學系", schoolId: "s1", trackId: "t1" };
 const deptB = { id: "d2", slug: "math", name: "應用數學系", schoolId: "s1", trackId: "t2" };
 
 describe("ExamsService.getExams", () => {
@@ -73,7 +73,7 @@ describe("ExamsService.getExam", () => {
       licenseStatus: "LICENSED",
       sourceUrl: "https://example.edu/es1",
       subjects: [{ id: "subj1", slug: "calculus", name: "微積分" }],
-      departments: [{ id: "d1", slug: "cs", name: "資訊科學系", schoolId: "s1", trackId: "t1" }],
+      departments: [{ id: "d1", slug: "cs", name: "資訊工程學系", schoolId: "s1", trackId: "t1" }],
     });
   });
 });

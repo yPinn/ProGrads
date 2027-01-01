@@ -14,7 +14,7 @@ const school = {
   shortName: "政大",
   admissionsUrl: "https://www.nccu.edu.tw/p/403-1000-122.php?Lang=zh-tw",
 };
-const dept = { id: "d1", slug: "cs", name: "資訊科學系", schoolId: "s1", trackId: "t1" };
+const dept = { id: "d1", slug: "cs", name: "資訊工程學系", schoolId: "s1", trackId: "t1" };
 
 describe("SchoolsService.getSchools", () => {
   it("maps each school to the bare contract shape", async () => {
@@ -42,7 +42,7 @@ describe("SchoolsService.getSchool", () => {
     expect(findSchoolBySlug).toHaveBeenCalledWith("nccu");
     expect(result).toEqual({
       ...school,
-      departments: [{ id: "d1", slug: "cs", name: "資訊科學系", schoolId: "s1", trackId: "t1" }],
+      departments: [{ id: "d1", slug: "cs", name: "資訊工程學系", schoolId: "s1", trackId: "t1" }],
     });
   });
 });
@@ -59,7 +59,7 @@ describe("SchoolsService.getDepartments", () => {
       {
         id: "d1",
         slug: "cs",
-        name: "資訊科學系",
+        name: "資訊工程學系",
         schoolId: "s1",
         trackId: "t1",
         school,
