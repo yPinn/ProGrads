@@ -30,14 +30,23 @@ main() {
   status=$("${compose[@]}" run --rm --no-deps -T api pnpm --filter @prograds/db exec prisma migrate status 2>&1 </dev/null) || true
   if grep -q "not yet been applied" <<<"$status"; then
     echo "$status" >&2
-    echo "Stopped before switching: back up and migrate first, see deploy/README.md." >&2
-    exit 1
+    # release.sh --migrate passes the dump it has just made.
+    if [[ ! -s ${MIGRATE_AFTER_BACKUP:-} ]]; then
+      echo "Stopped before switching: run release.sh --migrate to back up and migrate, see deploy/README.md." >&2
+      exit 1
+    fi
+    "${compose[@]}" run --rm --no-deps -T api pnpm --filter @prograds/db db:deploy </dev/null
   fi
   # Exits non-zero for other reasons too, such as a rollback, so only an unreachable database is fatal.
   grep -q "migrations\{0,1\} found" <<<"$status" || { echo "$status" >&2; exit 1; }
 
   echo "Switching from $previous to $commit. To go back, run this script with: $previous"
-  "${compose[@]}" up -d --no-deps --no-build --wait api
+  if ! "${compose[@]}" up -d --no-deps --no-build --wait api; then
+    "${compose[@]}" logs --tail 50 api >&2 || true
+    echo "$commit is unhealthy. Going back to $previous." >&2
+    PROGRADS_API_IMAGE="prograds-api:git-$previous" "${compose[@]}" up -d --no-deps --no-build --wait api
+    exit 3
+  fi
   sed -i.bak "s|^PROGRADS_API_IMAGE=.*|PROGRADS_API_IMAGE=$PROGRADS_API_IMAGE|" "$env_file"
   echo "Released $commit."
 }

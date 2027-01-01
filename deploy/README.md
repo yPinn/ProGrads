@@ -1,6 +1,6 @@
-# deploy — 正式環境的 API 部署與修正
+# deploy — 正式環境的發布、退回與還原
 
-前端推上 `main` 就會自動上線；**API 要在正式主機上手動部署**。拓樸與原理見 [docs/01-architecture.md](../docs/01-architecture.md) §部署拓樸。
+前端推上 `main` 就會自動上線。API 與內容由「發布」流程更新：在 GitHub 觸發，由正式主機（Mac）執行 [release.sh](release.sh)。拓樸與原理見 [docs/01-architecture.md](../docs/01-architecture.md) §部署拓樸。
 
 ## 主機上的結構
 
@@ -8,32 +8,55 @@
 ~/ProGrads/
 ├─ .env.production          密碼與目前使用的映像（PROGRADS_API_IMAGE），只存在主機上
 ├─ .env.production.bak      上一次部署前的備份
-└─ releases/<commit>/       每個版本一份原始碼，<commit> 為 12 碼
+├─ .last-api-release        發布流程上次部署的版本
+├─ .last-sync               上次同步的內容與 API 版本
+├─ backups/                 每次同步前的資料庫備份，保留最新 14 份
+├─ releases/<commit>/       每個版本一份原始碼，<commit> 為 12 碼
+└─ source/                  用來比對版本差異的原始碼
 ```
 
 映像命名為 `prograds-api:git-<commit>`，容器屬於 Compose 專案 `prograds-prod`。資料庫放在獨立的 volume，部署 API 不會動到它。
 
-## 改了什麼，要做什麼
+## 發布
 
-| 改動                                                           | 動作                                          |
-| -------------------------------------------------------------- | --------------------------------------------- |
-| `apps/web`                                                     | 推上 `main`，自動上線                         |
-| `apps/api`、`packages/*`、`deploy/` 的映像或 Compose、依賴升級 | 推上 `main`，再[部署 API](#部署-api)          |
-| `packages/db` 有新的 migration                                 | 部署 API，並[套用 migration](#套用-migration) |
-| 題目、招生、師資內容，或 seed                                  | [更新內容](#更新內容)                         |
-| 只改文件                                                       | 不需部署                                      |
+在私有內容 repo 的 Actions → Release 執行。發布流程依序做兩件事，沒有變動就略過：
 
-前端與 API 不會同時上線：推上 `main` 後前端先更新，API 要等手動部署。同時改兩邊時，新前端必須能搭配舊 API 運作，否則先推 API 的改動並部署，再推前端。
+1. **API**：找出 `main` 上最新一個 CI 通過的 commit。映像的內容有變才部署，建置期間舊版照常服務，切換時中斷數秒。
+2. **內容**：先備份，把備份還原到暫存資料庫並在那裡演練 seed 與同步，都沒問題才同步正式資料庫。頁面最長約 1 小時後才會顯示新內容，因為 API 回應有邊緣快取。
 
-## 部署 API
+| 觸發方式                   | 時機                                                   |
+| -------------------------- | ------------------------------------------------------ |
+| 內容推上 `main` 且驗證通過 | 自動，需開啟自動發布                                   |
+| 每 30 分鐘檢查一次         | 自動，需開啟自動發布；API 與 seed 的改動由此上線       |
+| 按 Run workflow            | 隨時                                                   |
+| 在主機終端機執行（備援）   | GitHub 或執行機故障時，見[在主機上執行](#在主機上執行) |
 
-先確認該 commit 的 CI 已通過，再於主機的終端機執行（在哪個目錄都可以）：
+**自動發布的開關**是內容 repo 的 Actions 變數 `AUTO_RELEASE`（Settings → Secrets and variables → Actions → Variables），值為 `true` 時才會自動執行。要暫停就改成其他值，手動按鈕不受影響。
+
+### 需要你確認的情況
+
+流程會停下並顯示失敗，正式環境維持原狀。看過紀錄後，按 Run workflow 並勾選對應選項：
+
+| 停下的原因                       | 選項                                                   |
+| -------------------------------- | ------------------------------------------------------ |
+| 有未套用的 migration             | 套用資料庫結構變更。會先備份再套用                     |
+| 同步會讓某張資料表少超過 5% 的列 | 允許同步刪除超過 5% 的資料。紀錄會列出資料表與前後筆數 |
+
+前端與 API 不會同時上線：推上 `main` 後前端先更新。同時改兩邊時，新前端必須能搭配舊 API 運作，否則先推 API 的改動並發布，再推前端。
+
+### 在主機上執行
+
+效果與按鈕相同，選項為 `--migrate` 與 `--allow-deletes`。內容取自 `~/ProGrads-content`：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/yPinn/ProGrads/main/deploy/release-api.sh | bash
+curl -fsSL https://raw.githubusercontent.com/yPinn/ProGrads/main/deploy/release.sh | bash
 ```
 
-[release-api.sh](release-api.sh) 會取得最新的 `main`、建置映像、檢查 migration、換上新容器，等健康檢查通過才更新 `.env.production`。建置期間舊版照常服務，切換時會中斷數秒。看到 `Released <commit>.` 才算完成。
+第一次使用要先下載內容 repo。它是私有的，主機需有 GitHub 讀取權限：
+
+```bash
+GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/yPinn/ProGrads-content.git ~/ProGrads-content
+```
 
 ### 確認已上線
 
@@ -46,55 +69,43 @@ curl -s https://prograds-api.llazypilot.com/api/v1/stats
 
 ## 退回舊版
 
-把第一行換成要退回的版本（12 碼）。腳本切換前會印出上一版的編號，也可以用 `docker images prograds-api` 查。映像還在就不必重新建置，約 20 秒完成。
+在 Run workflow 的「退回這個版本」填入 12 碼 commit。切換前的紀錄會印出上一版的編號，也可以用 `docker images prograds-api` 查。映像還在就不必重新建置，約 20 秒完成。在主機上則執行：
 
 ```bash
 C=0123456789ab
 curl -fsSL https://raw.githubusercontent.com/yPinn/ProGrads/main/deploy/release-api.sh | bash -s -- "$C"
 ```
 
-退回只換程式，不會還原資料庫。
+退回只換程式，不會還原資料庫。之後的自動發布不會把它換回來，直到 `main` 的 API 程式再有變動。
 
-## 套用 migration
+## 還原資料庫
 
-有未套用的 migration 時，腳本會在切換前停止，舊版繼續服務。先備份再套用，備份失敗就不會往下執行。完成後重跑部署指令：
-
-```bash
-cd ~/ProGrads
-C=$(git ls-remote https://github.com/yPinn/ProGrads.git refs/heads/main | cut -c1-12)
-docker exec prograds-prod-postgres-1 pg_dump -U prograds -Fc prograds > "backup-$(date +%Y%m%d-%H%M).dump" &&
-PROGRADS_API_IMAGE=prograds-api:git-$C docker compose --env-file .env.production -f "releases/$C/deploy/compose.prod.yaml" run --rm --no-deps api pnpm --filter @prograds/db db:deploy
-```
-
-`C` 取的是最新的 `main`，與部署腳本的預設相同；部署的是指定版本時，改成那個編號。
-
-需要還原時，把第二行換成實際的備份檔名。這會覆蓋備份之後的所有資料，包括使用者的錯誤回報：
+這會覆蓋備份之後的所有資料，包括使用者的錯誤回報。先關閉自動發布，再把第二行換成實際的備份檔名：
 
 ```bash
 cd ~/ProGrads
-BACKUP=backup-20270101-0900.dump
+BACKUP=backups/20270101-090000.dump
 docker exec -i prograds-prod-postgres-1 pg_restore -U prograds -d prograds --clean --if-exists --single-transaction < "$BACKUP"
+rm .last-sync
 ```
 
-## 更新內容
+刪除 `.last-sync` 後，下次發布才會重新同步內容。
 
-內容 repo 放在主機的 `~/ProGrads-content`。第一次使用要先下載；它是私有 repo，主機需有 GitHub 讀取權限。同步用不到 PDF，所以略過 LFS 檔案：
+## 設定執行機
 
-```bash
-GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/yPinn/ProGrads-content.git ~/ProGrads-content
-```
+執行機（self-hosted runner）是常駐在主機上的 GitHub 程式，由它主動連到 GitHub 領取工作，不需開放連入。**只能登記在私有的內容 repo**：登記在公開 repo 時，任何人的 PR 都可能在主機上執行程式。
 
-之後每次更新都執行下面這段：先取得最新內容，再用目前線上的版本執行 seed 與同步，取得失敗就不會同步。seed 有新增 slug 時，要先部署 API。
+1. 內容 repo 的 Settings → Actions → Runners → New self-hosted runner，選 macOS 與主機的架構，在主機上照頁面指令下載並執行 `config.sh`，選項都用預設值。
+2. 在同一個資料夾安裝成登入後自動啟動的服務：
 
-```bash
-CONTENT="$HOME/ProGrads-content"
-cd ~/ProGrads
-C=$(sed -n 's/^PROGRADS_API_IMAGE=.*git-//p' .env.production)
-GIT_LFS_SKIP_SMUDGE=1 git -C "$CONTENT" pull --ff-only &&
-docker compose --env-file .env.production -f "releases/$C/deploy/compose.prod.yaml" run --rm --no-deps -v "${CONTENT}:/content:ro" -e CONTENT_DIR=/content api sh -c 'pnpm --filter @prograds/db db:seed && pnpm --filter @prograds/content-sync sync'
-```
+   ```bash
+   ./svc.sh install && ./svc.sh start
+   ```
 
-看到 `sync: done` 才算完成。頁面最長約 1 小時後才會顯示新內容，因為 API 回應有邊緣快取。
+3. 回到 Runners 頁面，狀態應為 Idle。
+4. 先按 Run workflow 手動發布一次，確認成功後再把 `AUTO_RELEASE` 設為 `true`。
+
+主機要保持開機、已登入且不睡眠，Docker 也要設為登入後自動啟動。主機離線時工作會排隊，恢復連線後才執行。
 
 ## 設定前端與 API 的共用密鑰
 
@@ -109,16 +120,16 @@ API 靠這組密鑰辨認前端伺服器，讓 SSR 的請求依訪客計算限�
    ```
 
 2. 在 Cloudflare 後台的 Pages 專案，到 Settings → Variables and Secrets，為 Production 新增 `NUXT_WEB_SERVER_KEY`，類型選 Secret，貼上密鑰。
-3. 重跑[部署腳本](#部署-api)，並重新部署前端（推上 `main`，或在 Cloudflare 後台按 Retry deployment）。先後順序不影響。
+3. 重新啟動 API（在 `~/ProGrads` 用[退回舊版](#退回舊版)的指令填入目前版本），並重新部署前端（推上 `main`，或在 Cloudflare 後台按 Retry deployment）。先後順序不影響。
 
 ## 出問題時
 
-| 現象                     | 處理                                                                                        |
-| ------------------------ | ------------------------------------------------------------------------------------------- |
-| API 沒有回應或出錯       | `docker logs --tail 100 prograds-prod-api-1` 看原因；剛部署過就先退回舊版                   |
-| 部署了但線上還是舊版     | 用[確認已上線](#確認已上線)的指令看映像編號；不要在其他專案的目錄執行 `docker compose`      |
-| 腳本停在健康檢查         | 新容器有問題，`.env.production` 仍指向舊版；用腳本印出的編號退回                            |
-| 前端沒有更新             | 看該 commit 在 GitHub 的 Cloudflare Pages 檢查；失敗時到 Cloudflare 後台按 Retry deployment |
-| 要改密碼、網域等環境變數 | 改 `.env.production` 後，用目前的 commit 重跑腳本。資料庫密碼要在 PostgreSQL 內同步修改     |
+| 現象                     | 處理                                                                                                           |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| API 沒有回應或出錯       | `docker logs --tail 100 prograds-prod-api-1` 看原因；剛部署過就先退回舊版                                      |
+| 部署了但線上還是舊版     | 用[確認已上線](#確認已上線)的指令看映像編號；不要在其他專案的目錄執行 `docker compose`                         |
+| 發布失敗，顯示 unhealthy | 已自動換回舊版。看紀錄中的 API 日誌找原因；自動發布會等 API 程式再有變動才重試                                 |
+| 前端沒有更新             | 看該 commit 在 GitHub 的 Cloudflare Pages 檢查；失敗時到 Cloudflare 後台按 Retry deployment                    |
+| 要改密碼、網域等環境變數 | 改 `.env.production` 後，用目前的 commit 執行[退回舊版](#退回舊版)的指令。資料庫密碼要在 PostgreSQL 內同步修改 |
 
 主機磁碟不足時，可刪除不再需要的舊映像（`docker rmi prograds-api:git-<commit>`），至少保留目前與上一版。

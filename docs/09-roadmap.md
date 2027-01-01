@@ -85,8 +85,7 @@
 
 ## 技術與文件缺口
 
-- **內容同步未自動化**：驗證已由 CI 執行，但寫入正式資料庫仍需手動。
-- **API 沒有自動部署與 staging**（見 [06-decisions.md](06-decisions.md) D12）。
+- **沒有 staging**（見 [06-decisions.md](06-decisions.md) D12）。
 - **四張停用資料表**待 drop migration（見 [02-data-model.md](02-data-model.md)）。
 - **未使用的前端依賴**：`echarts`／`vue-echarts` 隨錄取比圖表啟用，若延期則移除；Pinia 與 `@nuxt/image` 可直接評估移除。
 - **列表分頁**：`/exams`、`/departments`、`/schedules`、`/faculty` 於資料量擴大時補齊。

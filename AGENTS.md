@@ -36,7 +36,7 @@ pnpm --filter @prograds/content-sync validate <questions|admissions|admission-st
 
 ## 程式碼看不出來的規則
 
-- **推上 `main` 就是上線**：CI 通過後前端自動部署正式站，沒有 staging。API 要另外在主機上手動部署。維護者直接提交 `main`，不開功能分支。
+- **推上 `main` 就是上線**：CI 通過後前端自動部署正式站，沒有 staging。API 與內容由內容 repo 的 Release 流程發布，見 [deploy/README.md](deploy/README.md)。維護者直接提交 `main`，不開功能分支。
 - **改文件前先查歸屬**：每個主題只在一處說明，歸屬表在 [docs/06-decisions.md](docs/06-decisions.md) D21。程式行為改變時，同次更新對應文件。
 - **`apps/web/DESIGN.md` 與 `design/tokens.legacy.json` 是產生檔**，不要手改。改 `design/tokens.json` 與 CSS 鏡像後執行 `pnpm --filter @prograds/web tokens:build`。
 - **按鈕、標籤、圖示走包裝元件與登記表**，規則見 [docs/08-design-system.md](docs/08-design-system.md)。

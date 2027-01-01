@@ -11,9 +11,9 @@ SEO 是命脈、非營利要省成本、開源要好協作、AI 內容工廠與�
 | 部分   | 位置                                                           | 更新方式                                                             |
 | ------ | -------------------------------------------------------------- | -------------------------------------------------------------------- |
 | 前端   | Cloudflare Pages（`nitro preset: cloudflare-pages`）           | push `main` → CI 通過後自動上線正式站                                |
-| API    | 自有 server，Docker Compose（`deploy/compose.prod.yaml`）      | 在主機上手動執行腳本，步驟見 [deploy/README.md](../deploy/README.md) |
+| API    | 自有 server，Docker Compose（`deploy/compose.prod.yaml`）      | Release 流程在主機上執行，見 [deploy/README.md](../deploy/README.md) |
 | 資料庫 | 同一份 Compose 內的 PostgreSQL 17，不對外開 port               | `db:deploy` 套用 migration                                           |
-| 內容   | 私有 repo，經 `content-sync` 寫入資料庫（見 [03][03-content]） | 在主機上手動同步，步驟見 [deploy/README.md](../deploy/README.md)     |
+| 內容   | 私有 repo，經 `content-sync` 寫入資料庫（見 [03][03-content]） | 同一個 Release 流程，同步前先備份並演練                              |
 
 - **前端建置閘門**：Pages 由 Git 觸發建置，`tools/wait-for-pages-ci.mjs` 會等同一個 commit 的 CI 成功才放行，並確認它仍是 `main` 的最新 commit。
 - **API 容器**只綁 `127.0.0.1`，由主機上的 Cloudflare Tunnel 對外。`PROGRADS_DB_PASSWORD` 必填，其餘變數與預設值見 `deploy/compose.prod.yaml`。

@@ -70,7 +70,7 @@ pnpm dev                                  # 前端 http://localhost:3000、API h
 
 ## 分支與發布
 
-`main` 是唯一長期分支。**進入 `main` 就會上線**：CI 通過後，前端自動部署正式站，沒有 staging；API 另需手動部署（步驟見 [deploy/README.md](deploy/README.md)，理由見 [docs/06-decisions.md](docs/06-decisions.md) D11、D12）。
+`main` 是唯一長期分支。**進入 `main` 就會上線**：CI 通過後，前端自動部署正式站，沒有 staging；API 與內容由 Release 流程發布（見 [deploy/README.md](deploy/README.md)，理由見 [docs/06-decisions.md](docs/06-decisions.md) D11、D12）。
 
 - **外部貢獻**：從 `main` 開短命分支（`feat/...`、`fix/...`、`docs/...`、`chore/...`）→ PR → CI 綠 → 合併。
 - **維護者**：可直接提交 `main`。

@@ -82,6 +82,7 @@
 
 - **決策（2026-06）**：原訂 dev / preview / staging / prod 四層，`main` 部署到 staging、release tag 晉升 prod。
 - **現況（2026-11 起）**：`main` 直接部署正式站，以 CI 通過為閘門（見 [01-architecture.md](01-architecture.md) §部署拓樸）。staging 未建置。
+- **API 與內容（2027-01 起）**：由 Release 流程發布，執行機只登記在私有內容 repo，因為公開 repo 的外部 PR 可能在主機上執行程式。不從 GitHub 用 SSH 連入主機，以免多保管一組能登入的金鑰。migration 與大量刪除仍需維護者確認。
 - **影響**：合併到 `main` 就等於上線，沒有中間環境可先試。需要 staging 時再啟用原方案。
 - **持續適用**：設定走環境變數、每環境獨立 DB 與密鑰。
 
