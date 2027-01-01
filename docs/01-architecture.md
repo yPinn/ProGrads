@@ -13,7 +13,7 @@ SEO 是命脈、非營利要省成本、開源要好協作、AI 內容工廠與�
 | 前端   | Cloudflare Pages（`nitro preset: cloudflare-pages`）           | push `main` → CI 通過後自動上線正式站                                |
 | API    | 自有 server，Docker Compose（`deploy/compose.prod.yaml`）      | 在主機上手動執行腳本，步驟見 [deploy/README.md](../deploy/README.md) |
 | 資料庫 | 同一份 Compose 內的 PostgreSQL 17，不對外開 port               | `db:deploy` 套用 migration                                           |
-| 內容   | 私有 repo，經 `content-sync` 寫入資料庫（見 [03][03-content]） | 手動執行同步，repo 內沒有自動同步（見 [09-roadmap.md][09-roadmap]）  |
+| 內容   | 私有 repo，經 `content-sync` 寫入資料庫（見 [03][03-content]） | 在主機上手動同步，步驟見 [deploy/README.md](../deploy/README.md)     |
 
 - **前端建置閘門**：Pages 由 Git 觸發建置，`tools/wait-for-pages-ci.mjs` 會等同一個 commit 的 CI 成功才放行，並確認它仍是 `main` 的最新 commit。
 - **API 容器**只綁 `127.0.0.1`，由主機上的 Cloudflare Tunnel 對外。`PROGRADS_DB_PASSWORD` 必填，其餘變數與預設值見 `deploy/compose.prod.yaml`。
@@ -31,6 +31,8 @@ SEO 是命脈、非營利要省成本、開源要好協作、AI 內容工廠與�
 | `/styleguide`、`/coverage`                               | 僅開發環境可用，正式站回 404                   |
 
 內容頁用 `useApiQuery` 在 server 端預取，結果隨頁面傳給瀏覽器續用，所以 HTML 直接帶內容。內容更新後不必重新建置前端，等快取過期（最長約 1 小時）即反映。Cloudflare 不快取 Pages worker 產生的 HTML，所以快取設在 worker 對 API 的請求上（`apps/web/app/utils/edge-cached-fetch.ts`），只存成功的回應。理由見 [06-decisions.md](06-decisions.md) D4。
+
+`/sitemap.xml` 也在請求時產生：題目頁與整卷頁的網址取自 API（`apps/web/server/api/__sitemap__/urls.ts`），其餘頁面由模組自動列出。
 
 ## 後端架構（NestJS）
 

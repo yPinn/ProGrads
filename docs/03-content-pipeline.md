@@ -4,7 +4,7 @@
 
 檔案是**真相層**（git、可審查），PostgreSQL 是**服務層**。只有單向同步：檔案 → DB。
 
-**repo 分離（合規關鍵）**：程式碼公開，題庫內容（含官方題幹）放在獨立私有 repo `ProGrads-content`。公開 repo 若含全文題目等同公開散布，所以內容要在 `license_status` 釐清或取得授權後才提升公開。不用 git submodule，讓程式貢獻者不需要內容 repo 的權限。
+**repo 分離（合規關鍵）**：程式碼公開，題庫內容（含官方題幹）放在獨立私有 repo `ProGrads-content`。公開 repo 若含全文題目與 PDF 等同公開散布，而完整收錄的依據仍有未確認處（見 [06-decisions.md](06-decisions.md) D25），所以內容維持私有。不用 git submodule，讓程式貢獻者不需要內容 repo 的權限。
 
 `tools/content-sync` 以環境變數 `CONTENT_DIR` 找到內容目錄。
 
@@ -24,7 +24,7 @@
 ProGrads-content/
   raw/<school>/<year>/<paper>.pdf                       # Tier0 整卷（LFS）
   questions/<school>/<year>/<paper>/<qNN>.md            # Tier1/2 單題＋解答
-  admissions/<year>/<school>/[<season>/]{prospectus.pdf,schedule.yml,departments.yml}
+  admissions/<year>/<school>/[<season>/]{prospectus.pdf,schedule.pdf,schedule.yml,departments.yml}
   admission-stats/<year>/<school>/[<season>/]{registration.pdf,registration.yml}
   faculty/<school>/<dept>.yml
 ```
@@ -98,8 +98,8 @@ B
 
 ## 合規與顯示閘門
 
-- 每檔必含 `license_status`（`unknown` 不得入庫）與 `source_url`（待補時可暫填 `""`，發布前補齊）。
-- 公開範圍由 `license_status` 決定：`national_exam`（政府著作）三層皆可公開；`school_official` 的公開頁原則上只到 Tier2 解析加官網連結，Tier0／Tier1 內部使用或待授權。
+- 每檔必含 `license_status`（`unknown` 不得入庫）與 `source_url`。來源待查時填 `""`，網站就不顯示來源連結；待補清單見 [09-roadmap.md](09-roadmap.md)。
+- 網站公開 Tier1 題目與 Tier2 解答；Tier0 原始 PDF 不提供下載，只連到官方來源。收錄範圍見 [00-product.md](00-product.md) §內容政策。
 
 ## 驗證與同步
 
@@ -126,6 +126,8 @@ B
 ## 招生資料（admissions）
 
 招生簡章是「**一校一年一管道一份**、跨全系所」的文件，與考卷顆粒度不同，所以獨立成樹、以 `年/校/管道` 為軸；系所與組別寫在檔案內容，不進路徑。
+
+簡章尚未公告時，可先依學校單獨公布的日程表（`schedule.pdf`）建立 `schedule.yml`，簡章公告後再核對。
 
 一份簡章切成兩個檔，因為兩部分的抽取難度不同，且可各自先完成：
 

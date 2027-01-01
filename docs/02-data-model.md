@@ -63,7 +63,7 @@ user                 (id, provider, providerUserId, email?, displayName?, avatar
   └ attempt          (id, userId, questionId, answer, isCorrect?, durationMs?, createdAt)  ← 做題記錄
 
 reminder_subscription (id, email, scope(school|dept|track), refId, confirmedAt?, unsubscribedAt?, token)
-                       ↑ MVP 即可上線；獨立於 user，純 email double opt-in（不綁帳號）
+                       ↑ 已延後（06 D9）；獨立於 user，純 email double opt-in（不綁帳號）
 ```
 
 ### 招生組別（admission_group）：報考的真正單位
@@ -158,8 +158,7 @@ department (系所, 穩定)
 
 - 資工所考科：資料結構、演算法、計算機組織、作業系統、線性代數、離散數學。
 - 資管所考科：資訊管理、程式設計、（與資工共用）資料結構/線代、管理學、統計學等（逐校考科組合待補）。
-- **現況已擴及會計所**（非原定「起步聚焦資管/資工」範圍，見 [00-product.md](00-product.md)）：
-  政大會計所題目約佔題庫 2 成，`business-admin` track 已補上對應 `track_subject` 連結。
+- **會計所**（政大）也已收錄，`business-admin` track 有對應的 `track_subject` 連結；目前暫停新增，見 [06-decisions.md](06-decisions.md) D23。
 - **政大文學院 8 系所**的招生明細已納入 `admissions/2026/nccu/departments.yml`，對應 6 個人文類 track。台灣史所無筆試，因此沒有 `track_subject` 連結，非遺漏。
 
 **`track_subject` 查證方法**：以各校 `departments.yml` 的 `papers[].subjects`（簡章實際考科）對照系所所屬 track，取實際考科的聯集，不依補習班分類臆測。共通科目（國文/英文）尤須逐校查證：同一 track 的系所可能完全不同（政大會計所沒有共通科，MBA 則考英文）。

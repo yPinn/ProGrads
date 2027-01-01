@@ -15,7 +15,7 @@
 | [05-api-conventions.md](05-api-conventions.md)   | REST 慣例、Zod 契約、錯誤格式、限流                           |
 | [06-decisions.md](06-decisions.md)               | 決策紀錄（ADR）：每個重大選型的理由                           |
 | [08-design-system.md](08-design-system.md)       | 前端設計系統：token 分層、按鈕 intent、icon 登記、eslint 護欄 |
-| [09-roadmap.md](09-roadmap.md)                   | MVP 優先順序、延期理由、考科趨勢、技術缺口                    |
+| [09-roadmap.md](09-roadmap.md)                   | 執行順序、延後項目與重啟條件、考科趨勢、技術缺口              |
 
 ## 撰寫慣例
 

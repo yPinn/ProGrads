@@ -5,6 +5,8 @@
 - **區A → `schedule.yml`**：校級①招生季框架 + ②科目節次時間表。多為乾淨數字/日期，A 層（regex 可讀，CID 字型也行）。
 - **區B → `departments.yml`**：③各系所組明細（名額/考科/採計%/面試）。CJK 密集表格，**B 層須 PDF→圖 + vision**。
 
+簡章尚未公告、學校只公布日程表時，把日程表存成 `schedule.pdf`，先做區A；`source_url` 填日程表的來源，簡章公告後再核對日期。
+
 兩區可獨立成檔：A 層先落地、不被卡 vision 的 B 層綁架，且兩區 git diff 互不污染。背景與三層擁有者見
 [docs/03-content-pipeline.md](../../docs/03-content-pipeline.md) §招生資料。契約以
 `packages/shared/src/admission-content.ts`（`ScheduleYml` / `DepartmentsYml`）為準，本文件不重抄型別、只補萃取方法學。

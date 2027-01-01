@@ -13,6 +13,7 @@
 - **決策**：不完整照搬未公開考題；以官方公開 + 連結為主。
 - **理由**：附來源 ≠ 重製授權；大量完整照搬即使免費仍有著作權風險。
 - **取捨**：價值放在 AI 解析（原創）。可逐校索取授權建白名單。
+- **現況（2027-01）**：研究所入學試題已由 D25 放寬為可完整收錄；「只收官方已公開者、附來源」不變。
 
 ## D3. AI 雙層：Claude 離線防線 + Groq 線上擴充
 
@@ -116,19 +117,19 @@
 
 ## D17. 使用者身分：延後至第二階段、OAuth-only（不存密碼）
 
-- **決策**：MVP 全匿名公開（對齊 SEO 命脈），不做登入；身分功能延到第二階段（做題記錄/弱點儀表板/線上追問）才上。屆時採 **OAuth-only**：不存密碼/憑證，只存最小身分對照列（`provider, providerUserId, email?, displayName?`），後端自簽 httpOnly JWT session cookie（父網域），沿用既定 `@nestjs/jwt + passport`（見 [01-architecture.md](01-architecture.md) BOM）。
+- **決策**：MVP 全匿名公開（對齊 SEO 命脈），不做登入；身分功能延到第二階段（做題記錄/弱點儀表板/線上追問）才上。屆時採 **OAuth-only**：不存密碼/憑證，只存最小身分對照列（`provider, providerUserId, email?, displayName?`），後端自簽 httpOnly JWT session cookie（父網域），用 `@nestjs/jwt + passport`（尚未安裝）。
 - **Provider**：首發 **Google**（普及率最高、整合成熟）；**LINE Login** 後續可考慮（與 D9 LINE 推播一條龍）；GitHub/Apple 暫不需要。
 - **MVP 提醒訂閱**：用純 email double opt-in，**不綁帳號**（`reminder_subscription` 獨立於 `user`），避免為單一功能提早引入 auth。
 - **理由**：非營利開源 → 不碰密碼即移除外洩責任、密碼重設流程與大半法遵負擔；OAuth 仍需一列本地身分以掛載 per-user 資料，但那是外部身分對照鍵、非「帳號」。
 - **取捨**：捨棄裝置端純匿名（零 PII，但換裝置/清快取即遺失、無法跨裝置同步、無法長社群），換取跨裝置同步與未來社群可行性。**此取捨已由 D24 調整：先做裝置端，登入後補。**
-- **現況**：僅在文件預留決策與模型草圖（見 [02-data-model.md](02-data-model.md)）；**不建 model、不跑 migration**，第二階段才落地。
+- **現況**：僅在文件預留決策與模型草圖（見 [02-data-model.md](02-data-model.md)）；**不建 model、不跑 migration**。開始做帳號的條件見 D24；提醒訂閱已延後，見 D9。
 
 ## D18. 師資（faculty）納入 MVP 正式核心功能
 
 - **決策**：師資陣容頁（系所教授/實驗室/研究方向）列為 MVP 第 5 項正式功能，非附屬/實驗性模組。
 - **理由**：schema（`FacultyMember`/`FacultyThesis`/`FacultyDegree`）、content pipeline、API、前端頁面已完整落地
   （10 校內容），且直接支援產品定位「該考哪間」的選校決策，與價值主張一致。
-- **現況**：`00-product.md` MVP 清單已補列第 5 項；此前落地已久卻未寫入產品文件，屬本次文件翻新修正。
+- **現況**：已上線；名冊暫停擴充，見 D23。
 
 ## D19. AI 離線生成不做程式化批次自動化，維持人工透過 Claude Code 逐題生成
 

@@ -24,7 +24,7 @@ apps/api        NestJS 後端（自有 server）
 packages/shared Zod 型別與契約（前後端共用）
 packages/db     Prisma schema 與 client
 tools/          離線工具：內容同步與驗證、解題清單、PDF 轉圖、驗算
-deploy/         正式環境的 API 映像與 Compose
+deploy/         正式環境的 API 映像、Compose 與部署腳本
 docs/           規格與決策文件
 ```
 
@@ -45,4 +45,4 @@ Nuxt（Cloudflare Pages）+ NestJS（Fastify adapter）+ PostgreSQL/Prisma + Typ
 ## 授權
 
 - **程式碼**：MIT（見 [LICENSE](LICENSE)）。
-- **考題內容**：著作權屬各來源（學校/命題者），僅收錄官方公開者並附 `source_url`，依各校條款使用，非 MIT 範圍。詳見 [docs/00-product.md](docs/00-product.md)。
+- **考題內容**：不在 MIT 授權範圍內。只收錄官方已公開者並附來源，政策見 [docs/00-product.md](docs/00-product.md) §內容政策。
