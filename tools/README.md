@@ -11,7 +11,7 @@ TypeScript + tsx 執行的 workspace 套件。流程見
   執行：`pnpm --filter @prograds/ai-pipeline list-pending`（待生成）／`list-unreviewed`（已生成待複查）。
   工作流程與規格：生成 [PROMPT-generate.md](./ai-pipeline/PROMPT-generate.md) / 複查
   [PROMPT-review.md](./ai-pipeline/PROMPT-review.md)。
-  `CONTENT_DIR` 需在 shell 設定；這個工具目前不會讀 `.env`。
+  `CONTENT_DIR` 設在 `tools/ai-pipeline/.env`。
 - **`pdf-extract`**（`@prograds/pdf-extract`）：PDF → PNG 頁面圖片（`to-images`）、切割區域（`crop`）、依頁碼拆檔（`split`），供 AI 視覺萃取用。
   執行：`pnpm --filter @prograds/pdf-extract to-images <pdf路徑> [output-dir]`。
   輸出請放在 content repo 的 gitignored `images/raw/questions/...` 或 `images/raw/admissions/...`。

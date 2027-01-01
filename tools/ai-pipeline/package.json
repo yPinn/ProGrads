@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "list-pending": "tsx src/index.ts",
-    "list-unreviewed": "tsx src/list-unreviewed.ts",
+    "list-pending": "tsx --env-file-if-exists=.env src/index.ts",
+    "list-unreviewed": "tsx --env-file-if-exists=.env src/list-unreviewed.ts",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "test": "tsx --test \"src/**/*.spec.ts\"",
