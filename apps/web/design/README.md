@@ -35,16 +35,13 @@ and verifies the mirror) and re-run the lint before committing.
 
 ## Contrast notes
 
-The primary role is tuned to `#566a93` so the primary button (`text-inverted` cream on
-`primary` ink-blue) and primary links (on the `bg` cream) clear WCAG AA at **4.70:1**.
-`text-dimmed` (#96845f light) is the lowest-emphasis role at ~3.2:1 — intended for
-incidental/placeholder text, not body copy; use `text-muted` (6.0:1) for anything readable.
+The text and surface rules live in [DESIGN.md](../DESIGN.md) §Do's and Don'ts. Values below are for
+the light theme on the `bg` page (`#f0eee9`):
 
-Coloured text is limited to `primary`/`neutral` (see DESIGN.md Do/Don't): in light mode the
-status roles as small text on cream are below AA — `error` 4.4, `success` 4.2, `warning` 3.2,
-`secondary` 2.6:1. Use solid fills + icons, or the role's 700 ramp step, for status text. The
-`ErrorState` alert follows this — its `color="error"` only tints the icon/ring; the title and
-description use ink text.
+- `primary` clears AA at **4.67:1**, `text-muted` at 5.97:1 and `text-dimmed` at 4.70:1. `text-dimmed`
+  drops below AA on the recessed fills.
+- The status markers (`success`/`warning`/`error`/`info`) are fills and icon tints, not text colours.
+  Use their `-ink` step for status text.
 
 ### Accepted tradeoffs
 

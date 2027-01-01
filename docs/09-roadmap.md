@@ -50,7 +50,7 @@
 - [x] 題目頁穩定處理選擇題、申論/計算題、解析顯示與來源資訊。
 - [x] 整卷練習計時（`useStopwatch`，有 `durationMinutes` 倒數、無則正數）、重新開始/交卷。
 - [x] 主要互動狀態（loading/empty/error）由共用元件 `QueryState`/`EmptyState`/`ErrorState` 覆蓋（`pages/questions/*`）。
-- [ ] 整卷練習尚無單題上一題/下一題導覽——目前整卷單頁一次呈現所有題目，非逐題模式。
+- [ ] 整卷練習的逐題模式——目前整卷單頁呈現所有題目；單題頁已有同卷上一題／下一題。
 
 理由：題庫是主入口；即使做題記錄延到第二階段，匿名練習體驗也應先完整。剩下的缺口是單題導覽，非底層機制。
 
@@ -59,49 +59,53 @@
 目標：公開前避免低成本濫用與營運風險。
 
 - [x] CORS、helmet、統一錯誤信封已全域接線（`apps/api/src/main.ts`、`common/http-exception.filter.ts`）。
-- [x] `@nestjs/throttler` 已於應用層接線（全域預設 + `/reports` 更嚴格的單獨限制，`apps/api/src/app.module.ts`）。Cloudflare 側規則需自行於 CF dashboard 設定，不在 repo 範圍。
+- [x] `@nestjs/throttler` 全域限流，`POST /reports` 另有更嚴格的上限。
+- [ ] 設定 Fastify `trustProxy`。正式站的 API 在反向代理後方，未設定時所有訪客共用同一份限流額度，正常流量就可能被擋。
+- [ ] Cloudflare 側限流規則（於 dashboard 手動設定，不在 repo）。
 
 原則（持續適用，非單次任務）：公開內容端點維持免登入；高成本功能一律 gated 或延後。
 
-理由：AI 追問、訂閱與公開 API 都會提高濫用面；限流應早於線上 AI 與通知大量使用。應用層已完成，僅
-Cloudflare dashboard 端規則待手動設定。
+理由：AI 追問、訂閱與公開 API 都會提高濫用面；限流應早於線上 AI 與通知。
 
 ## 明確延後
 
 - **線上 AI 追問**：需 auth 或 BYOK、rate limit、成本控制與 grounding 防線；不應早於信任閉環與限流。
 - **做題記錄 / 弱點分析**：依 [06-decisions.md](06-decisions.md) D17 延至第二階段，先做 OAuth-only。
-- **考科趨勢產品頁**：見下 §考科趨勢，需資料縱深與 knowledge-point 受控詞彙表，未達閘門前只保留離線報表。
 - **眾包解題、落點估算、社群**：第三階段；需要身分、審核與治理機制。
 
-## 考科趨勢（規劃，對應 [00-product.md](00-product.md) 第二階段「弱點分析儀表板」）
+## 考科趨勢
 
-把歷屆考題的考點／題型沿年份與學校樞紐化，是題庫外第二個數據化差異點（補習班給口耳方向、阿摩無分析，我們給矩陣）；閘門達成前只做離線報表，不開產品頁、不動 schema。
+把歷屆考題的題型與考點沿年份展開，是題庫之外的第二個差異點（補習班給口耳方向，我們給矩陣）。
 
-**資料現況**：`question_type`／`question_subject` 已入庫可直接算；考點（frontmatter `knowledge_points`）覆蓋率 100% 但尚未入庫（見 [03-content-pipeline.md](03-content-pipeline.md)，[content.ts](../packages/shared/src/content.ts) 標 phase 2）——考點趨勢價值最高但前置最重（入庫 migration + 受控詞彙表）。
+| 階段                                                             | 狀態                                       |
+| ---------------------------------------------------------------- | ------------------------------------------ |
+| 離線報表 `report-trends`，用來決定補題順序                       | 完成                                       |
+| 考點受控詞彙表（`seed/knowledge-points.seed.ts`）                | `ds`、`algo`、`english` 完成，其餘科目待建 |
+| 考點入庫，驗證時檢查 slug                                        | 完成                                       |
+| 趨勢頁 `/questions/trends`：單一考科 × 單一學校的題型、考點 × 年 | 已上線；不足 3 年時提示資料不足            |
+| 跨校比較、佔卷比                                                 | 未做                                       |
 
-| 階段         | 交付                                                                             | 觸發                  |
-| ------------ | -------------------------------------------------------------------------------- | --------------------- |
-| P0（已完成） | 離線 `report-trends <dir> [--paper=] [--school=] [--by-points] [--md]`，補題羅盤 | 無                    |
-| P0.5         | 考點受控詞彙表（主題→子題兩層），隨補題漸進做                                    | 無                    |
-| P1           | `KnowledgePoint` 目錄 + join，sync 建立，validator gate slug                     | P0.5 詞彙穩定         |
-| P2           | API + Web 趨勢頁（考點熱力圖 + 題型堆疊 + 跨校比較）                             | P1 +「≥N 卷達 ≥3 年」 |
+**已知限制**：矩陣顯示的是**原始題數**，題數多的年份看起來會比較重。改用佔卷比時，需在頁面說明一題多考點如何計算。
 
-**風險 guardrail（P1/P2 啟動時的硬性前提，非現在要做）**：
+**擴充時的前提**：
 
-- 預設用佔卷比、非原始次數，避免跟題數混淆；一題多考點/配分加權的計數口徑須在 UI 明講採哪種。
-- 考點標註綁定生成用的 AI 模型版本；換模型重生解答導致標註位移時，需整批重標，不零星補。
-- 跨校 paper slug 相同不代表考科範圍一致（如某校併入 OS），需一層 canonical 考科分類映射，不能只比字串。
-- 收錄視窗＝偽歷史：只有自己策展的年份會讓「趨勢」失真；設最小年份閘門（< 3 年不顯示趨勢箭頭），文案維持描述性、非預測性。
-- 詞彙治理規模是最大隱藏成本（單科目已上看 200+ 考點，全站恐 500+），故用兩層分類法，不用 flat slug。
+- 考點標註綁定生成解答的模型版本；換模型重生解答時需整批重標。
+- 跨校的 paper slug 相同不代表考科範圍一致，跨校比較前需要一層考科對映。
+- 只收錄部分年份會讓趨勢失真；文案維持描述性，不做預測。
 
-**現階段定案**：P0 工具已足夠、純當補題羅盤；優先投入題庫縱深（同校同科多年份補題），同時餵飽題庫（MVP 護城河）與趨勢兩個目標；P1/P2 不提早動。
+**優先順序**：先補同校同科的多年份題目，這同時充實題庫與趨勢。
 
 ## 技術與文件缺口
 
-- 前端已列但尚未接線的圖表/表格/表單依賴，應隨 P1/P2 實作啟用；若對應功能延期，應移除未用依賴。
-- `@nestjs/throttler`、cache/queue/schedule、Resend、LINE SDK 仍屬規劃；安裝時機應跟上方優先順序一致。
-  `@anthropic-ai/sdk` 不安裝（見 [06-decisions.md](06-decisions.md) D19，離線生成維持人工流程）；
-  `groq-sdk` 僅在線上追問層真的啟動時才評估。
-- `/questions` 與 `/questions/papers` 已具分頁慣例；`/exams`、`/departments`、`/schedules`、`/faculty`
-  可在資料量擴大或列表頁需要總數時補齊。
-- 後端整合測試、E2E、Sentry 等不阻擋 MVP 內部驗證，但公開前應補到關鍵流程。
+- **內容同步未自動化**：驗證已由 CI 執行，但寫入正式資料庫仍需手動。
+- **API 沒有自動部署與 staging**（見 [06-decisions.md](06-decisions.md) D12）。
+- **四張停用資料表**待 drop migration（見 [02-data-model.md](02-data-model.md)）。
+- **未使用的前端依賴**：`echarts`／`vue-echarts` 隨 P1 圖表啟用，若延期則移除；Pinia 與 `@nuxt/image` 可直接評估移除。
+- **列表分頁**：`/exams`、`/departments`、`/schedules`、`/faculty` 於資料量擴大時補齊。
+- **測試**：後端整合測試、E2E、Sentry 尚未建立。網站已公開，應優先覆蓋關鍵流程。
+- **待升級的主版本**：
+  - Zod 4：共用契約的遷移，見 [06-decisions.md](06-decisions.md) D13。現用的 3.x 有一項高風險通報只在 4.x 修正。
+  - NestJS 12：`@nestjs/*` 需一起升；`nestjs-pino` 5、`nestjs-zod` 已支援。
+  - TypeScript 7：等 `typescript-eslint` 支援（目前限 6.1 以下）。
+  - Vite 8、Vitest 5、Prisma 8：互相獨立，逐項評估。
+- **Prettier 固定在 3.9.6**：之後的版本會在部分數學式的 `_` 前加反斜線，弄壞內容 repo 的公式。升級前先確認 `pnpm content:check` 通過。

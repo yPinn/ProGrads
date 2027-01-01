@@ -23,6 +23,6 @@ npm run build
 ```
 
 `src/subset.mjs` 的 `css.fontFamily` 必須維持 `"GenWanMin2 TW"`，以對齊
-`apps/web/app/assets/css/main.css` 的 `--font-serif`。
+`apps/web/app/assets/css/tokens.css` 的 `--font-serif`。
 
 授權：GenWanMin 採 SIL OFL 1.1（可免費商用、允許自託管）。

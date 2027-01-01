@@ -36,5 +36,4 @@ pnpm --filter @prograds/db exec prisma migrate deploy
 ## 注意（Prisma 7）
 
 - DB 僅綁 `127.0.0.1`，不對外；連線設定在 `prisma.config.ts`（`.env` 的 `DATABASE_URL`）。
-- **runtime 需 driver adapter**：`apps/api` 實例化 `PrismaClient` 時要用 PostgreSQL adapter（`@prisma/adapter-pg` + `pg`），於 api scaffold 時接上。
-- 後期啟用 `pgvector`（知識點向量 / 相似題）。
+- **runtime 需 driver adapter**：建立 `PrismaClient` 時要傳入 `@prisma/adapter-pg`，範例見 `apps/api/src/prisma/prisma.service.ts`。

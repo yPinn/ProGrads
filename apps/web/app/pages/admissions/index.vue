@@ -96,7 +96,7 @@ const filterButtonLabel = computed(() =>
 
 // One labeled toggle-group per facet (year / admission type), rendered as a single v-for in the
 // popover instead of a copy-pasted block per facet — adding a facet (e.g. applicant_type, once
-// its data is normalized — see tasks/todo.md) is one array entry, not a new template block.
+// its data is normalized) is one array entry, not a new template block.
 // Hidden once a facet has nothing to choose between (just "全部" + one real option).
 interface Facet {
   key: string;

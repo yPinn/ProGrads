@@ -60,10 +60,34 @@ members:
 
 ## 方法學
 
+- **以系所中文官網為主要來源**：職稱、姓名、研究領域通常最新。英文頁、實驗室頁與搜尋結果只用來補缺或交叉核對。
+- **頁面抓不到就換人處理**：回傳空白、動態模組或被導回首頁時，試幾次仍失敗就把候選網址交給使用者確認，先做其他系所。
 - **最高學歷優先**：`degrees` 至少收最高學歷（多數頁面只列 PhD）；`institution` 是備考「師承/資源」訊號，值得抓。查得到才補碩/學士。
 - **theses 來源分流**：`authored`（教授代表作）來自 DBLP / OpenAlex / 個人頁，挑穩定 DOI；`advised`（指導的學生論文）來自 NDLTD（臺灣博碩士論文網）。**只收有穩定連結者**，寧缺勿假。第一刀可先只補少數 `authored` 代表作，其餘後續補。
-- **彈性**：此契約物件為寬鬆（非 `.strict()`），缺欄無妨（寧缺勿假見 [EXTRACTION.md](./EXTRACTION.md)）。
+- **彈性**：選填欄缺少無妨，但契約為 `.strict()`，欄位名稱拼錯會整檔失敗；沒有對應欄位的資訊放 `note` 或 `metadata`。
 - **檔即完整 roster**：一系所一檔涵蓋該系全部專任師資；sync 會**剔除檔中已移除的成員**，故補檔時勿刪既有人員（除非確已離職）。
+
+## 合聘與跨系名冊
+
+每個檔案代表「該系所官方名冊列了這個人」，不代表主聘單位。
+
+- 同一檔內同一人只列一次；官網分多組時合併到 `metadata.groups`。
+- 不同系所的名冊都列了同一人，可各自保留。
+- **不從 email、頁面位置或職稱推測主聘單位**；只有官方明確說明時才填 `primary_affiliation`。
+
+`metadata` 使用下列欄位（目前只有 `nthu` 已標準化）：
+
+```yaml
+metadata:
+  appointment_type: joint # primary | joint | adjunct | visiting | chair | project | emeritus | unknown
+  appointment_label: 教授（與資工系合聘） # 保留官方用語
+  listed_affiliation: { school: nthu, dept: comm, label: 通訊工程研究所, evidence: source_roster }
+  groups: ["甲組(通訊系統組)"]
+  affiliation_targets: # 官方標示的合聘對象，不代表主聘
+    - { school: nthu, dept: cs, label: 資工系, relation: joint_with, evidence: official_label }
+```
+
+`appointment_type` 依官方用語判斷：合聘 → `joint`、兼任 → `adjunct`、客座 → `visiting`、講座 → `chair`、專案／約聘 → `project`、榮退／退休 → `emeritus`；名冊未加註則 `primary`；資訊不足則 `unknown`。
 
 ## 每份完成後輸出
 

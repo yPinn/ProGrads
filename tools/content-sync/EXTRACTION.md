@@ -1,6 +1,6 @@
 # 內容萃取 — 共用規則
 
-三類內容的萃取共用本規則；型別專屬方法學見各自規格：
+四類內容的萃取共用本規則；型別專屬方法學見各自規格：
 
 - 題目：[PROMPT-questions.md](./PROMPT-questions.md)
 - 招生簡章（區A schedule.yml + 區B departments.yml）：[PROMPT-admissions.md](./PROMPT-admissions.md)

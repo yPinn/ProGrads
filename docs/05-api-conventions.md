@@ -2,20 +2,17 @@
 
 ## 風格
 
-- REST，資源命名用複數名詞：`/categories`、`/tracks`、`/subjects`、`/schools`、`/departments`、`/exams`、`/questions`、`/schedules`。
-  `/stats`（`AdmissionStat`）**規劃中**：模型已存在，尚未接 controller/service（見
-  [09-roadmap.md](09-roadmap.md) P1）。
+- REST，資源命名用複數名詞：`/categories`、`/tracks`、`/subjects`、`/schools`、`/departments`、`/exams`、`/questions`、`/admissions`、`/schedules`、`/faculty`、`/reports`。完整端點見 Swagger（`/api/v1/docs`）。
+- 非資源端點：`/health`（存活探針）、`/stats`（首頁總覽數字）、`/coverage`（內容清點，僅本機設定 `CONTENT_DIR` 時可用，否則 404）。
 - 版本前綴：`/api/v1`。
-- 過濾/分頁用 query，**以 slug 過濾**（非顯示名）：`?track=cs&school=ntu&year=2025&page=1&pageSize=20`。
-  **現況**：僅 `/questions`、`/questions/papers` 已落地此分頁慣例；`/faculty`（roster 天生小）、
-  `/exams`、`/departments`、`/schedules` 目前無分頁、無 `meta.total`——待內容規模擴大後補齊。
-  後續補齊時機見 [09-roadmap.md](09-roadmap.md) 的技術與文件缺口。
+- 過濾與分頁用 query，**以 slug 過濾**（非顯示名）：`?track=cs&school=ntu&year=2025&page=1&pageSize=20`。
+  目前只有 `/questions`、`/questions/papers` 分頁；其餘列表資料量小，擴大後再補（見 [09-roadmap.md](09-roadmap.md)）。
 
 ## 契約：Zod 單一事實來源
 
 - request/response schema 定義在 `packages/shared`。
 - 後端 `apps/api` 用 `nestjs-zod` 由同一 schema 生成 DTO 與驗證 + Swagger。
-- 前端 `apps/web` 用同一 schema 推導型別與表單驗證（VeeValidate）。
+- 前端 `apps/web` 用同一 schema 推導型別、驗證 API 回應與表單（Nuxt UI `UForm`）。
 
 ## 統一回應格式
 
@@ -34,13 +31,13 @@
 - `meta` 僅分頁端點需要。
 - `error.code` 為穩定列舉（給前端判斷），`message` 給人看，敏感資訊不外洩。
 
-## 認證
+## 存取與限流
 
-- JWT 放 httpOnly cookie，網域設父網域（`*.domain`）以跨 `app.` / `api.` 子網域。
-- 公開內容端點免登入；做題記錄 / AI 追問需登入（第二階段落地，見 [06-decisions.md](06-decisions.md) D17）。
-- 提醒訂閱**不需登入**：純 email double opt-in，`reminder_subscription` 獨立於 `user`（D17），MVP 即可上線。
-- 限流（規劃，尚未實作）：`@nestjs/throttler` + CF 邊緣雙層，排在 [09-roadmap.md](09-roadmap.md) P4；目前 `apps/api` 未安裝 `@nestjs/throttler`，也無對應 guard。
-- CORS：API 僅允許 `WEB_BASE_URL` 來源、`credentials: true`（供 cookie 跨子網域）；dev fallback `http://localhost:3000`。
+- 目前所有端點免登入。登入於第二階段才做，屆時 JWT 放 httpOnly cookie、網域設父網域（見 [06-decisions.md](06-decisions.md) D17）。
+- 提醒訂閱（規劃中）不需登入，採 email double opt-in。
+- 限流：`@nestjs/throttler` 全域每個來源 IP 每分鐘 100 次（`THROTTLE_TTL`／`THROTTLE_LIMIT` 可調），`POST /reports` 每分鐘 5 次，`/health` 不限。計數存在記憶體，只適用單一 process。Cloudflare 側規則在 dashboard 設定，不在 repo。
+  **已知缺口**：API 未設定 Fastify `trustProxy`，在反向代理後方看到的來源都是代理的 IP，額度會由所有訪客共用。
+- CORS：只允許 `WEB_BASE_URL`，以及選填的 `WEB_ADDITIONAL_ORIGIN`；`credentials: true` 是為日後的 cookie 預留。
 
 ## 邊界驗證
 

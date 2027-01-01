@@ -9,7 +9,7 @@ Nuxt UI v4 + Tailwind v4；設計 token 以 `@theme` 定義、經 utility 消費
 - `semantic.css`：色彩角色 `--ui-*`（`bg-default`/`text-muted`/`text-dimmed`…），light=`:root`、dark=`.dark`；`text-dimmed` 僅在基底 `bg`／抬升的 `card` 上達 WCAG AA（4.70:1／5.17:1），recessed 的 `bg-muted`/`bg-elevated`/`bg-accented` 上不達標（4.13:1 light／2.36:1 dark）——該用 `text`/`text-muted`（詳見 DESIGN.md Do's and Don'ts）。`--board*` 為黑板面。
 - `base.css`：全域元素 + a11y（reduce-motion、隱藏捲軸、按鈕 `select-none` + iOS `tap-highlight`/`touch-action`）。
 - `components.css`：跨頁共用 class（`.focus-ring`、頁面轉場 `.page-*`/`.fade-*`）與共用表面（`.board`，因為要套進 `<MDC>` render 出的根節點，component-scoped style 碰不到）；也放 `@tailwindcss/typography` 的 `.prose` 色彩映射（unlayered，覆蓋 plugin 預設色，接到 `--ui-*`）。
-- Figma 鏡像 `design/tokens.json`：改 semantic 色須同步。
+- 色值的真相來源是 `design/tokens.json`，CSS 為手動鏡像；改色流程見 [apps/web/design/README.md](../apps/web/design/README.md)。
 
 ## 元件分層（`app/components/`）
 
@@ -19,11 +19,11 @@ Nuxt UI v4 + Tailwind v4；設計 token 以 `@theme` 定義、經 utility 消費
    `AppBadge`、`AppBoard`、`AppButton`、`AppCard`、`AppList`/`AppListRow`、`AppPage`、`IconButton`。
    `AppButton`/`IconButton` 是護欄規則（見下）**唯一**允許碰觸 `<UButton>` 的兩個元件——這是「基層」在本專案唯一有 lint 強制力的定義，不是「有沒有 `App` 前綴」（`IconButton` 無前綴但同屬此層）。
 2. **跨頁共用樣式** — 不綁定特定資料型別，被多個 feature 頁面共用：
-   `ColorModeToggle`、`EmptyState`、`ErrorState`、`GlobalFetchingBar`、`PageHeader`、`QueryState`、`RenderBoundary`。
+   `ColorModeToggle`、`EmptyState`、`ErrorState`、`ErrorReportDialog`、`GlobalFetchingBar`、`PageHeader`、`QueryState`、`RenderBoundary`。
 3. **領域元件** — props 型別綁定特定資料模型，只服務對應頁面：
-   `FacultyMemberCard`（`FacultyMemberWithDepartment`）、`PaperCard`（`PaperSummary`）、`ScheduleCalendar`。
-4. **開發工具** — 只在 `/styleguide`（dev-only）出現：
-   `StyleguideGallery`、`TokenSwatch`。
+   `FacultyMemberCard`（`FacultyMemberWithDepartment`）、`PaperCard`（`PaperSummary`）、`ScheduleCalendar`、`TrendMatrix`、`BrowseStart`、`HomeQuestionPreview`。
+4. **開發工具** — 只在開發環境頁面（`/styleguide`、`/coverage`）出現：
+   `StyleguideGallery`、`TokenSwatch`、`CoverageYearHeader`。
 
 已知未收斂：分段控制（toggle 群）目前有兩套做法——`pages/faculty/index.vue` 用 raw `UButton` + lint 豁免，`pages/admissions/index.vue` 用原生 `<button>` + 手刻 class。兩者都是在等 `AppSegmented`（見下）補齊後收斂，非刻意分歧，新頁面別再開第三種寫法。
 

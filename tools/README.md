@@ -11,9 +11,13 @@ TypeScript + tsx 執行的 workspace 套件。流程見
   執行：`pnpm --filter @prograds/ai-pipeline list-pending`（待生成）／`list-unreviewed`（已生成待複查）。
   工作流程與規格：生成 [PROMPT-generate.md](./ai-pipeline/PROMPT-generate.md) / 複查
   [PROMPT-review.md](./ai-pipeline/PROMPT-review.md)。
-- **`pdf-extract`**（`@prograds/pdf-extract`）：PDF → PNG 頁面圖片 / crop（供 AI 視覺萃取用；萃取規格見 content-sync）。
+  `CONTENT_DIR` 需在 shell 設定；這個工具目前不會讀 `.env`。
+- **`pdf-extract`**（`@prograds/pdf-extract`）：PDF → PNG 頁面圖片（`to-images`）、切割區域（`crop`）、依頁碼拆檔（`split`），供 AI 視覺萃取用。
   執行：`pnpm --filter @prograds/pdf-extract to-images <pdf路徑> [output-dir]`。
   輸出請放在 content repo 的 gitignored `images/raw/questions/...` 或 `images/raw/admissions/...`。
+- **`exam-solvers`**（`@prograds/exam-solvers`）：計算量大的考題，以程式驗證答案，見 [README](./exam-solvers/README.md)。
+- **`font-subset`**：標題明體子集化，不在 workspace 內，見 [README](./font-subset/README.md)。
+- **`wait-for-pages-ci.mjs`**：Cloudflare Pages 建置前等待 CI 通過，見 [docs/01](../docs/01-architecture.md) §部署拓樸。
 
 ## 工具腳本標準
 
@@ -41,17 +45,11 @@ CLI 行為需一致：
 
 - `packages/shared` 的 Zod schema 定義 frontmatter/YAML 結構。
 - `tools/content-sync` 的 parser 與單元測試驗證 path、frontmatter、body section 的最小契約。
-- 實際內容以 real content repo 三段驗證（由輕到重）：
-  1. **格式**：`pnpm content:check`（prettier + markdownlint，純排版）。
-  2. **契約（免 DB）**：`pnpm --filter @prograds/content-sync validate <questions|admissions|admission-stats|faculty> <dir>`——離線 Zod 契約 + slug/路徑一致，commit 前的主閘門。
-  3. **入庫（需 DB）**：設定 `CONTENT_DIR` 後 `pnpm sync`。
+- 實際內容以 content repo 驗證：排版 → 契約 → 入庫，指令見 [EXTRACTION.md](./content-sync/EXTRACTION.md) §驗證閘門。
 
 若需要測試新 schema，先用極小 inline sample 覆蓋 parser/schema 邊界；不要建立長期維護的平行內容資料集。
 
-## Pipeline 自動化方向
+## 自動寫回內容的要求
 
-Prompt 只負責抽取與解題判斷；格式與寫回正確性應逐步交給工具保證：
-
-- `pdf-extract` 保持 PDF → image/crop 的可重跑輸出，後續若新增 markdown scaffold，必須先跑 content-sync contract validation。
-- `ai-pipeline` 的 markdown patching 必須保持單元測試覆蓋；大量自動寫回前應支援 dry-run diff 或 preview。
-- 所有 pipeline 寫回 content repo 後，以 `pnpm content:check` + `pnpm sync` 作為完成門檻。
+- markdown 寫回必須有單元測試；大量自動寫回前先支援 dry-run 或 preview。
+- 寫回後以 `pnpm content:check` 與 `validate` 為完成門檻，再視需要 `pnpm sync`。

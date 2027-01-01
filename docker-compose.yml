@@ -1,5 +1,5 @@
-# Local dev infra. Only PostgreSQL for now (api runs via `pnpm dev` for hot-reload;
-# redis/Caddy/api containers come later — see docs/01-architecture.md).
+# Local dev infra: PostgreSQL only. The api runs via `pnpm dev` for hot reload; the production
+# stack is deploy/compose.prod.yaml (see docs/01-architecture.md).
 name: prograds # project namespace → networks/volumes prefixed, avoids clashing with other stacks
 services:
   postgres:

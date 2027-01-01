@@ -1,6 +1,6 @@
 # 06 — 決策紀錄（ADR）
 
-精簡版架構決策紀錄。每條：決策 / 理由 / 取捨。
+精簡版架構決策紀錄。每條：決策 / 理由 / 取捨。實際做法與原決策不同時，在該條補「現況」。
 
 ## D1. 純非營利、不放廣告
 
@@ -34,12 +34,7 @@
     靠快取命中率壓低，不必犧牲新鮮度換 prerender 的零邊際成本。
   - **取捨**：相對 build 時 prerender，多了「首次未命中快取時」的一次 API 呼叫成本；換來免路由
     列舉與內容即時性。
-  - **實作**：資料抓取原用 `@tanstack/vue-query` 的 `useQuery`（僅 client 端執行），套一層
-    `useApiQuery`（`onServerPrefetch` 呼叫 `.suspense()`）讓 SSR 期間實際等待資料，plugin 端
-    (`plugins/vue-query.ts`) 用 `dehydrate`/`hydrate` 把 server 端 query cache 透過 Nuxt payload
-    傳給 client，client hydrate 後沿用同一 cache、不重打 API。
-  - **現況**：`/questions/**`（含列表/詳情/整卷測驗）、`/admissions`、`/faculty`、`/schedules`
-    已改為 SSR；`/` 維持 build 時 `prerender: true`。
+  - **現況**：各頁的渲染方式見 [01-architecture.md](01-architecture.md) §渲染策略。
 
 ## D5. 後端 NestJS（Fastify adapter）
 
@@ -74,34 +69,29 @@
 ## D10. 版號：單一產品版號
 
 - **決策**：整個 monorepo 一個 SemVer 產品版號，不做前後端兩條版號。由前後端任一 Conventional Commit 共同驅動（`feat`→minor、`fix`→patch）。MVP 前 `0.x`，公開上線升 `1.0.0`。
+- **現況**：第一個 Release PR（0.1.0）尚未合併，所以還沒有任何版本 tag 或 CHANGELOG。
 - **做法**：release-please（single 模式）自動 bump 根 `package.json` + 產 `CHANGELOG.md` + 打 `vX.Y.Z` tag；apps `package.json` 維持 `private` + `0.0.0`。
 - **相容性分離**：後端對外相容走 `/api/v1` 路徑版號（見 [05-api-conventions.md](05-api-conventions.md)），與產品版號脫鉤、極少變動；前端無外部 consumer，不需版號。
 - **取捨**：捨棄 per-app 獨立版號（過於細碎難維護），改以 scope（`web`/`api`）在 CHANGELOG 區分變更來源。
 
-## D11. 分支策略：GitHub Flow（trunk-based）
+## D11. 分支策略：trunk-based，單一 `main`
 
-- **決策**：`main` = 整合主幹（受保護、禁直接 push、只接 PR），自動部署到 staging；`production` 分支（由 release tag 晉升）= prod。開發走短命分支（`feat/`、`fix/`、`docs/`、`chore/`）→ PR → CI 綠 → squash merge。
-- **理由**：solo/小團隊用 Git Flow 過重；GitHub Flow + release-please + 環境晉升契合。
-- **不採**：長命 `develop`（main 即整合線）。
-- **晉升**：release-please 於 `main` 打 `vX.Y.Z` → 晉升 `production` 觸發 prod 部署。
+- **決策**：`main` 是唯一長期分支，不使用長命 `develop`。維護者可直接提交 `main`；外部貢獻走短命分支 → PR → CI 綠 → 合併。
+- **理由**：solo/小團隊用 Git Flow 過重。
+- **現況**：分支保護要求 PR 與 CI，管理者不受限。原訂的 `production` 晉升分支自 2026-06 建立後未使用。
 
-## D12. 部署環境：dev / preview / staging / prod（業界標準三層 + preview）
+## D12. 部署環境：目前只有 dev 與 prod
 
-- **決策**：採標準三層 + per-PR preview。
-  - local/dev：開發者機器。
-  - preview（ephemeral）：每個 PR；CF Pages 自動產生。
-  - staging/UAT：`main` 自動部署。
-  - prod：release tag 晉升 `production`。
-- **晉升管線**：`feature → PR(preview) → main(staging) → tag/production(prod)`。
-- **基礎設施**：前端 CF Pages（production branch=prod、main=staging、PR=preview）；後端自有 server 跑 prod + staging 兩實例（獨立 DB `prograds_staging`、獨立 port、子網域 `api-staging`，Docker Compose 多檔/profile）。
-- **鐵則（12-factor）**：dev/prod parity、config 走環境變數、每環境獨立 DB 與密鑰；staging 絕不碰 prod DB。
-- **狀態**：拓樸已定；實際 CD 接線待 apps scaffold。
+- **決策（2026-06）**：原訂 dev / preview / staging / prod 四層，`main` 部署到 staging、release tag 晉升 prod。
+- **現況（2026-11 起）**：`main` 直接部署正式站，以 CI 通過為閘門（見 [01-architecture.md](01-architecture.md) §部署拓樸）。staging 未建置。
+- **影響**：合併到 `main` 就等於上線，沒有中間環境可先試。需要 staging 時再啟用原方案。
+- **持續適用**：設定走環境變數、每環境獨立 DB 與密鑰。
 
 ## D13. Zod 固定 v3
 
 - **決策**：全棧 Zod 鎖 **v3**（非 v4）。
-- **理由**：整合套件（`@vee-validate/zod`、後端 `nestjs-zod`）peer 仍要求 Zod 3；v4 會破壞「Zod 共用契約」。
-- **取捨**：暫不上 Zod 4，待整合套件全面支援再評估升級。
+- **理由**：決策當時 `@vee-validate/zod` 與 `nestjs-zod` 只支援 Zod 3。
+- **現況**：兩個理由都已消失——vee-validate 已移除，已安裝的 `nestjs-zod` 5 也支援 Zod 4。仍留在 v3 只是因為尚未評估升級。
 
 ## D14. 前端內容渲染不使用 Nuxt Content 索引
 
@@ -116,7 +106,7 @@
 - **pnpm 11 兩個非直覺設定**：
   - **build script 預設封鎖**（安全性）→ 以 `pnpm.allowBuilds`（pnpm 10.26+/11 起取代 `onlyBuiltDependencies` 的新欄位）明確授權原生套件安裝腳本：`@parcel/watcher`、`@prisma/client`、`@prisma/engines`、`esbuild`、`prisma`、`sharp`、`unrs-resolver`、`vue-demi` 皆設 `true`；`@scarf/scarf` 明確設 `false` 跳過其 telemetry-only postinstall；`better-sqlite3`（`@nuxt/ui` → `@nuxt/content` → `db0` 的 optional 傳遞依賴，非直接依賴，app 內未使用）明確設 `false` 跳過其原生編譯（Windows 上需完整 MSVC C++ 工具鏈，不值得為一個用不到的 optional driver 安裝）。
   - **嚴格 node_modules（不 hoist）**→ 程式直接 import 的套件須列為直接依賴，故 `tailwindcss` 加進 `apps/web`（`main.css` 的 `@import "tailwindcss"`）。
-- **維護**：Dependabot 每週升級依賴；major 版本（如 Node/pnpm）以穩定性為先，不盲目追最新。
+- **維護**：Dependabot 每週升級依賴，小版本合併成一個 PR，`@nestjs/*` 成組升級；major 版本（如 Node/pnpm）以穩定性為先，不盲目追最新。
 
 ## D16. 品質工具鏈：統一 Vitest + 各套件自帶 ESLint
 
@@ -196,12 +186,29 @@
   NTU 教務處「錄取情況」分頁已有連結），屆時可比照 `admission-stats/` 的 `registration.yml` 模式各自新增
   一種內容檔／sync（如 `admission-stats/{year}/{school}/[{season}/]result.yml`），而非現在就做。
 
-## D21. 文件架構：主題單一歸屬 + 兩層維護基準，取代「定期巡查」假設
+## D21. 文件架構：主題單一歸屬 + 兩層維護基準
 
-- **決策**：每個主題只在一處完整說明，其餘文件只連結、不重述——專案定位/差異化→`README.md`；技術棧細節→`01-architecture.md`；環境/分支/commit·PR/常用指令→`CONTRIBUTING.md`；內容貢獻契約（`source_url`/`license_status`/驗證指令）→`tools/README.md`；資料模型細節→`02-data-model.md`；設計理由（why）→本檔；現況/待辦→`09-roadmap.md`。文件另分兩層維護基準（不重新編號，隱性分類）：**參考層**（`00`–`05`、`08`）描述系統現況，程式碼改了才跟著改，可用完整敘述，但未實作功能不寫成完整案例；**日誌層**（本檔、`09-roadmap.md`）描述會被推翻的判斷，條列優先、why 一句話帶過。workflow（環境/分支/commit·PR/常用指令）不獨立開檔，合併在 `CONTRIBUTING.md` 一區維護；`07-trends.md` 併入 `09-roadmap.md`（同屬日誌層、獨立成檔必要性低於維護成本，原檔 SWOT 與 guardrail 重複同一組風險，併入時只留一份）。
-- **背景**：文件由 AI 依需求規劃產出/修改，非固定巡查維護；一次 audit 抓到多處同一事實散落在 2-4 份文件、部分現況敘述已落後實作（如本次修復的 admission-stats 缺章、roadmap P1/P3/P4 過時狀態）。架構需順著「不定期、AI 驅動更新」的現實設計，而非假設有人固定巡查。
-- **理由**：單一歸屬消除「同事實多處遭遇」的 drift 來源；兩層基準把「該用條列還是敘述」變成內建規則，不必每次重新判斷；workflow 留在 `CONTRIBUTING.md` 對獨立維運的專案不需要多一份檔案。
-- **取捨**：本決策僅涵蓋 `README.md`/`CONTRIBUTING.md`/`docs/*`/`tools/README.md`/`ProGrads-content/README.md` 的組織方式，不涉及程式碼或 schema 變更。
+- **決策**：每個主題只在一處完整說明，其餘文件只連結。歸屬如下：
+
+  | 主題                                             | 歸屬                                        |
+  | ------------------------------------------------ | ------------------------------------------- |
+  | AI 工具的工作規則、檔案位置、操作規格索引        | `AGENTS.md`（`CLAUDE.md` 只匯入它）         |
+  | 專案簡介                                         | `README.md`                                 |
+  | 環境設定、常用指令、分支、commit／PR、程式碼風格 | `CONTRIBUTING.md`                           |
+  | 產品定位與範圍                                   | `00-product.md`                             |
+  | 架構、部署、技術棧                               | `01-architecture.md`                        |
+  | 資料模型                                         | `02-data-model.md`                          |
+  | 內容格式、目錄、同步行為                         | `03-content-pipeline.md`                    |
+  | 工具清單與腳本標準                               | `tools/README.md`                           |
+  | 內容驗證指令、萃取共用規則                       | `tools/content-sync/EXTRACTION.md`          |
+  | 各類內容的萃取與解題方法                         | `tools/*/PROMPT-*.md`                       |
+  | 設計理由（why）                                  | 本檔                                        |
+  | 待辦、缺口、延後項目                             | `09-roadmap.md`                             |
+  | 視覺規格（產生檔）／產品語氣                     | `apps/web/DESIGN.md`／`apps/web/PRODUCT.md` |
+
+- **兩層基準**：**參考層**（`00`–`05`、`08`）描述現況，隨程式碼更新；**日誌層**（本檔、`09`）描述會被推翻的判斷，條列優先。未實作的功能不寫成完整案例。
+- **理由**：文件多由 AI 依需求更新，沒有人固定巡查。同一事實只留一份，才不會各自過時。
+- **取捨**：讀者偶爾要多點一次連結。
 
 ## D22. Content 路徑 season 段改用 admission_type 原字，取消獨立詞彙
 

@@ -1,10 +1,10 @@
 # 貢獻指南
 
-歡迎貢獻！本專案為非營利學習用途，請先讀 [docs/](docs/)。環境需求、常用指令、分支與 commit/PR 規範都在本檔——這是本 repo 操作規範的唯一來源，`README.md` 只留最小 quickstart。
+歡迎貢獻！本專案為非營利學習用途，請先讀 [docs/](docs/)。環境需求、常用指令、分支與 commit/PR 規範以本檔為準。
 
 ## 環境與初始化
 
-需求：Node ≥22（建議 24 LTS，見 `.nvmrc`）、pnpm 11（`corepack enable pnpm`，版本由 `packageManager` 鎖定）、Docker（本機 PostgreSQL）。Redis 後期才需要（見 `docker-compose.yml`）。
+需求：Node ≥22（建議 24 LTS，見 `.nvmrc`）、pnpm 11（`corepack enable pnpm`，版本由 `packageManager` 鎖定）、Docker（本機 PostgreSQL）。
 
 ```bash
 corepack enable
@@ -12,10 +12,11 @@ corepack prepare pnpm@11.9.0 --activate # 對齊 packageManager
 pnpm install                               # 完成後 Husky hooks 會自動安裝
 docker compose up -d postgres             # 本機 Postgres（host 5433，僅綁 localhost）
 cp packages/db/.env.example packages/db/.env   # 設 DATABASE_URL
+cp apps/api/.env.example apps/api/.env         # DATABASE_URL 帳密改成與上一行相同
 pnpm --filter @prograds/db db:migrate     # 套用 migration（建表）
 pnpm --filter @prograds/db db:seed        # 灌參照資料（分類/學校/系所）
 cp tools/content-sync/.env.example tools/content-sync/.env  # 設 DATABASE_URL + CONTENT_DIR（指向 ProGrads-content）
-pnpm sync                                 # 同步內容（考古題/招生）content → DB；需先 seed
+pnpm sync                                 # 同步內容 → DB；需先 seed，且需私有 content repo 權限
 pnpm --filter @prograds/api dev           # 後端 API（http://localhost:8088/api/v1，docs 於 /api/v1/docs）
 pnpm --filter @prograds/web dev           # 前端（http://localhost:3000）
 ```
@@ -49,28 +50,24 @@ CI 用 `lint` / `:check`，本機修用 `fix`。
 
 ### 內容資料
 
-content repo 與 DB 同步；內容契約與驗證流程見 [tools/README.md](tools/README.md)。
+內容驗證流程見 [EXTRACTION.md](tools/content-sync/EXTRACTION.md) §驗證閘門。
 
 | 指令                 | 用途                                                       |
 | -------------------- | ---------------------------------------------------------- |
-| `pnpm sync`          | content → DB 同步（考古題/招生；需先 seed）                |
+| `pnpm sync`          | content → DB 同步（題目/招生/報名統計/師資；需先 seed）    |
 | `pnpm sync:prune`    | 同步並刪除已從 content repo 移除且帶 `sourcePath` 的資料   |
 | `pnpm db:refresh`    | 一鍵 `migrate deploy → seed → sync`（空庫/重置用）         |
 | `pnpm content`       | 對 `../ProGrads-content` 跑 prettier + markdownlint 並寫入 |
 | `pnpm content:check` | 同上唯讀檢查                                               |
 
-## 分支策略（GitHub Flow，trunk-based）
+## 分支與發布
 
-`main` = 整合主幹（受保護、禁直接 push、只接 PR），自動部署到 **staging**；`production` 分支（由 release tag 晉升）= **prod**。
-開短命分支、一支做一件事、merge 後刪除；不使用長命 `develop`。
-環境分層見 [docs/06-decisions.md](docs/06-decisions.md) D11/D12。
+`main` 是唯一長期分支。**進入 `main` 就會上線**：CI 通過後，前端自動部署正式站，沒有 staging（見 [docs/06-decisions.md](docs/06-decisions.md) D11、D12）。
 
-## 工作流程
-
-1. 從 `main` 開分支，命名對齊 commit type：`feat/...`、`fix/...`、`docs/...`、`chore/...`。
-2. 開發；提交前 `pnpm lint && pnpm typecheck && pnpm test`（pre-commit hook 會跑 lint-staged）。
-3. 開 PR，CI 綠後 squash merge 回 `main`。
-4. release-please 累積變更 → Release PR → 合併打 `vX.Y.Z`。
+- **外部貢獻**：從 `main` 開短命分支（`feat/...`、`fix/...`、`docs/...`、`chore/...`）→ PR → CI 綠 → 合併。
+- **維護者**：可直接提交 `main`。
+- **提交前**：`pnpm lint && pnpm format:check && pnpm typecheck && pnpm test`。pre-commit hook 只跑 lint-staged，不含測試。
+- **版本**：release-please 從 commit 累積 Release PR，合併後打 `vX.Y.Z`（見 D10）。
 
 ## Commit 與 PR 訊息（統一格式，英文）
 
@@ -90,8 +87,6 @@ content repo 與 DB 同步；內容契約與驗證流程見 [tools/README.md](to
 
 **PR**：title 同 Conventional Commits；body 用結構化模板（Summary / Changes / Verification / Related，見 `.github/PULL_REQUEST_TEMPLATE.md`）。
 
-> Squash 合併時，repo 設定為以 **PR 標題 + 內文**作為 `main` 上的 commit 訊息——故結構化 PR body 會成為該次 commit 的描述，commit 與 PR 自動一致。
-
 ## 程式碼風格
 
 - TypeScript strict；ESLint + Prettier（自動套用）。每個 app/package 自帶 `eslint.config.mjs`（共用 root `base`，前端 `@nuxt/eslint`、後端 Nest 例外各自覆寫）；root ESLint 只 lint 根層級設定檔。
@@ -100,12 +95,8 @@ content repo 與 DB 同步；內容契約與驗證流程見 [tools/README.md](to
   - **文件與 README 用繁中**；README 標題統一 `# <名稱> — <一句話描述>`。`docs/` 為規格/決策的唯一來源，新增決策補 `docs/06-decisions.md`。
   - seed 檔（`packages/db/prisma/seed/`）標註中文參照資料，維持中文。
 - 不可變優先、小檔案高內聚、邊界以 Zod 驗證、錯誤完整處理（見 [docs/05-api-conventions.md](docs/05-api-conventions.md)）。
-- 測試：runner 全棧統一 **Vitest**，目標 80%（單元 + 整合）；E2E 尚未實作，公開前補齊（見 [docs/09-roadmap.md](docs/09-roadmap.md)）。指令一律從 root 跑，見上方常用指令與 [docs/06-decisions.md](docs/06-decisions.md) D16。
+- 測試：app 與 package 用 **Vitest**，`apps/web` 與 `apps/api` 的覆蓋率門檻設在各自的 `vitest.config.ts`，未達標測試即失敗；E2E 尚未實作（見 [docs/09-roadmap.md](docs/09-roadmap.md)）。`tools/` 用 Node 內建 test runner。指令一律從 root 跑，見上方常用指令與 [docs/06-decisions.md](docs/06-decisions.md) D16。
 
 ## 貢獻考題內容
 
-考題內容存放於私有 repo [ProGrads-content](https://github.com/yPinn/ProGrads-content)，非本 monorepo；內容契約（`source_url`/`license_status`）與驗證流程見 [tools/README.md](tools/README.md)。
-
-## 文件
-
-所有規格/決策文件統一維護於 `docs/`。新增決策請補 [docs/06-decisions.md](docs/06-decisions.md)。
+考題內容存放於私有 repo [ProGrads-content](https://github.com/yPinn/ProGrads-content)，非本 monorepo；內容契約（`source_url`/`license_status`）與驗證流程見 [docs/03-content-pipeline.md](docs/03-content-pipeline.md)。

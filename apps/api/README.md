@@ -17,8 +17,6 @@ pnpm --filter @prograds/api test      # Vitest
 > 工具鏈一律可從 root 單一入口跑（`pnpm lint` / `typecheck` / `test`，turbo fan-out）；上面 filter 形式僅供針對性除錯。
 
 - ESM + tsc（NodeNext）以正確發出 decorator metadata（DI 所需）；相對 import 帶 `.js`。
-- 預設埠 **8088**（`PORT`）；全域 prefix **`/api/v1`**（D10 API 版本）；`GET /api/v1/health`；Swagger UI 於 **`/api/v1/docs`**。
-- 必填 runtime env：`DATABASE_URL`、`WEB_BASE_URL`；選填含預設：`PORT`、`HOST`、`NODE_ENV`。CORS 只允許 `WEB_BASE_URL`。
-- 已接：PrismaModule（`@prisma/adapter-pg`）、env 驗證（Zod，啟動即驗）、pino 結構化日誌、`@fastify/helmet`、CORS（`WEB_BASE_URL` 來源）、全域 `ZodValidationPipe`（nestjs-zod）、全域 `HttpExceptionFilter`（統一錯誤信封）。
-- 已實作模組：`taxonomy`（categories/tracks/subjects）、`schools`（schools/departments）、`exams`（含合科卷）、`questions`（含 choices）、`admissions`（admissions/schedules）。DTO 由 `@prograds/shared` 的 Zod 契約生成。
-- 規劃中模組：`explanations / stats / ai / users`。
+- 預設埠 **8088**；全域 prefix **`/api/v1`**；Swagger UI 於 `/api/v1/docs`。
+- 環境變數在啟動時以 Zod 驗證，清單與預設值見 `src/config/env.ts`；必填只有 `DATABASE_URL`、`WEB_BASE_URL`。
+- 模組：`taxonomy`、`schools`、`exams`、`questions`、`admissions`、`faculty`、`stats`、`reports`、`content-coverage`（僅本機）。DTO 由 `@prograds/shared` 的 Zod 契約生成。

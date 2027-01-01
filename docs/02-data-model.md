@@ -25,7 +25,6 @@
 - **考科是全域共用題庫**：台大資工、清大資工都考「演算法」→ 同一 subject 匯集各校各年題目；考生要跨校一起練。
 - **考科跨類組共用**：線代/離散同屬資工所與電機所；微積分/經濟學橫跨更多 → `subject` ↔ `track` 為 M:N。
 - **物理考卷跨系所共用**：台大資工與多媒體所考同一份「資料結構與演算法」「英文」（位元相同）→ 考卷的身分是 `(校,年,管道,卷slug)`、**不含系所**；共用卷只存一份，「哪些系所考此卷」掛 `exam_subject` ↔ `department` M:N。**只有「對卷單一從屬」的維度（校/年）能當儲存層**，subject 與 department 皆 M:N → 退化為標籤（合科卷證明 subject 當不了儲存單位；共用卷證明 department 當不了）。
-- 大碩把**資管歸「商管類」**（非理工）→ category 必須資料化，禁止「理工=有程式」這類寫死假設。
 
 ## 核心模型（雙軸 + 共用題庫）
 
@@ -46,8 +45,11 @@ school └ exam (school + year + admission_type)  ← 某校某年某管道的�
                   └ question ─┬ exam_subject_id (來源整卷)
                               └ ⇅ M:N question_subject (granular 練習標記)
 
-admission_schedule (school, dept?, admission_type, year, event_type, date)
-admission_stat     (school, dept, admission_type, year, applicants/quota/admitted)
+admission_season (school, year, admission_type)  ← 某校某年某管道的招生季
+  ├ admission_season_event   校級事件（報名、筆試、放榜…）
+  └ admission_exam_slot      筆試節次時間表
+admission_group └ admission_round (組 × 年：名額/代碼/採計%/報名人數)
+                     └ admission_round_paper ⇅ subject  ← 該組考科
 -- 第二階段：user / attempt(做題記錄) / reminder_subscription（草圖見下，決策見 06 D17）
 ```
 
@@ -71,7 +73,7 @@ reminder_subscription (id, email, scope(school|dept|track), refId, confirmedAt?,
 ```text
 department (系所, 穩定)
   └ admission_group (招生組別, 穩定身分 = department + code)   ← 招生方式/名額/考科 的掛勾點
-        └ (組別 × 年) 的記錄：exam(考卷) / admission_stat(名額) / schedule(日程)
+        └ (組別 × 年) 的記錄：admission_round（名額、考科、採計 %、面試日、報名人數）
 ```
 
 **時間性切分（回應「組別/考科逐年變動」）**：
@@ -79,20 +81,25 @@ department (系所, 穩定)
 - **穩定身分**（組別存在、代號甲乙丙、名稱）→ `admission_group`。由 `departments.yml` 冪等 upsert（鍵 = department + code），非 seed —— 解耦後題目 content 已不引用組別，組別不再是參照資料，故與逐年事實同源於招生 content（避免第二事實來源）。組別身分跨年穩定，逐年檔重複宣告同一組即冪等。
 - **逐年變動的事實**（考科、名額、報名日程、錄取標準）→ 掛在 `(組別 × 年)` 的 `admission_round`，同檔帶入。改考科/補名額 = 新增當年一列，**永不改寫組別身分**。
 
-> **考卷↔組別**：考卷去系所化後，`exam` 不再帶 `department_id`/`group`/`admission_group_id`——共用卷橫跨多組，單一 group FK 本就失真。卷↔系所改走 `exam_subject.departments`（M:N，來源＝題目 frontmatter `departments` 的聯集）；卷↔招生組別 M:N 留待招生 pipeline（另一刀）。
->
-> **未竟**：`admission_stat` 的 key 仍為 `(school, dept, admission_type, year)` **無 group** → 名額分組改掛 `admission_round.quota`（見下）；`admission_stat` 之整併待後續。
->
-> **現況**：`admission-stats/` 樹的報名人數實際回填 `admission_round.applicants`（見 [03](03-content-pipeline.md) §報名統計資料、[06](06-decisions.md) D20）；`admission_stat` 表目前無 sync 或 API 讀寫，是否整併或移除待後續決策。
+考卷不帶組別：共用卷橫跨多組，單一外鍵會失真。卷↔系所走 `exam_subject.departments`（M:N，來源是題目 frontmatter `departments` 的聯集）；組別的考科記在 `admission_round_paper`。報名人數寫入 `admission_round.applicants`（見 [03](03-content-pipeline.md) §報名統計資料、[06](06-decisions.md) D20）。
+
+### 已停用、待移除的資料表
+
+以下四張表沒有任何程式讀寫，留待專屬的 drop migration：
+
+| 表                        | 取代者                                                   |
+| ------------------------- | -------------------------------------------------------- |
+| `admission_schedule`      | `admission_season_event`                                 |
+| `admission_stat`          | `admission_round` 的 `quota`／`applicants`               |
+| `admission_round_event`   | `admission_season_event`、`admission_round.interview_at` |
+| `admission_round_subject` | `admission_round_paper`                                  |
 
 ## 例外驗證（資工/資管 壓測後的修正）
 
-原模型整體成立，以下 4 個例外已併入上方模型：
-
 1. **合科卷**（台大資工「資料結構與演算法」一卷兩科）：`exam_subject` 可綁多 subject；`question.exam_subject_id`（整卷重現）+ `question_subject` M:N（跨校練單科）。
-2. **組別**（電機所甲/乙/丙組考不同科、名額分組）：升級為 `admission_group` 實體（招生的真正單位，見上「招生組別」節）。考卷已去系所化（`exam` = 校×年×管道），不再掛 `group`/`admission_group_id`；卷↔組 M:N 留待招生 pipeline。
-3. **招生管道獨立於筆試**（推甄只有書審+面試、無考古題）：`admission_schedule` / `admission_stat` 綁 `(school, dept, admission_type, year)`，不依賴 `exam`；`exam` 只在 `考試入學` 管道存在。
-4. **未分類系所**：`department.track_id` 可 null + 「其他」catch-all + `metadata jsonb`。
+2. **組別**（電機所甲/乙/丙組考不同科、名額分組）：獨立為 `admission_group`，見上節。
+3. **招生管道獨立於筆試**（推甄只有書審+面試、無考古題）：招生資料掛 `admission_season`／`admission_round`，不依賴 `exam`。
+4. **未分類系所**：`department.track_id` 可 null + `metadata jsonb`。
 
 ## 雙重索引（殺手鐗）
 
@@ -105,34 +112,32 @@ department (系所, 穩定)
 1. 分類全資料化（category/track/subject/kp 皆資料列，加領域 = INSERT，不改 code）。
 2. 題目用 `question_type`（mc/essay/calc/proof/cloze/listening…）驅動渲染與 AI 策略。
 3. 每核心表留 `metadata jsonb` 逃生口（核心關聯 + JSONB，**不走 EAV**）。
-4. `explanation.answer_type` 讓 AI pipeline 分流（mc/數值→投票；申論→合併）。
+4. `explanation.answer_type` 讓 AI pipeline 分流（選擇／數值可直接比對；申論需複查）。
 5. 後端 feature-sliced；領域特有功能（跑 code、音檔）當 plugin 掛 `question_type`。
 
-## 內容 pipeline 衍生的 schema 增量
+## 內容 pipeline 對應的 schema
 
-由 [03-content-pipeline.md](03-content-pipeline.md) 的存檔設計引入。
+欄位以 `packages/db/prisma/schema.prisma` 為準，這裡只記設計理由。
 
-**本次已實作**（migration `content_sync_schema`）：
+### 題目
 
-- **`ExamSubject @@unique([examId, slug])`**：讓 sync 能以 (exam, 卷 slug) 冪等 upsert（否則無法去重重建合科卷）。卷去系所化後 upsert 鍵由卷名改為**路徑帶入的卷 slug**（`name` 不再唯一，可有重複顯示名）；見 migration `decouple_exam_from_department`。
-- **`Question.order Int`**：可靠的整卷排序（`number` 為 `"3"/"3a"/"10"` 字串，字典序會錯）；整卷答案匯出與重現整卷靠此。
-- **解答結構化**（`Explanation` / `Choice` model 既有）：`Explanation` 以 `answer_type` 判別式表達（選擇→`Choice.isCorrect`、數值→值、申論→markdown）。**已實作**：sync 解析 `## 選項`/`## 答案` 並寫入 `Choice`（`tools/content-sync/src/sync.ts`），MC 不再暫緩。
+- **`ExamSubject @@unique([examId, slug])`**：sync 以（場次, 卷 slug）冪等 upsert。鍵用路徑帶入的 slug，不用可能重複的顯示名。
+- **`Question.order`**：整卷排序用；`number` 是 `"3"/"3a"/"10"` 這類字串，字典序會錯。
+- **解答**：`Explanation.answer_type` 判別選擇／數值／申論；選擇題正解存 `Choice.isCorrect`。
+- **知識點**：frontmatter `knowledge_point_slugs` 經 sync 寫入 `QuestionKnowledgePoint`；可用的 slug 由 `seed/knowledge-points.seed.ts` 管理，目前涵蓋 `ds`、`algo`、`english`。舊的自由文字 `knowledge_points` 只存進 `metadata`，不參與統計。
+- **`Asset`（規劃中）**：原始 PDF 遷到 blob store 後的參照表，見 [03](03-content-pipeline.md) §raw 與 blob 儲存。
 
-**規劃中（尚未實作）**：
+### 招生
 
-- **`Asset`（blob 參照表，規劃中）**：二進位大檔（Tier0 raw 整卷、整卷答案匯出快取）永不進 DB。**現況**以 Git LFS 存於私有 content repo；**規劃**大規模後遷 blob store，DB 只留參照列：`storageKey / sha256 / bytes / contentType`（內容定址、去重、license-gated 下載）。
-- **raw 參照**：`ExamSubject` 連到 `Asset`（Tier0）；下載權限由 `license_status` gate。
-- **整卷答案匯出快取**：整卷答案不另存實體，由 index（`Question.order`）即時組合，產生後做內容定址快取（見 03）。
+三層擁有者，說明見 [03](03-content-pipeline.md) §招生資料：
 
-**招生增量（schema 已落地 migration `admission_season_papers`；content 到 DB 的 importer 已實作，見 [03](03-content-pipeline.md) §招生資料（admissions，現況 + 後續））**——三層擁有者 ①季 → ②時間表 → ③組：
+- **季** `AdmissionSeason`：報名費與減免、公告日、狀態；校級事件含多梯次放榜。
+- **時間表** `AdmissionExamSlot`：**考試時間掛科目/節次（校級共用），不掛組**。
+- **組** `AdmissionRound`：官方招生代碼、身分別、各項採計 %、面試日、同分參酌、放榜梯次；考科與單科權重在 `AdmissionRoundPaper`。
 
-- **①季**：新欄/實體——`application_fee` + 減免、`announced_at`（公告日＝簡章新鮮度錨點）、新鮮度狀態（`not_published/published/superseded`）、放榜 `batch`/`sequence`（多梯次）。
-- **②`exam_timetable`（新實體，校級）**：subject × 節次 × `at`(時分) × `calculator_allowed` × 考場。**考試時間掛科目/節次（校級共用），非掛組**——筆試時間表全校共用，系所明細頁只有佔分%。
-- **③`AdmissionRound` / `AdmissionRoundSubject` 擴欄**：`code`(官方招生代碼,如 2131/1000)、考科 `weight`(%) + 筆試/審查/面試別、面試 `at`、`身分別`(一般/在職/外籍/低收)、同分參酌順序、特定報考資格、指定參考用書、放榜梯次。
-- `AdmissionEvent` 新增 `enrollment`（報到）。
-- **聯招（台聯大）**：一卷被多 (校,系,組) 共用，打破 `Exam` 1:校系組 → 招生聯盟實體，列為獨立後續 spike（見 03 §聯招）。
+### 師資增量
 
-**師資增量（schema 已落地；content importer 見 [03](03-content-pipeline.md) §師資資料）**——系所師資陣容，來源 `faculty/<school>/<dept>.yml`：
+系所師資陣容，來源 `faculty/<school>/<dept>.yml`（見 [03](03-content-pipeline.md) §師資資料）：
 
 - **`FacultyMember`**：掛 `Department`（`onDelete: Cascade`），`(departmentId, name)` 為身分＋冪等 upsert 鍵（中文姓名官網必有、較拼音穩定少撞名）。欄位 `slug?`（選填 URL handle，非身分鍵）/`nameEn?`/`title?`（職級）/`lab?`/`homepage?`/`sourceUrl?`/`note?`（行政職等）/`researchAreas String[]`/`displayOrder`/`metadata`。
 - **`FacultyThesis`**（論文佐證，無自然鍵 → 整批取代、隨 member cascade 刪）：`title`/`year?`/`role`（`ThesisRole`）/`url?`。`role` 區分 `advised`（指導學生論文，NDLTD）與 `authored`（教授自著，DBLP/OpenAlex）。
@@ -155,14 +160,6 @@ department (系所, 穩定)
 - 資管所考科：資訊管理、程式設計、（與資工共用）資料結構/線代、管理學、統計學等（逐校考科組合待補）。
 - **現況已擴及會計所**（非原定「起步聚焦資管/資工」範圍，見 [00-product.md](00-product.md)）：
   政大會計所題目約佔題庫 2 成，`business-admin` track 已補上對應 `track_subject` 連結。
-- **政大文學院全 8 系所**（中文/歷史/哲學/圖資檔案/宗教/台史/台文/華語文教學）已從 prospectus.pdf
-  逐系所抽取進 `admissions/2026/nccu/departments.yml`，對應新增 6 個人文類 track（`history`/
-  `philosophy`/`lis`/`religion`/`tw-history`/`tw-lit`）+ 16 個考科 slug。`chinese`（國文）現由 2 系
-  實證（中文系「高階國文」、華語文教學「國文」），非共通科臆測；`tw-history`（台灣史所）依實證
-  無筆試（純資料審查+面試），故無 `track_subject` 連結——與 `tourism`/`leisure` 同理，非遺漏。
+- **政大文學院 8 系所**的招生明細已納入 `admissions/2026/nccu/departments.yml`，對應 6 個人文類 track。台灣史所無筆試，因此沒有 `track_subject` 連結，非遺漏。
 
-  **`track_subject` 查證方法（已定案）**：以 `admissions/*/*/departments.yml` 的
-  `papers[].subjects`（官方簡章實際考科）join `schools.seed.ts` dept→track，取實際考科聯集——
-  不依 TKB/大碩分類級慣例臆測，共通科目（國文/英文）尤須逐校查證，同 track 內不同系所可能完全
-  不同（政大會計所零共通科、MBA 考英文）。已查證 8 校：`chinese` 零證據、任何 track 皆不掛；
-  `english` 僅掛在有實證的 track。待更多內容進來持續依此法擴充、核校。
+**`track_subject` 查證方法**：以各校 `departments.yml` 的 `papers[].subjects`（簡章實際考科）對照系所所屬 track，取實際考科的聯集，不依補習班分類臆測。共通科目（國文/英文）尤須逐校查證：同一 track 的系所可能完全不同（政大會計所沒有共通科，MBA 則考英文）。
