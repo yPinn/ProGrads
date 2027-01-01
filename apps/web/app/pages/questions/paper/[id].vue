@@ -6,6 +6,7 @@ import { usePaperTest } from "~/composables/usePaperTest";
 import { useStopwatch } from "~/composables/useStopwatch";
 import { QUESTION_TYPE_LABELS } from "~/utils/question-labels";
 import { ADMISSION_TYPE_LABELS } from "~/utils/admission-labels";
+import { isAutoGradable } from "~/utils/paper-grading";
 import { icons } from "~/utils/icons";
 import type { PaperTestQuestion } from "@prograds/shared";
 // KaTeX styles this route's MDC-rendered math; scoped here so it code-splits with the page.
@@ -49,8 +50,7 @@ function toggleChoice(qid: string, label: string): void {
 const isSelected = (qid: string, label: string): boolean =>
   (answers.value[qid] ?? []).includes(label);
 
-// Only choice-bearing questions are auto-gradable; 申論/計算/證明 are shown for self-review.
-const gradable = computed(() => (paper.value?.questions ?? []).filter((q) => q.choices.length > 0));
+const gradable = computed(() => (paper.value?.questions ?? []).filter(isAutoGradable));
 const answeredCount = computed(
   () => gradable.value.filter((q) => (answers.value[q.externalId] ?? []).length > 0).length,
 );
@@ -152,6 +152,7 @@ function choiceState(
   label: string,
   isCorrect: boolean,
 ): "correct" | "wrong" | "muted" {
+  if (!isAutoGradable(q)) return "muted";
   if (isCorrect) return "correct";
   return isSelected(q.externalId, label) ? "wrong" : "muted";
 }
@@ -217,7 +218,7 @@ const reportDialogOpen = computed({
                   <AppButton intent="primary" size="sm" @click="submit">交卷</AppButton>
                 </template>
                 <template v-else>
-                  <!-- All-essay/calc papers have no auto-gradable question (gradable.length===0);
+                  <!-- Some papers have no auto-gradable questions;
                        "得分 0/0" would read as a zero score rather than "not applicable". -->
                   <AppBadge
                     v-if="gradable.length > 0"
@@ -264,7 +265,7 @@ const reportDialogOpen = computed({
                 <span class="font-serif text-title-sm tracking-tight">第 {{ q.number }} 題</span>
                 <AppBadge intent="meta" size="sm">{{ QUESTION_TYPE_LABELS[q.type] }}</AppBadge>
                 <UIcon
-                  v-if="submitted && q.choices.length"
+                  v-if="submitted && isAutoGradable(q)"
                   :name="isQuestionCorrect(q) ? icons.correct : icons.wrong"
                   :class="isQuestionCorrect(q) ? 'text-primary' : 'text-error'"
                   aria-hidden="true"
@@ -277,6 +278,9 @@ const reportDialogOpen = computed({
                 />
               </div>
 
+              <p v-if="q.choices.length && !isAutoGradable(q)" class="text-muted text-small mb-2">
+                本題答案有爭議，不計入成績。
+              </p>
               <RenderBoundary label="題幹">
                 <AppBoard :value="q.contentMd" />
               </RenderBoundary>
@@ -290,7 +294,7 @@ const reportDialogOpen = computed({
                     :aria-pressed="isSelected(q.externalId, c.label)"
                     class="focus-ring flex w-full items-start gap-2 rounded-card border p-control text-left transition-colors"
                     :class="[
-                      !submitted && isSelected(q.externalId, c.label)
+                      (!submitted || !isAutoGradable(q)) && isSelected(q.externalId, c.label)
                         ? 'border-primary bg-primary/5'
                         : 'border-default',
                       !submitted ? 'hover:border-default/80 cursor-pointer' : 'cursor-default',
@@ -306,7 +310,9 @@ const reportDialogOpen = computed({
                     <span
                       class="shrink-0 font-medium"
                       :class="[
-                        submitted && c.isCorrect ? 'text-primary' : '',
+                        submitted && choiceState(q, c.label, c.isCorrect) === 'correct'
+                          ? 'text-primary'
+                          : '',
                         submitted && choiceState(q, c.label, c.isCorrect) === 'wrong'
                           ? 'text-error-ink'
                           : '',
@@ -315,13 +321,13 @@ const reportDialogOpen = computed({
                     >
                     <MDC :value="c.contentMd" unwrap="p" class="prose prose-sm max-w-none" />
                     <UIcon
-                      v-if="submitted && c.isCorrect"
+                      v-if="submitted && choiceState(q, c.label, c.isCorrect) === 'correct'"
                       :name="icons.correct"
                       class="text-primary ml-auto shrink-0"
                       aria-label="正解"
                     />
                     <UIcon
-                      v-else-if="submitted && isSelected(q.externalId, c.label)"
+                      v-else-if="submitted && choiceState(q, c.label, c.isCorrect) === 'wrong'"
                       :name="icons.wrong"
                       class="text-error ml-auto shrink-0"
                       aria-label="你的選擇(錯誤)"
