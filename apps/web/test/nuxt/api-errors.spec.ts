@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { mountSuspended, registerEndpoint } from "@nuxt/test-utils/runtime";
 import { createError, defineEventHandler } from "h3";
 import { defineComponent, h } from "vue";
+import { useNotFoundPage } from "~/composables/useNotFoundPage";
 import { useSchedules } from "~/composables/useSchedules";
 import { ApiError } from "~/utils/api-error";
 
@@ -40,5 +41,15 @@ describe("API error handling", () => {
     expect(err).toBeInstanceOf(ApiError);
     expect((err as ApiError).code).toBe("NOT_FOUND");
     expect((err as ApiError).status).toBe(404);
+  });
+
+  it("turns a missing resource into the 404 page", async () => {
+    await runComposable(() => {
+      const query = useSchedules({ year: 2024 });
+      useNotFoundPage(query, "找不到考卷");
+    });
+    await vi.waitFor(() => expect(useError().value?.status).toBe(404));
+    expect(useError().value?.statusText).toBe("找不到考卷");
+    await clearError();
   });
 });

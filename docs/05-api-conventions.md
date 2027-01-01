@@ -29,7 +29,8 @@
 ```
 
 - `meta` 僅分頁端點需要。
-- `error.code` 為穩定列舉（給前端判斷），`message` 給人看，敏感資訊不外洩。
+- `error.code` 為穩定列舉（給前端判斷），`message` 供除錯，敏感資訊不外洩。前端依 `code` 顯示中文說明（`apps/web/app/utils/api-error.ts`），不直接顯示 `message`。
+- 被限流時回 `429`，`code` 為 `RATE_LIMITED`。
 
 ## 存取與限流
 

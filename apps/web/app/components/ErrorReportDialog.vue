@@ -2,6 +2,7 @@
 import { reactive } from "vue";
 import { CreateErrorReportSchema, type ErrorReportType } from "@prograds/shared";
 import type { FormSubmitEvent } from "@nuxt/ui";
+import { errorText } from "~/utils/api-error";
 import { ERROR_REPORT_TYPE_LABELS } from "~/utils/report-labels";
 import { useSubmitErrorReport } from "~/composables/useSubmitErrorReport";
 
@@ -33,8 +34,8 @@ function onSubmit(event: FormSubmitEvent<typeof formSchema._output>) {
         state.type = undefined;
         state.description = "";
       },
-      onError: () => {
-        toast.add({ title: "送出失敗,請稍後再試", color: "error" });
+      onError: (error) => {
+        toast.add({ title: "送出失敗", description: errorText(error), color: "error" });
       },
     },
   );

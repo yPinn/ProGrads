@@ -28,3 +28,21 @@ export function envelopeToApiError(body: unknown, statusText?: string, status?: 
 export function networkToApiError(error: { message?: string } | undefined): ApiError {
   return new ApiError("NETWORK", error?.message || "無法連線到伺服器");
 }
+
+// What the visitor reads. ApiError.message is the API's own English text, kept for debugging.
+const MESSAGES: Partial<Record<ApiError["code"], string>> = {
+  BAD_REQUEST: "查詢條件有誤，請調整後再試。",
+  NOT_FOUND: "找不到資料。",
+  RATE_LIMITED: "請求次數過多，請稍後再試。",
+  NETWORK: "無法連線到伺服器，請檢查網路後再試。",
+};
+
+export function errorText(error: unknown): string {
+  return (error instanceof ApiError && MESSAGES[error.code]) || "系統暫時無法回應，請稍後再試。";
+}
+
+// Whether the same request may work later. False only when the API rejected the request itself.
+export function isTemporary(error: unknown): boolean {
+  const status = error instanceof ApiError ? error.status : undefined;
+  return !status || status >= 500 || status === 429;
+}

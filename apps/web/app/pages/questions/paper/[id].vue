@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
 import { useRoute } from "vue-router";
+import { useNotFoundPage } from "~/composables/useNotFoundPage";
 import { usePaperTest } from "~/composables/usePaperTest";
 import { useStopwatch } from "~/composables/useStopwatch";
 import { QUESTION_TYPE_LABELS } from "~/utils/question-labels";
@@ -12,7 +13,9 @@ import "katex/dist/katex.min.css";
 
 const route = useRoute();
 const examSubjectId = computed(() => String(route.params.id));
-const { data: paper, isPending, isError, error, refetch } = usePaperTest(examSubjectId);
+const { data: paper, isPending, isError, error, refetch, suspense } = usePaperTest(examSubjectId);
+
+useNotFoundPage({ error, suspense }, "找不到考卷");
 
 useSeoMeta({
   title: () =>

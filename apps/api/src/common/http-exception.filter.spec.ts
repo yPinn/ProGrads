@@ -75,6 +75,12 @@ describe("HttpExceptionFilter", () => {
     expect(typeof body.error.message).toBe("string");
   });
 
+  it("maps a throttled request to RATE_LIMITED", () => {
+    const sent = run(new HttpException("Too Many Requests", 429));
+    expect(sent.status).toBe(429);
+    expect((sent.body as { error: { code: string } }).error.code).toBe("RATE_LIMITED");
+  });
+
   it("maps an unmapped HTTP status to the INTERNAL code", () => {
     const sent = run(new HttpException("gone", 418));
     expect(sent.status).toBe(418);

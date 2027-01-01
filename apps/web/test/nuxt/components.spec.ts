@@ -7,10 +7,10 @@ import QueryState from "~/components/QueryState.vue";
 import ErrorPage from "~/error.vue";
 
 describe("ErrorState", () => {
-  it("renders the failure title and error message", async () => {
+  it("renders the failure title and a visitor-facing message", async () => {
     const wrapper = await mountSuspended(ErrorState, { props: { error: new Error("boom") } });
     expect(wrapper.text()).toContain("載入失敗");
-    expect(wrapper.text()).toContain("boom");
+    expect(wrapper.text()).toContain("系統暫時無法回應");
   });
 
   it("emits retry when the retry action is clicked", async () => {
@@ -37,7 +37,7 @@ describe("QueryState", () => {
       slots: { default: () => h("div", "資料") },
     });
     expect(wrapper.text()).toContain("載入失敗");
-    expect(wrapper.text()).toContain("boom");
+    expect(wrapper.text()).toContain("系統暫時無法回應");
     await wrapper.get("button").trigger("click");
     expect(wrapper.emitted("retry")).toBeTruthy();
   });

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, watch, onMounted, onBeforeUnmount, onServerPrefetch } from "vue";
+import { computed, ref, watch, onMounted, onBeforeUnmount } from "vue";
 import { useRoute } from "vue-router";
+import { useNotFoundPage } from "~/composables/useNotFoundPage";
 import { useQuestion } from "~/composables/useQuestion";
-import { ApiError } from "~/utils/api-error";
 import { QUESTION_TYPE_LABELS, REVIEW_STATUS_LABELS } from "~/utils/question-labels";
 import { ADMISSION_TYPE_LABELS } from "~/utils/admission-labels";
 import { icons } from "~/utils/icons";
@@ -21,23 +21,7 @@ watch(externalId, () => {
   showAnswer.value = false;
 });
 
-// A missing question is a real 404 page (SEO/UX), not an inline retry banner;
-// other failures (network/5xx) keep the retryable ErrorState below.
-watch(error, (e) => {
-  if (e instanceof ApiError && e.code === "NOT_FOUND") {
-    showError({ status: 404, statusText: "找不到題目" });
-  }
-});
-
-// SSR needs the same 404 to become a real HTTP 404 (not a 200 with an empty shell), so crawlers
-// don't index a dead question id. useQuestion's own onServerPrefetch already awaited the fetch;
-// this re-awaits the same settled query (no extra request) purely to read its outcome.
-onServerPrefetch(async () => {
-  await suspense().catch(() => {});
-  if (error.value instanceof ApiError && error.value.code === "NOT_FOUND") {
-    throw createError({ statusCode: 404, statusMessage: "找不到題目", fatal: true });
-  }
-});
+useNotFoundPage({ error, suspense }, "找不到題目");
 
 // The paper leads the title (school + year as source) for searchability.
 useSeoMeta({

@@ -32,6 +32,8 @@ SEO 是命脈、非營利要省成本、開源要好協作、AI 內容工廠與�
 
 內容頁用 `useApiQuery` 在 server 端預取，結果隨頁面傳給瀏覽器續用，所以 HTML 直接帶內容。內容更新後不必重新建置前端，等快取過期（最長約 1 小時）即反映。Cloudflare 不快取 Pages worker 產生的 HTML，所以快取設在 worker 對 API 的請求上（`apps/web/app/utils/edge-cached-fetch.ts`），只存成功的回應。理由見 [06-decisions.md](06-decisions.md) D4。
 
+API 取不到資料時，頁面照常顯示錯誤與重試按鈕，但 HTTP 狀態回 503，讓搜尋引擎稍後再抓。題目或考卷不存在則回 404。
+
 `/sitemap.xml` 也在請求時產生：題目頁與整卷頁的網址取自 API（`apps/web/server/api/__sitemap__/urls.ts`），其餘頁面由模組自動列出。
 
 ## 後端架構（NestJS）

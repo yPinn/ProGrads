@@ -9,6 +9,7 @@ const STATUS_TO_CODE: Record<number, ErrorCode> = {
   403: "FORBIDDEN",
   404: "NOT_FOUND",
   409: "CONFLICT",
+  429: "RATE_LIMITED",
 };
 
 // Minimal reply surface — avoids a hard dependency on fastify types.
