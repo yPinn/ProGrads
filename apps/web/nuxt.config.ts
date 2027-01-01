@@ -161,7 +161,10 @@ export default defineNuxtConfig({
     name: "ProGrads",
     url: process.env.NUXT_PUBLIC_SITE_URL || "https://prograds.llazypilot.com",
   },
-  sitemap: { exclude: ["/styleguide", "/coverage"] },
+  sitemap: {
+    exclude: ["/styleguide", "/coverage"],
+    sources: ["/api/__sitemap__/urls"],
+  },
   // Share a static PNG so Cloudflare Pages needs no image renderer.
   ogImage: { enabled: false },
   colorMode: { preference: "light", fallback: "light" },
