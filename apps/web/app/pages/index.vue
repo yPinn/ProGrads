@@ -1,8 +1,13 @@
 <script setup lang="ts">
+import { computed, ref } from "vue";
+import { useDepartments } from "~/composables/useDepartments";
+import { useQuestionFacets } from "~/composables/useQuestionFacets";
+import { useSchools } from "~/composables/useSchools";
 import { useUpcomingSchedules } from "~/composables/useUpcomingSchedules";
 import { ADMISSION_EVENT_LABELS } from "~/utils/admission-labels";
-import { formatDateRange } from "~/utils/format";
+import { formatMonthDay } from "~/utils/format";
 import { icons } from "~/utils/icons";
+import { toSelectItems } from "~/utils/select";
 
 useSeoMeta({
   title: "研究所備考",
@@ -10,83 +15,104 @@ useSeoMeta({
     "練習台灣各校研究所歷屆考古題，查詢系所招生名額、採計考科、報名與考試日期，以及師資研究方向。",
 });
 
-const sections = [
-  {
-    to: "/admissions",
-    label: "報名資訊",
-    icon: icons.document,
-  },
-  {
-    to: "/schedules",
-    label: "招生日程",
-    icon: icons.calendar,
-  },
-  {
-    to: "/faculty",
-    label: "師資陣容",
-    icon: icons.faculty,
-  },
-];
+const { data: schools, isLoading: schoolsLoading } = useSchools();
+const school = ref<string>();
+const { data: depts, isLoading: deptsLoading } = useDepartments(school);
+function openDept(dept?: string) {
+  if (dept) void navigateTo({ path: "/admissions", query: { school: school.value, dept } });
+}
 
-const { data: upcoming } = useUpcomingSchedules(5);
+const { data: facets } = useQuestionFacets();
+const subjects = computed(() =>
+  [...(facets.value?.subjects ?? [])].sort((a, b) => b.paperCount - a.paperCount).slice(0, 6),
+);
+
+const { data: upcoming } = useUpcomingSchedules(6);
 </script>
 
 <template>
-  <UContainer class="py-hero">
-    <div class="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.85fr)] lg:gap-14">
-      <div>
-        <h1 class="font-serif text-title-lg sm:text-display max-w-2xl text-balance tracking-tight">
-          研究所備考作戰中心
+  <UContainer class="py-8 lg:py-14">
+    <div class="grid items-stretch gap-10 lg:grid-cols-2 lg:gap-8">
+      <div class="flex min-w-0 flex-col justify-between gap-8 lg:pr-8">
+        <h1 class="font-serif text-title-lg tracking-tight select-none sm:text-display">
+          研究所考古題，<br />一題一題練
         </h1>
-        <p class="text-muted text-body mt-5 max-w-prose leading-relaxed">
-          練習各校研究所考古題，查招生簡章、考試日期和師資研究方向。
-        </p>
-        <AppButton to="/questions" class="mt-7 min-h-touch" :trailing-icon="icons.next">
-          開始刷題
-        </AppButton>
+
+        <section aria-labelledby="home-lookup">
+          <h2 id="home-lookup" class="mb-2 font-semibold select-none">查一個系所</h2>
+          <div class="grid gap-2 sm:grid-cols-2">
+            <AppSelectMenu
+              v-model="school"
+              :items="toSelectItems(schools)"
+              :loading="schoolsLoading"
+              label="學校"
+              placeholder="選擇學校"
+              size="lg"
+              class="w-full"
+            />
+            <AppSelectMenu
+              :items="toSelectItems(depts)"
+              :disabled="!school"
+              :loading="deptsLoading"
+              label="系所"
+              placeholder="選擇系所"
+              size="lg"
+              class="w-full"
+              @update:model-value="openDept"
+            />
+          </div>
+        </section>
+
+        <section aria-labelledby="home-subjects">
+          <h2 id="home-subjects" class="mb-2 font-semibold select-none">練一個考科</h2>
+          <ul v-if="subjects.length" class="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <li v-for="s in subjects" :key="s.slug">
+              <AppButton
+                intent="secondary"
+                size="lg"
+                block
+                class="h-full justify-between"
+                :to="`/questions?subject=${s.slug}`"
+              >
+                {{ s.name
+                }}<span class="text-muted text-small shrink-0 font-normal tabular-nums"
+                  >{{ s.paperCount }} 份</span
+                >
+              </AppButton>
+            </li>
+          </ul>
+          <AppButton v-else to="/questions" size="lg" :trailing-icon="icons.next">
+            瀏覽考古題
+          </AppButton>
+        </section>
       </div>
+
       <HomeQuestionPreview />
     </div>
 
-    <AppCard as="nav" aria-labelledby="home-explore" class="mt-section">
-      <h2 id="home-explore" class="font-serif text-title-md mb-3">報考指南</h2>
-      <ul
-        class="border-default divide-default grid divide-y border-t sm:grid-cols-3 sm:divide-x sm:divide-y-0"
-      >
-        <li v-for="section in sections" :key="section.to" class="min-w-0 py-1 sm:px-2">
-          <AppButton
-            :to="section.to"
-            intent="ghost"
-            :leading-icon="section.icon"
-            :trailing-icon="icons.next"
-            class="font-serif text-title-sm text-default min-h-touch w-full justify-start gap-3"
-            :ui="{ leadingIcon: 'size-5 text-primary', trailingIcon: 'ml-auto size-4' }"
-          >
-            {{ section.label }}
-          </AppButton>
-        </li>
-      </ul>
-    </AppCard>
-
-    <section v-if="upcoming?.length" aria-label="近期招生日程" class="mt-section">
-      <div class="mb-2 flex items-baseline justify-between">
-        <SectionHeading>近期招生日程</SectionHeading>
-        <AppLink to="/schedules" class="text-muted text-small">查看完整日程 →</AppLink>
+    <section v-if="upcoming?.length" aria-labelledby="home-dates" class="mt-section">
+      <div class="mb-2 flex items-baseline justify-between select-none">
+        <SectionHeading id="home-dates">近期招生日程</SectionHeading>
+        <AppLink to="/schedules" class="text-muted text-small">查看完整日程</AppLink>
       </div>
-
-      <AppList>
-        <AppListRow
+      <!-- Phones show the next three; the full page is one tap away. -->
+      <ol class="border-accented grid gap-x-8 border-t sm:grid-cols-3 lg:grid-cols-6">
+        <li
           v-for="item in upcoming"
           :key="`${item.school.slug}-${item.event}-${item.at}`"
-          class="flex flex-wrap items-center gap-x-4 gap-y-1.5"
+          class="border-default py-3 max-sm:flex max-sm:items-baseline max-sm:gap-4 max-sm:border-b max-sm:nth-[n+4]:hidden"
         >
-          <span class="text-muted text-small w-44 shrink-0 tabular-nums">{{
-            formatDateRange(item.at, item.endAt)
-          }}</span>
-          <span class="font-medium">{{ item.school.name }}</span>
-          <AppBadge intent="meta" size="sm">{{ ADMISSION_EVENT_LABELS[item.event] }}</AppBadge>
-        </AppListRow>
-      </AppList>
+          <time
+            :datetime="item.at"
+            class="text-title-sm font-semibold tabular-nums max-sm:w-14 max-sm:shrink-0 sm:text-figure"
+            >{{ formatMonthDay(item.at) }}</time
+          >
+          <p>{{ item.school.name }}</p>
+          <p class="text-muted text-small max-sm:ml-auto max-sm:shrink-0">
+            {{ ADMISSION_EVENT_LABELS[item.event] }}
+          </p>
+        </li>
+      </ol>
     </section>
   </UContainer>
 </template>

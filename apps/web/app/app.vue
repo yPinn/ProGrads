@@ -1,7 +1,7 @@
 <script setup lang="ts">
 const site = useSiteConfig();
 const shareImage = () => new URL("/prograds-og.png", site.url).href;
-const shareImageAlt = "ProGrads 研究所備考作戰中心，提供考古題、報名資訊、招生日程與師資陣容。";
+const shareImageAlt = "ProGrads：研究所考古題，一題一題練。另有報名資訊、招生日程與師資陣容。";
 
 useSeoMeta({
   ogImage: shareImage,

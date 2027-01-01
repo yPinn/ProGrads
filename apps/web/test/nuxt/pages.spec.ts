@@ -193,21 +193,15 @@ describe("admissions page", () => {
 });
 
 describe("index page", () => {
-  it("renders the landing heading and the fallback practice exercise", async () => {
+  it("offers both ways in, and a sample question while the bank has none to show", async () => {
     const wrapper = await mountSuspended(IndexPage);
-    expect(wrapper.text()).toContain("研究所備考作戰中心");
-    expect(wrapper.text()).toContain("練習各校研究所考古題");
-    expect(wrapper.find('section[aria-label="近期招生日程"]').exists()).toBe(false);
-    const board = wrapper.get('section[aria-labelledby="home-question-title"]').get(".board");
-    expect(board.classes()).toContain("board");
-    expect(board.text()).toContain("練習黑板");
-    expect(board.text()).toContain("二分搜尋為什麼需要排序？");
-    expect(board.get("details summary").text()).toBe("展開示範解法");
-    const guide = wrapper.get('nav[aria-labelledby="home-explore"]');
-    expect(guide.findAll("a").map((link) => [link.text(), link.attributes("href")])).toEqual([
-      ["報名資訊", "/admissions"],
-      ["招生日程", "/schedules"],
-      ["師資陣容", "/faculty"],
-    ]);
+    expect(wrapper.get("h1").text()).toBe("研究所考古題，一題一題練");
+    expect(wrapper.find('section[aria-labelledby="home-dates"]').exists()).toBe(false);
+    await vi.waitFor(() =>
+      expect(wrapper.find('a[href="/questions?subject=algorithms"]').exists()).toBe(true),
+    );
+    const board = wrapper.get('section[aria-label="練習黑板"]');
+    await vi.waitFor(() => expect(board.text()).toContain("二分搜尋為什麼需要排序？"));
+    expect(board.get("a").attributes("href")).toBe("/questions");
   });
 });

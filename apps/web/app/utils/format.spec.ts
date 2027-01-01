@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, it, expect } from "vitest";
-import { formatDate, formatDateRange, formatDateTime } from "./format";
+import { formatDate, formatDateRange, formatDateTime, formatMonthDay } from "./format";
 
 // Assertions check structure (calendar day, separator, time presence) rather than exact
 // locale strings, so they stay green across ICU/Node versions while still guarding behavior.
@@ -22,6 +22,10 @@ describe("date formatting (zh-TW / Asia/Taipei)", () => {
     expect(out).toContain("01月02日");
     expect(out).toContain("09:00");
     expect(out).not.toMatch(/上午|下午|凌晨/); // 24-hour clock, no day period
+  });
+
+  it("shortens to the Taipei month and day without padding", () => {
+    expect(formatMonthDay("2025-01-01T16:30:00Z")).toBe("1/2");
   });
 
   it("returns a single datetime when the range has no end", () => {

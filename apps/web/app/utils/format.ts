@@ -48,6 +48,12 @@ export function formatDate(iso: string): string {
   return formatPadded(dateFmt, iso);
 }
 
+// Month and day without padding, e.g. 1/2, for a date shown as a large figure.
+export function formatMonthDay(iso: string): string {
+  const [, month, day] = dayKeyFmt.format(new Date(iso)).split("-");
+  return `${Number(month)}/${Number(day)}`;
+}
+
 // A start–end span. Falls back to a single datetime when end is absent. Same-day spans
 // collapse the end to a time only (2025年01月02日 09:00 – 11:00). The " – " keeps a
 // fixed gap so values line up in tabular lists.
