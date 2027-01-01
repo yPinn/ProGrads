@@ -46,42 +46,55 @@ curl -s https://prograds-api.llazypilot.com/api/v1/stats
 
 ## 退回舊版
 
-在同一個指令後面指定版本。腳本切換前會印出上一版的編號，也可以用 `docker images prograds-api` 查。映像還在就不必重新建置，約 20 秒完成。
+把第一行換成要退回的版本（12 碼）。腳本切換前會印出上一版的編號，也可以用 `docker images prograds-api` 查。映像還在就不必重新建置，約 20 秒完成。
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/yPinn/ProGrads/main/deploy/release-api.sh | bash -s -- <commit>
+C=0123456789ab
+curl -fsSL https://raw.githubusercontent.com/yPinn/ProGrads/main/deploy/release-api.sh | bash -s -- "$C"
 ```
 
 退回只換程式，不會還原資料庫。
 
 ## 套用 migration
 
-有未套用的 migration 時，腳本會在切換前停止，舊版繼續服務。先備份再套用，然後重跑部署指令：
+有未套用的 migration 時，腳本會在切換前停止，舊版繼續服務。先備份再套用，備份失敗就不會往下執行。完成後重跑部署指令：
 
 ```bash
 cd ~/ProGrads
-C=<腳本要部署的 commit>
-docker exec prograds-prod-postgres-1 pg_dump -U prograds -Fc prograds > backup-$(date +%Y%m%d-%H%M).dump
-PROGRADS_API_IMAGE=prograds-api:git-$C docker compose --env-file .env.production -f releases/$C/deploy/compose.prod.yaml run --rm --no-deps api pnpm --filter @prograds/db db:deploy
+C=$(git ls-remote https://github.com/yPinn/ProGrads.git refs/heads/main | cut -c1-12)
+docker exec prograds-prod-postgres-1 pg_dump -U prograds -Fc prograds > "backup-$(date +%Y%m%d-%H%M).dump" &&
+PROGRADS_API_IMAGE=prograds-api:git-$C docker compose --env-file .env.production -f "releases/$C/deploy/compose.prod.yaml" run --rm --no-deps api pnpm --filter @prograds/db db:deploy
 ```
 
-需要還原時（會覆蓋備份之後的所有資料，包括使用者的錯誤回報）：
+`C` 取的是最新的 `main`，與部署腳本的預設相同；部署的是指定版本時，改成那個編號。
+
+需要還原時，把第二行換成實際的備份檔名。這會覆蓋備份之後的所有資料，包括使用者的錯誤回報：
 
 ```bash
-docker exec -i prograds-prod-postgres-1 pg_restore -U prograds -d prograds --clean --if-exists --single-transaction < <備份檔>
+cd ~/ProGrads
+BACKUP=backup-20270101-0900.dump
+docker exec -i prograds-prod-postgres-1 pg_restore -U prograds -d prograds --clean --if-exists --single-transaction < "$BACKUP"
 ```
 
 ## 更新內容
 
-主機上要有最新的 `ProGrads-content`。用目前線上的版本執行 seed 與同步；seed 有新增 slug 時，要先部署 API：
+內容 repo 放在主機的 `~/ProGrads-content`。第一次使用要先下載；它是私有 repo，主機需有 GitHub 讀取權限。同步用不到 PDF，所以略過 LFS 檔案：
 
 ```bash
-cd ~/ProGrads
-C=$(sed -n 's/^PROGRADS_API_IMAGE=.*git-//p' .env.production)
-docker compose --env-file .env.production -f releases/$C/deploy/compose.prod.yaml run --rm --no-deps -v <ProGrads-content 的絕對路徑>:/content:ro -e CONTENT_DIR=/content api sh -c 'pnpm --filter @prograds/db db:seed && pnpm --filter @prograds/content-sync sync'
+GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/yPinn/ProGrads-content.git ~/ProGrads-content
 ```
 
-頁面最長約 1 小時後才會顯示新內容，因為 API 回應有邊緣快取。
+之後每次更新都執行下面這段：先取得最新內容，再用目前線上的版本執行 seed 與同步，取得失敗就不會同步。seed 有新增 slug 時，要先部署 API。
+
+```bash
+CONTENT="$HOME/ProGrads-content"
+cd ~/ProGrads
+C=$(sed -n 's/^PROGRADS_API_IMAGE=.*git-//p' .env.production)
+GIT_LFS_SKIP_SMUDGE=1 git -C "$CONTENT" pull --ff-only &&
+docker compose --env-file .env.production -f "releases/$C/deploy/compose.prod.yaml" run --rm --no-deps -v "${CONTENT}:/content:ro" -e CONTENT_DIR=/content api sh -c 'pnpm --filter @prograds/db db:seed && pnpm --filter @prograds/content-sync sync'
+```
+
+最後一行出現 `content-sync done:` 才算完成。頁面最長約 1 小時後才會顯示新內容，因為 API 回應有邊緣快取。
 
 ## 出問題時
 
