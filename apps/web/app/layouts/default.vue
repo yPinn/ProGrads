@@ -91,6 +91,7 @@ const isCurrent = (to: string) => route.path === to || route.path.startsWith(`${
         <div class="flex items-center gap-4">
           <span>© {{ new Date().getFullYear() }} ProGrads</span>
           <AppLink to="/legal/dmca">著作權與回報</AppLink>
+          <AppLink to="/legal/privacy">隱私說明</AppLink>
         </div>
         <nav v-if="isDev" aria-label="開發工具" class="flex gap-4">
           <AppLink to="/styleguide">Styleguide</AppLink>
