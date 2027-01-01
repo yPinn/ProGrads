@@ -20,7 +20,7 @@ defineProps<{ paper: PaperSummary }>();
 
 <template>
   <AppCard as="li">
-    <h2 class="font-serif text-title-sm mb-3 tracking-tight">{{ paper.examSubject.name }}</h2>
+    <SectionHeading class="mb-3">{{ paper.examSubject.name }}</SectionHeading>
     <div class="flex flex-col gap-4 xs:flex-row xs:gap-6">
       <!-- 答題卡主體(題號)。按鈕維持預設大小自然排列;固定寬(非 max-w)讓題數不滿一排時照樣留白佔位。 -->
       <div class="shrink-0">

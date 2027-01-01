@@ -91,23 +91,19 @@ const prefersReducedMotion = useReducedMotion();
 <template>
   <AppPage title="考古題" description="依考科、學校或年度找題，可逐題練習或進行整卷測驗。">
     <AppCard class="mb-section flex flex-wrap items-end gap-control">
-      <USelectMenu
+      <AppSelectMenu
         v-model="subject"
         :items="subjectItems"
-        value-key="value"
-        :filter-fields="['label', 'value']"
         :loading="facetsLoading"
-        aria-label="考科"
+        label="考科"
         placeholder="全部考科"
         class="w-full sm:w-56"
       />
-      <USelectMenu
+      <AppSelectMenu
         v-model="school"
         :items="schoolItems"
-        value-key="value"
-        :filter-fields="['label', 'value']"
         :loading="facetsLoading"
-        aria-label="學校"
+        label="學校"
         placeholder="全部學校"
         class="w-full sm:w-44"
       />

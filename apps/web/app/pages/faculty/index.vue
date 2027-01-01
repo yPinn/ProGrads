@@ -91,55 +91,34 @@ const prefersReducedMotion = useReducedMotion();
 <template>
   <AppPage title="師資陣容" description="依學校或所別查看老師的研究方向與實驗室。">
     <AppCard class="mb-section flex flex-wrap items-end gap-control">
-      <UFieldGroup aria-label="瀏覽方式">
-        <!-- Segmented control (a UFieldGroup of toggle buttons), not a single-action button — this
-             is a distinct pattern deferred to a future <AppSegmented>. Kept as raw UButton until
-             then; the button-intent guardrail is waived here on purpose. -->
-        <!-- eslint-disable-next-line vue/no-restricted-syntax -->
-        <UButton
-          v-for="opt in MODES"
-          :key="opt.value"
-          :color="mode === opt.value ? 'primary' : 'neutral'"
-          :variant="mode === opt.value ? 'solid' : 'outline'"
-          :aria-pressed="mode === opt.value"
-          @click="mode = opt.value"
-        >
-          {{ opt.label }}
-        </UButton>
-      </UFieldGroup>
+      <AppSegmented v-model="mode" :options="MODES" label="瀏覽方式" />
 
       <template v-if="mode === 'school'">
-        <USelectMenu
+        <AppSelectMenu
           v-model="school"
           :items="schoolItems"
-          value-key="value"
-          :filter-fields="['label', 'value']"
           :loading="schoolsLoading"
-          aria-label="學校"
+          label="學校"
           placeholder="選擇學校"
           class="w-full sm:w-56"
         />
-        <USelectMenu
+        <AppSelectMenu
           v-model="dept"
           :items="deptItems"
-          value-key="value"
-          :filter-fields="['label', 'value']"
           :disabled="!school"
           :loading="deptsLoading"
-          aria-label="系所"
+          label="系所"
           placeholder="選擇系所"
           class="w-full sm:w-64"
         />
       </template>
 
-      <USelectMenu
+      <AppSelectMenu
         v-else
         v-model="track"
         :items="trackItems"
-        value-key="value"
-        :filter-fields="['label', 'value']"
         :loading="tracksLoading"
-        aria-label="所別"
+        label="所別"
         placeholder="選擇所別"
         class="w-full sm:w-64"
       />
@@ -160,39 +139,18 @@ const prefersReducedMotion = useReducedMotion();
       />
 
       <!-- State B: school chosen, browsing its departments. -->
-      <section v-else-if="!dept">
-        <h2 class="font-serif text-title-sm mb-3 tracking-tight">{{ schoolName }} · 系所</h2>
-
-        <AppList v-if="deptsLoading" as="div">
-          <USkeleton v-for="n in 6" :key="n" class="mx-5 my-4 h-5 w-48" />
-        </AppList>
-
-        <EmptyState v-else-if="!deptItems.length">該校尚無系所資料。</EmptyState>
-
-        <AppList v-else>
-          <li
-            v-for="(d, di) in deptItems"
-            :key="d.value"
-            v-motion="motionFadeUp(di, prefersReducedMotion)"
-          >
-            <AppListRow
-              as="button"
-              interactive
-              type="button"
-              class="flex w-full items-center justify-between text-left"
-              @click="dept = d.value"
-            >
-              <span>{{ d.label }}</span>
-              <span class="text-muted">→</span>
-            </AppListRow>
-          </li>
-        </AppList>
-      </section>
+      <DepartmentList
+        v-else-if="!dept"
+        :school-name="schoolName"
+        :items="deptItems"
+        :pending="deptsLoading"
+        @select="dept = $event"
+      />
 
       <!-- State C: dept chosen — the roster. -->
       <template v-else>
         <header class="mb-section">
-          <h2 class="font-serif text-title-sm tracking-tight">{{ deptName }}</h2>
+          <SectionHeading>{{ deptName }}</SectionHeading>
           <p class="text-muted text-small">{{ schoolName }}</p>
         </header>
 
@@ -241,7 +199,7 @@ const prefersReducedMotion = useReducedMotion();
 
       <template v-else>
         <header class="mb-section">
-          <h2 class="font-serif text-title-sm tracking-tight">{{ trackName }} · 各校師資</h2>
+          <SectionHeading>{{ trackName }} · 各校師資</SectionHeading>
         </header>
 
         <QueryState
@@ -267,7 +225,7 @@ const prefersReducedMotion = useReducedMotion();
             class="mb-section"
           >
             <header class="mb-3">
-              <h3 class="font-serif text-title-sm tracking-tight">{{ g.school }}</h3>
+              <SectionHeading as="h3">{{ g.school }}</SectionHeading>
               <p class="text-muted text-small">{{ g.dept }} · {{ g.members.length }} 位</p>
             </header>
             <ul class="grid gap-card sm:grid-cols-2">

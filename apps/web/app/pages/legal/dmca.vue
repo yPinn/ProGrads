@@ -17,7 +17,7 @@ useSeoMeta({
 
       <div class="prose prose-sm max-w-none space-y-6">
         <AppCard as="section">
-          <h2 class="font-serif text-title-sm tracking-tight">收錄範圍</h2>
+          <SectionHeading>收錄範圍</SectionHeading>
           <p class="text-default mt-2">
             ProGrads
             僅收錄<strong>官方已公開</strong>的考古題,並附上官方來源連結;部分考卷的來源仍在補齊。
@@ -27,7 +27,7 @@ useSeoMeta({
         </AppCard>
 
         <AppCard as="section">
-          <h2 class="font-serif text-title-sm tracking-tight">AI 生成解析,僅供參考</h2>
+          <SectionHeading>AI 生成解析,僅供參考</SectionHeading>
           <p class="text-default mt-2">
             站上每一則標準解析皆由 AI 生成,可能不完全準確,僅供參考,不能取代課堂學習或教師指導。
             解析旁的標籤(AI 生成 / AI 已複查 / 人工驗證 / 已標記)反映目前的審閱狀態。
@@ -35,7 +35,7 @@ useSeoMeta({
         </AppCard>
 
         <AppCard as="section">
-          <h2 class="font-serif text-title-sm tracking-tight">非營利定位</h2>
+          <SectionHeading>非營利定位</SectionHeading>
           <p class="text-default mt-2">
             本站純非營利:不收費、不放廣告。營運成本由 AI
             離線預生成與快取壓低,伺服器成本另以捐贈支應,非以廣告或會員費營利。
@@ -43,7 +43,7 @@ useSeoMeta({
         </AppCard>
 
         <AppCard as="section">
-          <h2 class="font-serif text-title-sm tracking-tight">回報錯誤或要求取下</h2>
+          <SectionHeading>回報錯誤或要求取下</SectionHeading>
           <p class="text-default mt-2">
             若你發現某一題的內容有誤、AI 解析錯誤,可直接在該題頁面點擊「回報此題錯誤」。
           </p>

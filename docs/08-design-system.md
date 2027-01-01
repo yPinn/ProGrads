@@ -18,16 +18,14 @@ Nuxt UI v4 + Tailwind v4；設計 token 以 `@theme` 定義、經 utility 消費
 單層目錄（無 `ui/`/`layout/` 子資料夾），靠命名 + 下方護欄規則分層，不靠資料夾：
 
 1. **基層** — 直接包裝 Nuxt UI 原生元件或裸 HTML，吃 token，不含業務邏輯：
-   `AppBadge`、`AppBoard`、`AppButton`、`AppCard`、`AppList`/`AppListRow`、`AppPage`、`IconButton`。
+   `AppBadge`、`AppBoard`、`AppButton`、`AppCard`、`AppLink`、`AppList`/`AppListRow`、`AppPage`、`AppSegmented`、`AppSelectMenu`、`IconButton`、`SectionHeading`。
    `AppButton`/`IconButton` 是護欄規則（見下）**唯一**允許碰觸 `<UButton>` 的兩個元件——這是「基層」在本專案唯一有 lint 強制力的定義，不是「有沒有 `App` 前綴」（`IconButton` 無前綴但同屬此層）。
 2. **跨頁共用樣式** — 不綁定特定資料型別，被多個 feature 頁面共用：
-   `ColorModeToggle`、`EmptyState`、`ErrorState`、`ErrorReportDialog`、`GlobalFetchingBar`、`PageHeader`、`QueryState`、`RenderBoundary`。
+   `ColorModeToggle`、`DepartmentList`、`EmptyState`、`ErrorState`、`ErrorReportDialog`、`GlobalFetchingBar`、`PageHeader`、`QuestionPassage`、`QueryState`、`RenderBoundary`。
 3. **領域元件** — props 型別綁定特定資料模型，只服務對應頁面：
    `FacultyMemberCard`（`FacultyMemberWithDepartment`）、`PaperCard`（`PaperSummary`）、`ScheduleCalendar`、`TrendMatrix`、`BrowseStart`、`HomeQuestionPreview`。
 4. **開發工具** — 只在開發環境頁面（`/styleguide`、`/coverage`）出現：
    `StyleguideGallery`、`TokenSwatch`、`CoverageYearHeader`。
-
-已知未收斂：分段控制（toggle 群）目前有兩套做法——`pages/faculty/index.vue` 用 raw `UButton` + lint 豁免，`pages/admissions/index.vue` 用原生 `<button>` + 手刻 class。兩者都是在等 `AppSegmented`（見下）補齊後收斂，非刻意分歧，新頁面別再開第三種寫法。
 
 ## 按鈕：intent 階層（`utils/button-intents.ts`）
 
@@ -44,7 +42,13 @@ Nuxt UI v4 + Tailwind v4；設計 token 以 `@theme` 定義、經 utility 消費
 - size 正交：`sm/md/lg`（預設 md）。滑鼠環境維持緊湊；觸控裝置（`pointer: coarse`）上，按鈕、輸入框、下拉選單與可點標籤自動增高到 44px，頁面不需另外處理。
 - **`<AppButton>`**：文字按鈕；`intent`+`size` 為 props，其餘（to/icon/loading/disabled/@click）穿透 UButton。
 - **`<IconButton>`**：icon-only；`icon`+`label`（強制 → aria-label）、固定 44px 觸控框、預設 ghost、**無 size**（觸控底線使 sm/md 同大）。
-- 分段控制（toggle 群）非單顆按鈕，屬待做的 `AppSegmented`；暫以 raw UButton + `eslint-disable` 豁免。
+- **`<AppSegmented>`**：多選一的切換群（瀏覽方式、篩選條件）；`v-model`+`options`+`label`（群組的無障礙名稱）。選中為 `primary`，未選為 `secondary`，選項多時自動換行。
+
+## 連結、下拉選單與標題
+
+- **`<AppLink>`**：文字連結。預設用於獨立連結（導覽、返回、看全部），觸控高度 44px；夾在內文或清單裡的連結加 `inline`，改以底線標示。字級與底色由外層決定；`http(s)` 網址自動開新分頁。
+- **`<AppSelectMenu>`**：可搜尋的下拉選單；`v-model`+`items`（`{ label, value }`，見 `utils/select.ts`）+`label`，搜尋同時比對名稱與 slug。選項少、不需搜尋時用 `<USelect>`。
+- **`<SectionHeading>`**：頁面標題以下的明體標題，`as` 選 `h2`（預設）或 `h3`。明體只有一種字重，不要另外加粗。
 
 ## 標籤：intent 階層（`utils/badge-intents.ts`）
 
@@ -66,4 +70,4 @@ Nuxt UI v4 + Tailwind v4；設計 token 以 `@theme` 定義、經 utility 消費
 
 ## 護欄（`eslint.config.mjs`）
 
-`App*`／`icons.ts`／styleguide 以外**禁**裸用 `<UButton>`/`<UBadge>`、`i-lucide-*` 字串、`<AppBadge>` 上的 `color`/`variant` → 強制走包裝元件、登記表、intent map，防 ad-hoc 樣式回流。
+`App*`／`icons.ts`／styleguide 以外**禁**裸用 `<UButton>`/`<UBadge>`/`<USelectMenu>`/`<NuxtLink>`、帶動態網址的 `<a>`、`i-lucide-*` 字串、`<AppBadge>` 上的 `color`/`variant` → 強制走包裝元件、登記表、intent map，防 ad-hoc 樣式回流。

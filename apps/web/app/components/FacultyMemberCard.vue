@@ -33,12 +33,12 @@ function thesisTag(t: FacultyThesis): string {
   <AppCard as="article">
     <div class="flex items-start justify-between gap-2">
       <div>
-        <h3 class="font-serif text-title-sm tracking-tight">
+        <SectionHeading as="h3">
           {{ member.name }}
           <span v-if="member.nameEn" class="text-muted text-small font-sans">{{
             member.nameEn
           }}</span>
-        </h3>
+        </SectionHeading>
         <p v-if="member.lab" class="text-muted text-small mt-1">{{ member.lab }}</p>
       </div>
       <div v-if="member.title || member.note" class="shrink-0 text-right">
@@ -75,27 +75,18 @@ function thesisTag(t: FacultyThesis): string {
       >
         <li v-for="t in member.theses" :key="t.id" class="contents">
           <span class="text-muted tabular-nums">{{ thesisTag(t) }}</span>
-          <a
-            v-if="isHttp(t.url)"
-            :href="t.url"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="text-primary"
-            >{{ t.title }}</a
-          >
+          <AppLink v-if="isHttp(t.url)" :to="t.url" inline>{{ t.title }}</AppLink>
           <span v-else>{{ t.title }}</span>
         </li>
       </ul>
 
-      <a
+      <AppLink
         v-if="isHttp(member.homepage)"
-        :href="member.homepage"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="text-primary text-small mt-3 inline-block"
+        :to="member.homepage"
+        class="text-muted text-small mt-1"
       >
         個人/實驗室頁 →
-      </a>
+      </AppLink>
     </div>
   </AppCard>
 </template>

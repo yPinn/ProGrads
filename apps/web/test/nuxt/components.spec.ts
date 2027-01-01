@@ -5,6 +5,8 @@ import type { NuxtError } from "#app";
 import ErrorState from "~/components/ErrorState.vue";
 import QueryState from "~/components/QueryState.vue";
 import AppButton from "~/components/AppButton.vue";
+import AppLink from "~/components/AppLink.vue";
+import AppSegmented from "~/components/AppSegmented.vue";
 import ErrorPage from "~/error.vue";
 
 describe("AppButton", () => {
@@ -16,6 +18,37 @@ describe("AppButton", () => {
     expect(classes).toEqual(expect.arrayContaining(["text-title-sm", "text-default"]));
     expect(classes).not.toContain("text-sm");
     expect(classes).not.toContain("rounded-md");
+  });
+});
+
+describe("AppLink", () => {
+  it("opens only external URLs in a new tab", async () => {
+    const external = await mountSuspended(AppLink, { props: { to: "https://example.com/a" } });
+    expect(external.get("a").attributes()).toMatchObject({
+      target: "_blank",
+      rel: "noopener noreferrer",
+    });
+    const internal = await mountSuspended(AppLink, { props: { to: "/questions" } });
+    expect(internal.get("a").attributes("target")).toBeUndefined();
+  });
+});
+
+describe("AppSegmented", () => {
+  it("marks the current option and emits the value of a clicked one", async () => {
+    const wrapper = await mountSuspended(AppSegmented, {
+      props: {
+        modelValue: "all",
+        label: "年度",
+        options: [
+          { label: "全部", value: "all" },
+          { label: "2026", value: 2026 },
+        ],
+      },
+    });
+    const buttons = wrapper.findAll("button");
+    expect(buttons.map((b) => b.attributes("aria-pressed"))).toEqual(["true", "false"]);
+    await buttons[1]?.trigger("click");
+    expect(wrapper.emitted("update:modelValue")).toEqual([[2026]]);
   });
 });
 

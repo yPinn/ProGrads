@@ -69,11 +69,9 @@ const { data: upcoming } = useUpcomingSchedules(5);
     </AppCard>
 
     <section v-if="upcoming?.length" aria-label="近期招生日程" class="mt-section">
-      <div class="mb-4 flex items-baseline justify-between">
-        <h2 class="font-serif text-title-sm tracking-tight">近期招生日程</h2>
-        <NuxtLink to="/schedules" class="text-muted text-small hover:text-default"
-          >查看完整日程 →</NuxtLink
-        >
+      <div class="mb-2 flex items-baseline justify-between">
+        <SectionHeading>近期招生日程</SectionHeading>
+        <AppLink to="/schedules" class="text-muted text-small">查看完整日程 →</AppLink>
       </div>
 
       <AppList>

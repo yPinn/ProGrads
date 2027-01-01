@@ -152,7 +152,7 @@ const UST_NOTE =
           <div class="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
             <div>
               <p class="text-muted text-caption tracking-eyebrow uppercase">Questions</p>
-              <h2 class="font-serif text-title-sm tracking-tight">考古題</h2>
+              <SectionHeading>考古題</SectionHeading>
             </div>
             <div class="flex gap-6 text-right">
               <div>
@@ -243,7 +243,7 @@ const UST_NOTE =
               <p class="text-muted text-caption tracking-eyebrow uppercase">
                 Admissions &amp; stats
               </p>
-              <h2 class="font-serif text-title-sm tracking-tight">報名資訊與招生統計</h2>
+              <SectionHeading>報名資訊與招生統計</SectionHeading>
             </div>
             <div class="flex gap-6 text-right">
               <div>
@@ -355,7 +355,7 @@ const UST_NOTE =
           <div class="mb-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
             <div>
               <p class="text-muted text-caption tracking-eyebrow uppercase">Faculty</p>
-              <h2 class="font-serif text-title-sm tracking-tight">師資</h2>
+              <SectionHeading>師資</SectionHeading>
             </div>
             <div class="flex gap-6 text-right">
               <div>

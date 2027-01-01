@@ -79,8 +79,9 @@ const page = ref(2);
 const buttonIntents: ButtonIntent[] = ["primary", "secondary", "ghost", "danger", "link"];
 const buttonSizes: ButtonSize[] = ["sm", "md", "lg"];
 const iconEntries = Object.entries(icons) as [string, string][];
-// Interactive selected-state demo (aria-pressed): 選中 = primary, 未選 = ghost.
-const demoSel = ref<"列表" | "卡片" | "樹狀">("列表");
+const toOptions = <T extends string>(values: readonly T[]) =>
+  values.map((value) => ({ label: value, value }));
+const demoSel = ref("列表");
 const badgeColors = [
   "primary",
   "secondary",
@@ -164,19 +165,14 @@ const demoState = ref<(typeof demoStates)[number]>("data");
         <span class="text-dimmed text-caption">hover · focus(Tab)· active 為互動態</span>
       </div>
 
-      <!-- selected (aria-pressed): interactive toggle so the 選中 vs 未選 contrast is visible. -->
+      <!-- AppSegmented: 選中 = primary、未選 = secondary. -->
       <div class="flex flex-wrap items-center gap-2 pt-1">
-        <span class="text-dimmed text-caption w-20 shrink-0">選取態</span>
-        <AppButton
-          v-for="opt in ['列表', '卡片', '樹狀'] as const"
-          :key="opt"
-          :intent="demoSel === opt ? 'primary' : 'ghost'"
-          :aria-pressed="demoSel === opt"
-          @click="demoSel = opt"
-        >
-          {{ opt }}
-        </AppButton>
-        <span class="text-dimmed text-caption">選中 = primary、未選 = ghost(點擊切換)</span>
+        <span class="text-dimmed text-caption w-20 shrink-0">Segmented</span>
+        <AppSegmented
+          v-model="demoSel"
+          :options="toOptions(['列表', '卡片', '樹狀'])"
+          label="示範選項"
+        />
       </div>
 
       <!-- leading / trailing icon -->
@@ -194,8 +190,11 @@ const demoState = ref<(typeof demoStates)[number]>("data");
         <IconButton :icon="icons.search" label="搜尋" intent="primary" />
       </div>
 
-      <!-- App-owned focus ring (Tab to a link to see outline-primary). -->
-      <a href="#" class="focus-ring text-primary text-small inline-block">app link · .focus-ring</a>
+      <!-- AppLink: standalone (44px tap height) and inline (underlined). -->
+      <div class="text-small flex flex-wrap items-center gap-4">
+        <AppLink to="/styleguide" class="text-muted">AppLink · 獨立</AppLink>
+        <span>內文中的 <AppLink to="/styleguide" inline>AppLink inline</AppLink></span>
+      </div>
     </section>
 
     <!-- Icon registry — the semantic names app code references (utils/icons). -->
@@ -235,12 +234,12 @@ const demoState = ref<(typeof demoStates)[number]>("data");
       <div class="flex flex-wrap items-end gap-control">
         <UInput placeholder="輸入關鍵字…" class="w-48" />
         <USelect v-model="selectVal" :items="selectItems" value-key="value" class="w-44" />
-        <USelectMenu
+        <AppSelectMenu
           v-model="menuVal"
           :items="selectItems"
-          value-key="value"
-          class="w-44"
+          label="系所"
           placeholder="選擇系所"
+          class="w-44"
         />
       </div>
       <UTextarea placeholder="多行輸入…" :rows="2" class="w-full max-w-md" />
@@ -273,23 +272,7 @@ const demoState = ref<(typeof demoStates)[number]>("data");
       <h3 class="text-muted text-caption font-medium tracking-eyebrow uppercase">
         States (QueryState)
       </h3>
-      <div role="group" aria-label="切換示範狀態" class="flex flex-wrap gap-1">
-        <button
-          v-for="s in demoStates"
-          :key="s"
-          type="button"
-          :aria-pressed="demoState === s"
-          class="focus-ring rounded-md px-2.5 py-1 text-caption transition-colors"
-          :class="
-            demoState === s
-              ? 'bg-primary text-inverted'
-              : 'bg-elevated text-muted hover:text-default'
-          "
-          @click="demoState = s"
-        >
-          {{ s }}
-        </button>
-      </div>
+      <AppSegmented v-model="demoState" :options="toOptions(demoStates)" label="切換示範狀態" />
       <QueryState
         :pending="demoState === 'pending'"
         :error="demoState === 'error' ? demoError : null"

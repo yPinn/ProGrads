@@ -55,11 +55,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onArrowNav));
 <template>
   <UContainer class="py-page">
     <div class="mx-auto max-w-reading">
-      <NuxtLink
-        to="/questions"
-        class="focus-ring text-muted hover:text-default inline-flex min-h-touch items-center text-small"
-        >← 回題庫</NuxtLink
-      >
+      <AppLink to="/questions" class="text-muted text-small">← 回題庫</AppLink>
 
       <QueryState :pending="isPending" :error="isError ? error : null" @retry="refetch">
         <template #loading>
@@ -88,13 +84,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onArrowNav));
               {{ ADMISSION_TYPE_LABELS[q.exam.admissionType] }} · 第 {{ q.number }} 題
               <template v-if="q.sourceUrl">
                 ·
-                <a
-                  :href="q.sourceUrl"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="focus-ring hover:text-default underline underline-offset-2"
-                  >官方原始試題</a
-                >
+                <AppLink :to="q.sourceUrl" inline>官方原始試題</AppLink>
               </template>
             </p>
           </header>
@@ -114,17 +104,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onArrowNav));
           </div>
 
           <!-- 題組(閱讀/克漏字)共用篇章:存於題組首題的 metadata.passage,組內每題皆呈現。 -->
-          <section
-            v-if="q.groupPassageMd"
-            class="border-default bg-elevated mb-3 rounded-card border p-card"
-          >
-            <h2 class="text-muted text-caption mb-2 font-semibold">題組共用篇章</h2>
-            <!-- Reading surface → Ming serif. prose colours come from --ui-* (components.css),
-                 which flip with the theme, so no prose-invert is needed. -->
-            <RenderBoundary label="題組篇章">
-              <MDC :value="q.groupPassageMd" class="font-serif prose prose-sm max-w-none" />
-            </RenderBoundary>
-          </section>
+          <QuestionPassage v-if="q.groupPassageMd" :value="q.groupPassageMd" class="mb-3" />
 
           <!-- 題幹呈現為「黑板」:深色面在奶油頁上製造焦點與層次。<AppBoard> 把 MDC 內文映成粉筆色,
                兩主題皆然,故不需 prose-invert。 -->
@@ -155,7 +135,7 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onArrowNav));
           <section v-if="answerTitle" class="mt-6">
             <!-- 按鈕固定在標題列(不隨展開/摺疊移動位置);預設收合,查閱頁仍以「先自己想」為主。 -->
             <div class="flex items-center gap-2">
-              <h2 class="font-serif text-title-sm tracking-tight">{{ answerTitle }}</h2>
+              <SectionHeading>{{ answerTitle }}</SectionHeading>
               <AppBadge v-if="q.explanation" intent="meta">{{
                 REVIEW_STATUS_LABELS[q.explanation.reviewStatus]
               }}</AppBadge>

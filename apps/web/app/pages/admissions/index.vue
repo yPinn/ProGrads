@@ -102,7 +102,6 @@ interface Facet {
   key: string;
   title: string;
   ariaLabel: string;
-  tabularNums?: boolean;
   tabs: { label: string; value: string | number }[];
   selected: string | number;
   onSelect: (value: string | number) => void;
@@ -114,7 +113,6 @@ const filterFacets = computed<Facet[]>(() =>
       key: "year",
       title: "年度",
       ariaLabel: "篩選年度",
-      tabularNums: true,
       tabs: yearTabs.value,
       selected: selectedYear.value,
       onSelect: (v: string | number) => (selectedYear.value = v as number | "all"),
@@ -160,24 +158,20 @@ const prefersReducedMotion = useReducedMotion();
 <template>
   <AppPage title="報名資訊" description="選擇學校與系所，查看名額、採計方式與簡章。">
     <AppCard class="mb-section flex flex-wrap items-end gap-control">
-      <USelectMenu
+      <AppSelectMenu
         v-model="school"
         :items="schoolItems"
-        value-key="value"
-        :filter-fields="['label', 'value']"
         :loading="schoolsLoading"
-        aria-label="學校"
+        label="學校"
         placeholder="選擇學校"
         class="w-full sm:w-56"
       />
-      <USelectMenu
+      <AppSelectMenu
         v-model="dept"
         :items="deptItems"
-        value-key="value"
-        :filter-fields="['label', 'value']"
         :disabled="!school"
         :loading="deptsLoading"
-        aria-label="系所"
+        label="系所"
         placeholder="選擇系所"
         class="w-full sm:w-64"
       />
@@ -196,40 +190,19 @@ const prefersReducedMotion = useReducedMotion();
     />
 
     <!-- State B: school chosen, browsing its departments. -->
-    <section v-else-if="!dept">
-      <h2 class="font-serif text-title-sm mb-3 tracking-tight">{{ schoolName }} · 系所</h2>
-
-      <AppList v-if="deptsLoading" as="div">
-        <USkeleton v-for="n in 6" :key="n" class="mx-5 my-4 h-5 w-48" />
-      </AppList>
-
-      <EmptyState v-else-if="!deptItems.length">該校尚無系所資料。</EmptyState>
-
-      <AppList v-else>
-        <li
-          v-for="(d, di) in deptItems"
-          :key="d.value"
-          v-motion="motionFadeUp(di, prefersReducedMotion)"
-        >
-          <AppListRow
-            as="button"
-            interactive
-            type="button"
-            class="flex w-full items-center justify-between text-left"
-            @click="dept = d.value"
-          >
-            <span>{{ d.label }}</span>
-            <span class="text-muted">→</span>
-          </AppListRow>
-        </li>
-      </AppList>
-    </section>
+    <DepartmentList
+      v-else-if="!dept"
+      :school-name="schoolName"
+      :items="deptItems"
+      :pending="deptsLoading"
+      @select="dept = $event"
+    />
 
     <!-- State C: dept chosen — admissions with a filter popover (year + admission type). -->
     <template v-else>
       <header class="mb-section flex items-start justify-between gap-4">
         <div>
-          <h2 class="font-serif text-title-sm tracking-tight">{{ deptName }}</h2>
+          <SectionHeading>{{ deptName }}</SectionHeading>
           <p class="text-muted text-small">{{ schoolName }}</p>
         </div>
 
@@ -247,24 +220,12 @@ const prefersReducedMotion = useReducedMotion();
             <div class="w-56 space-y-4 p-control">
               <div v-for="facet in filterFacets" :key="facet.key">
                 <p class="text-caption text-muted mb-1.5 font-medium">{{ facet.title }}</p>
-                <div role="group" :aria-label="facet.ariaLabel" class="flex flex-wrap gap-1.5">
-                  <button
-                    v-for="t in facet.tabs"
-                    :key="t.value"
-                    type="button"
-                    :aria-pressed="facet.selected === t.value"
-                    class="focus-ring min-h-touch inline-flex items-center rounded-full border px-3 text-small transition-colors"
-                    :class="[
-                      facet.selected === t.value
-                        ? 'border-primary text-default'
-                        : 'border-default text-muted hover:text-default',
-                      facet.tabularNums ? 'tabular-nums' : '',
-                    ]"
-                    @click="facet.onSelect(t.value)"
-                  >
-                    {{ t.label }}
-                  </button>
-                </div>
+                <AppSegmented
+                  :model-value="facet.selected"
+                  :options="facet.tabs"
+                  :label="facet.ariaLabel"
+                  @update:model-value="facet.onSelect"
+                />
               </div>
             </div>
           </template>
@@ -291,9 +252,9 @@ const prefersReducedMotion = useReducedMotion();
           v-motion="motionFadeUp(gi, prefersReducedMotion)"
           class="mb-section"
         >
-          <h3 class="font-serif text-title-sm mb-3 tracking-tight">
+          <SectionHeading as="h3" class="mb-3">
             {{ g.name || "不分組" }}
-          </h3>
+          </SectionHeading>
 
           <AppCard v-for="r in g.rounds" :key="`${r.year}-${r.admissionType}`" class="mt-3">
             <div class="sm:grid sm:grid-cols-[1fr_8rem] sm:gap-x-6">

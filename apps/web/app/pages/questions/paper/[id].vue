@@ -170,11 +170,7 @@ const reportDialogOpen = computed({
 <template>
   <UContainer class="py-page">
     <div class="mx-auto max-w-reading">
-      <NuxtLink
-        to="/questions"
-        class="focus-ring text-muted hover:text-default inline-flex min-h-touch items-center text-small"
-        >← 回題庫</NuxtLink
-      >
+      <AppLink to="/questions" class="text-muted text-small">← 回題庫</AppLink>
 
       <QueryState :pending="isPending" :error="isError ? error : null" @retry="refetch">
         <template #loading>
@@ -252,27 +248,17 @@ const reportDialogOpen = computed({
 
           <p v-if="paper.sourceUrl" class="text-muted text-caption mb-section">
             題目來源：
-            <a
-              :href="paper.sourceUrl"
-              target="_blank"
-              rel="noopener noreferrer"
-              class="focus-ring hover:text-default underline underline-offset-2"
-              >{{ paper.exam.school.name }}公開試題</a
-            >
+            <AppLink :to="paper.sourceUrl" inline>{{ paper.exam.school.name }}公開試題</AppLink>
           </p>
 
           <ol class="space-y-section">
             <li v-for="q in paper.questions" :key="q.externalId">
               <!-- 題組共用篇章:每組僅在首題上方呈現一次。 -->
-              <section
+              <QuestionPassage
                 v-if="passageAnchors.has(q.externalId) && q.groupPassageMd"
-                class="border-default bg-elevated mb-3 rounded-card border p-card"
-              >
-                <h2 class="text-muted text-caption mb-2 font-semibold">題組共用篇章</h2>
-                <RenderBoundary label="題組篇章">
-                  <MDC :value="q.groupPassageMd" class="font-serif prose prose-sm max-w-none" />
-                </RenderBoundary>
-              </section>
+                :value="q.groupPassageMd"
+                class="mb-3"
+              />
 
               <div class="mb-2 flex items-center gap-2">
                 <span class="font-serif text-title-sm tracking-tight">第 {{ q.number }} 題</span>

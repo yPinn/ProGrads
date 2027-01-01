@@ -25,6 +25,8 @@ const mobileNavOpen = ref(false);
     <GlobalFetchingBar />
     <header class="border-default sticky top-0 z-10 border-b bg-default/80 backdrop-blur">
       <UContainer class="flex h-nav items-center gap-8">
+        <!-- The wordmark is a logo, not a text link. -->
+        <!-- eslint-disable-next-line vue/no-restricted-syntax -->
         <NuxtLink
           to="/"
           class="focus-ring inline-flex min-h-touch items-center gap-2 font-serif text-title-sm tracking-tight"
@@ -34,13 +36,7 @@ const mobileNavOpen = ref(false);
           ProGrads
         </NuxtLink>
         <nav aria-label="主要導覽" class="text-muted text-small hidden gap-6 md:flex">
-          <NuxtLink
-            v-for="link in navLinks"
-            :key="link.to"
-            :to="link.to"
-            class="focus-ring hover:text-default inline-flex min-h-touch items-center transition-colors"
-            >{{ link.label }}</NuxtLink
-          >
+          <AppLink v-for="link in navLinks" :key="link.to" :to="link.to">{{ link.label }}</AppLink>
         </nav>
         <!-- ClientOnly + fixed-size fallback: colour mode is only known on the client, so this
              avoids a hydration mismatch / layout shift on the prerendered home page. -->
@@ -63,13 +59,13 @@ const mobileNavOpen = ref(false);
     <USlideover v-model:open="mobileNavOpen" title="主要導覽" side="left">
       <template #body>
         <nav aria-label="主要導覽" class="flex flex-col">
-          <NuxtLink
+          <AppLink
             v-for="link in navLinks"
             :key="link.to"
             :to="link.to"
-            class="focus-ring text-muted hover:text-default inline-flex min-h-touch items-center border-b border-default text-body transition-colors"
+            class="text-muted border-b border-default text-body"
             @click="mobileNavOpen = false"
-            >{{ link.label }}</NuxtLink
+            >{{ link.label }}</AppLink
           >
         </nav>
       </template>
@@ -83,23 +79,11 @@ const mobileNavOpen = ref(false);
       <UContainer class="text-small flex h-16 items-center justify-between gap-4 tracking-wide">
         <div class="flex items-center gap-4">
           <span>© {{ new Date().getFullYear() }} ProGrads · 研究所備考資訊平台</span>
-          <NuxtLink
-            to="/legal/dmca"
-            class="focus-ring hover:text-default inline-flex min-h-touch items-center transition-colors"
-            >DMCA / 內容通知</NuxtLink
-          >
+          <AppLink to="/legal/dmca">DMCA / 內容通知</AppLink>
         </div>
         <nav v-if="isDev" aria-label="開發工具" class="flex gap-4">
-          <NuxtLink
-            to="/styleguide"
-            class="focus-ring hover:text-default inline-flex min-h-touch items-center transition-colors"
-            >Styleguide</NuxtLink
-          >
-          <NuxtLink
-            to="/coverage"
-            class="focus-ring hover:text-default inline-flex min-h-touch items-center transition-colors"
-            >Coverage</NuxtLink
-          >
+          <AppLink to="/styleguide">Styleguide</AppLink>
+          <AppLink to="/coverage">Coverage</AppLink>
         </nav>
       </UContainer>
     </footer>

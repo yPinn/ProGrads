@@ -68,23 +68,19 @@ function typeLabel(key: string): string {
 <template>
   <AppPage title="歷年趨勢" description="選擇考科與學校，比較歷年的題型和考點。">
     <AppCard class="mb-section flex flex-wrap items-end gap-control">
-      <USelectMenu
+      <AppSelectMenu
         v-model="subject"
         :items="subjectItems"
-        value-key="value"
-        :filter-fields="['label', 'value']"
         :loading="facetsLoading"
-        aria-label="考科"
+        label="考科"
         placeholder="選擇考科"
         class="w-full sm:w-56"
       />
-      <USelectMenu
+      <AppSelectMenu
         v-model="school"
         :items="schoolItems"
-        value-key="value"
-        :filter-fields="['label', 'value']"
         :disabled="!trend"
-        aria-label="學校"
+        label="學校"
         placeholder="學校(依年份深度預設)"
         class="w-full sm:w-56"
       />
@@ -105,9 +101,9 @@ function typeLabel(key: string): string {
 
       <div v-if="trend">
         <header class="mb-section">
-          <h2 class="font-serif text-title-sm tracking-tight">
+          <SectionHeading>
             {{ trend.subject.name }} · {{ trend.selectedSchool.name }}
-          </h2>
+          </SectionHeading>
           <p class="text-muted text-small">{{ trend.years.join(" / ") }}</p>
           <p v-if="sparse" class="text-warning-ink text-small mt-1">
             此校此考科年份不足(僅 {{ trend.years.length }} 年),尚無法呈現可靠的逐年趨勢。
@@ -115,7 +111,7 @@ function typeLabel(key: string): string {
         </header>
 
         <AppCard class="mb-section">
-          <h3 class="font-serif text-title-sm mb-3 tracking-tight">題型 × 年</h3>
+          <SectionHeading as="h3" class="mb-3">題型 × 年</SectionHeading>
           <TrendMatrix
             label="題型"
             :years="trend.years"
@@ -125,7 +121,7 @@ function typeLabel(key: string): string {
         </AppCard>
 
         <AppCard v-if="trend.byPoint.length > 0">
-          <h3 class="font-serif text-title-sm mb-3 tracking-tight">考點 × 年</h3>
+          <SectionHeading as="h3" class="mb-3">考點 × 年</SectionHeading>
           <TrendMatrix label="考點" :years="trend.years" :rows="trend.byPoint" />
         </AppCard>
       </div>

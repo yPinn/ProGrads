@@ -17,14 +17,16 @@ export default withNuxt(
     },
   },
   {
-    // Design-system guardrail (docs/08): app code goes through <AppButton>/<IconButton>/<AppBadge>
-    // + the icons registry, never raw <UButton>/<UBadge>/i-lucide-* strings. Allowlist below =
-    // wrappers/registry/styleguide.
+    // Design-system guardrail (docs/08): app code goes through <AppButton>/<IconButton>/<AppBadge>/
+    // <AppSelectMenu>/<AppLink> + the icons registry, never the raw components or i-lucide-*
+    // strings. Allowlist below = wrappers/registry/styleguide.
     files: ["app/**/*.vue", "app/**/*.ts"],
     ignores: [
       "app/components/AppButton.vue",
       "app/components/IconButton.vue",
       "app/components/AppBadge.vue",
+      "app/components/AppLink.vue",
+      "app/components/AppSelectMenu.vue",
       "app/components/StyleguideGallery.vue",
       "app/pages/styleguide.vue",
       "app/utils/icons.ts",
@@ -48,6 +50,16 @@ export default withNuxt(
         {
           selector: "VElement[rawName='UBadge']",
           message: "改用 <AppBadge>,勿直接用 <UBadge>(見 components/AppBadge.vue)。",
+        },
+        {
+          selector: "VElement[rawName='USelectMenu']",
+          message: "改用 <AppSelectMenu>,勿直接用 <USelectMenu>(見 components/AppSelectMenu.vue)。",
+        },
+        {
+          // Static <a href="#…"> (in-page anchors) stays allowed.
+          selector:
+            "VElement[rawName='NuxtLink'], VElement[rawName='a'] VAttribute[directive=true][key.argument.name='href']",
+          message: "改用 <AppLink>,勿直接用 <NuxtLink> 或動態 <a>(見 components/AppLink.vue)。",
         },
         {
           selector:
