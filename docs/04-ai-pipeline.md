@@ -53,6 +53,6 @@ list-unreviewed   列出已生成、尚未複查的題目
 前置缺口：
 
 - `QuestionDetailSchema`（`packages/shared`）尚未提供知識點，需先補上才能放進 prompt。
-- 必須先有登入或 BYOK（見 [09-roadmap.md](09-roadmap.md)「明確延後」）。模型選擇與額度於實作時重新查證。
+- 必須先有登入或 BYOK（見 [09-roadmap.md](09-roadmap.md)「延後，不是取消」）。模型選擇與額度於實作時重新查證。
 
 > 完整的 system prompt 草稿可在 git 歷史取得：`git show 81d7a3c:docs/04-ai-pipeline.md`。

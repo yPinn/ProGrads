@@ -6,72 +6,60 @@
 ## 原則
 
 1. 先補「能讓使用者完成決策或累積信任」的功能，再做高成本互動。
-2. MVP 不提前引入登入；需要身分的做題記錄、弱點分析、線上追問延到第二階段。
+2. 不提前引入登入；做題記錄與弱點統計先存在瀏覽器（見 [06-decisions.md](06-decisions.md) D24）。
 3. 文件中的「現況」必須可被 repo 內實作或版本化決策驗證，不引用本地 scratch notes。
 
-## MVP 優先實踐順序
+## 範圍
 
-### P0：信任閉環
+近期新增內容只做資工、資管，會計等其他科系與師資暫停擴充。**這是暫時的順序，不是最終範圍**；恢復條件見 [06-decisions.md](06-decisions.md) D23。
 
-目標：讓 AI 解析與官方資料可被信任、可回報、可修正。
+## 執行順序
 
-- [x] 全站清楚標示「AI 生成解析，僅供參考」（`apps/web/app/pages/questions/[externalId].vue`、`.../paper/[id].vue`）。
-- [x] 顯示 `review_status`：`ai_generated` / `ai_reviewed` / `human_verified` / `flagged`（同上兩頁）。
-- [x] 題目/解析頁提供錯誤回報入口，送出題目 id、錯誤類型、使用者描述（`apps/api/src/modules/reports/`、`apps/web/app/components/ErrorReportDialog.vue`）。
-- [x] 補上 DMCA / 授權取下流程說明與聯絡入口（`apps/web/app/pages/legal/dmca.vue`，聯絡方式為 GitHub Issues）。
+依考生的一年安排：現在是 116 學年考季，下一批使用者是 117 學年考生。
 
-理由：這是產品護城河「AI 解題」的信任底座，成本低於線上 AI 追問，且直接降低合規與品質風險。
+### A. 116 學年筆試前（2027-01-26 前）
 
-### P1：招生決策價值
+- [x] 九校 116 學年日程（內容 repo `admissions/2027/`）；日程頁的學年改依日期推算，不再每年手改。
+- [ ] 將 116 學年日程同步到正式資料庫。
+- [x] 題目頁與整卷頁顯示官方試題連結。
+- [ ] 補齊 `source_url`：台大 14 卷完成；政大 14 卷、中興 2 卷、台聯大 1 卷待查。
+- [x] 題目頁與整卷頁加入 sitemap。
+- [ ] 匿名流量統計。後續優先順序需要使用數據才能驗證。
 
-目標：讓「該考哪間」不只是一堆資料，而是可比較的選校決策工具。
+### B. 考後到放榜（2027-02 至 03）
 
-- [x] 系所/組別頁呈現招生代碼、名額、考科權重、面試/審查比例、報名費、重要日期、簡章連結（`apps/web/app/pages/admissions/index.vue`）。
-- [x] 錄取比計算：有 `admitted`（實際錄取情況，尚未有資料來源）用實際錄取率，否則用名額估算並標示為估算值（`apps/web/app/utils/admit-rate.ts`，資料來自 `AdmissionRound.applicants`/`quota`，見 [03-content-pipeline.md](03-content-pipeline.md) §報名統計資料）。
-- [ ] 錄取比圖表化與年份比較——目前僅年份 tab 切換純文字/表格呈現，無圖表；`echarts`/`vue-echarts` 已是 `apps/web` 依賴但尚未接線。
+- [ ] 收錄交大 116 學年資訊聯招題目。校方於 1 月 29 日公告選擇題答案，2 月 1 日公告疑義處理結果。
+- [ ] 以交大官方答案檢驗 AI 解答，公開正確率。生成解答時不得先看官方答案。
+- [ ] 補交大近五年，再依序補成大、中央、清大，以及台大缺的考科。
+- [ ] 錄取結果：最低錄取分數、備取與遞補名次。台大、政大已公開 115 學年資料，對應 D20 預留的 `admitted`。
 
-理由：這是題庫以外最立即的使用者價值；比趨勢儀表板需要更少資料縱深，也不需要登入。多數子項已隨 admissions 頁面迭代完成，剩下的是視覺化。
+### C. 117 學年備考季前（2027-07 前）
 
-### P2：Deadline 提醒訂閱
+- [ ] 做題記錄與錯題本（瀏覽器）。
+- [ ] 依各卷規則計分。目前答錯不倒扣，模考分數會高估。
+- [ ] 依考點刷題，再接弱點統計。前提是該科考點詞彙表已建立。
+- [ ] 複製題目與標準解答給使用者自己的 AI。
+- [ ] 整卷練習的逐題模式。
 
-目標：把靜態報名資訊變成會回訪的工具。
+### D. 117 學年報名前（2027-09 至 11）
 
-- [ ] `reminder_subscription` model + migration。
-- [ ] `POST /subscriptions`，匿名 email double opt-in，不綁 `user`。
-- [ ] 訂閱 scope 支援 school / department / track。
-- [ ] 寄送前需要 unsubscribe token 與 confirmed/unsubscribed 狀態。
+- [ ] 志願清單、撞期檢查、匯出行事曆檔。同校各系的考試日可能不同，需先有系所層級的考試日期。
+- [ ] 錄取比的年份比較圖表（`echarts` 已安裝、尚未接線）。
 
-理由：符合 MVP 清單，且不必提前做 auth。它能提高回訪與實用性，但要等 schedule/admissions 資料穩定後再做。
+### 營運
 
-### P3：考古題練習體驗收斂
+- [ ] Cloudflare 側限流規則（於 dashboard 手動設定，不在 repo）。公開內容端點維持免登入。
 
-目標：把「題庫瀏覽」推進到「真的能練」。
+## 延後，不是取消
 
-- [x] 題目頁穩定處理選擇題、申論/計算題、解析顯示與來源資訊。
-- [x] 整卷練習計時（`useStopwatch`，有 `durationMinutes` 倒數、無則正數）、重新開始/交卷。
-- [x] 主要互動狀態（loading/empty/error）由共用元件 `QueryState`/`EmptyState`/`ErrorState` 覆蓋（`pages/questions/*`）。
-- [ ] 整卷練習的逐題模式——目前整卷單頁呈現所有題目；單題頁已有同卷上一題／下一題。
-
-理由：題庫是主入口；即使做題記錄延到第二階段，匿名練習體驗也應先完整。剩下的缺口是單題導覽，非底層機制。
-
-### P4：公開站基本防護
-
-目標：公開前避免低成本濫用與營運風險。
-
-- [x] CORS、helmet、統一錯誤信封已全域接線（`apps/api/src/main.ts`、`common/http-exception.filter.ts`）。
-- [x] `@nestjs/throttler` 全域限流，`POST /reports` 另有更嚴格的上限。
-- [x] 設定 Fastify `trustProxy`，限流依訪客 IP 計算。原理見 [01-architecture.md](01-architecture.md) §部署拓樸。
-- [ ] Cloudflare 側限流規則（於 dashboard 手動設定，不在 repo）。
-
-原則（持續適用，非單次任務）：公開內容端點維持免登入；高成本功能一律 gated 或延後。
-
-理由：AI 追問、訂閱與公開 API 都會提高濫用面；限流應早於線上 AI 與通知。
-
-## 明確延後
-
-- **線上 AI 追問**：需 auth 或 BYOK、rate limit、成本控制與 grounding 防線；不應早於信任閉環與限流。
-- **做題記錄 / 弱點分析**：依 [06-decisions.md](06-decisions.md) D17 延至第二階段，先做 OAuth-only。
-- **眾包解題、落點估算、社群**：第三階段；需要身分、審核與治理機制。
+| 項目               | 先做的替代             | 重啟條件                                  |
+| ------------------ | ---------------------- | ----------------------------------------- |
+| 登入、跨裝置同步   | 瀏覽器內記錄           | 見 [06-decisions.md](06-decisions.md) D24 |
+| Email 截止提醒     | 匯出行事曆檔           | 有人使用匯出，且需要日期異動通知          |
+| 站內線上 AI 追問   | 複製給使用者自己的 AI  | 有登入或自備金鑰，並備妥限流與成本控制    |
+| 錄取機率估算       | 只列官方歷年數字       | 同一系所組累積足夠年份，且能說明誤差      |
+| 眾包解題、社群     | 錯誤回報               | 有登入、審核人力與穩定使用者              |
+| 其他科系、師資擴充 | 保留既有內容並修正錯誤 | 見 [06-decisions.md](06-decisions.md) D23 |
 
 ## 考科趨勢
 
@@ -100,7 +88,7 @@
 - **內容同步未自動化**：驗證已由 CI 執行，但寫入正式資料庫仍需手動。
 - **API 沒有自動部署與 staging**（見 [06-decisions.md](06-decisions.md) D12）。
 - **四張停用資料表**待 drop migration（見 [02-data-model.md](02-data-model.md)）。
-- **未使用的前端依賴**：`echarts`／`vue-echarts` 隨 P1 圖表啟用，若延期則移除；Pinia 與 `@nuxt/image` 可直接評估移除。
+- **未使用的前端依賴**：`echarts`／`vue-echarts` 隨錄取比圖表啟用，若延期則移除；Pinia 與 `@nuxt/image` 可直接評估移除。
 - **列表分頁**：`/exams`、`/departments`、`/schedules`、`/faculty` 於資料量擴大時補齊。
 - **測試**：後端整合測試、E2E、Sentry 尚未建立。網站已公開，應優先覆蓋關鍵流程。
 - **待升級的主版本**：

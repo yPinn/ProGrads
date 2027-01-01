@@ -50,10 +50,10 @@ admission_season (school, year, admission_type)  ← 某校某年某管道的招
   └ admission_exam_slot      筆試節次時間表
 admission_group └ admission_round (組 × 年：名額/代碼/採計%/報名人數)
                      └ admission_round_paper ⇅ subject  ← 該組考科
--- 第二階段：user / attempt(做題記錄) / reminder_subscription（草圖見下，決策見 06 D17）
+-- 做帳號時才建：user / attempt(做題記錄) / reminder_subscription（草圖見下，決策見 06 D17）
 ```
 
-### 第二階段身分模型草圖（OAuth-only，決策見 [06 D17](06-decisions.md)）
+### 身分模型草圖（做帳號時才建，OAuth-only，決策見 [06 D17、D24](06-decisions.md)）
 
 僅為預留意圖，**尚未建 model / 跑 migration**；落地時才補。OAuth-only = 不存密碼，只存外部身分對照列。
 
