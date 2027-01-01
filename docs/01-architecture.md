@@ -1,89 +1,84 @@
-# 01 — 系統架構與技術配套
+# 系統架構
 
-## 取捨原則
+本文件說明 ProGrads 由哪些部分組成、彼此如何連接，以及設計上必須遵守的限制。前半部適合所有讀者，從[渲染策略](#渲染策略)開始供開發者參考。
 
-SEO 是命脈、非營利要省成本、開源要好協作、AI 內容工廠與線上服務分離。
+## 整體運作
+
+使用者開啟網站時，網頁由 Cloudflare 提供，其中的題目與招生資料則向 API 取得。API 與資料庫位於同一台主機，資料庫不對外開放。
+
+題目與招生資料的正本是存放在私有內容庫的檔案。檔案通過檢查後才會寫入資料庫，因此每次修改都有紀錄，也能重新產生整個資料庫。
+
+這樣的安排出於三項考量：網頁必須容易被搜尋引擎找到、營運成本必須維持在低點，以及公開程式碼時不能一併散布考題。
 
 ## 部署拓樸
 
-前端在 Cloudflare Pages，API 與資料庫在自有 server。Cloudflare 邊緣連不到 server 上的資料庫，所以前端一律透過 API 取資料。
+| 部分   | 位置                             | 更新方式                           |
+| ------ | -------------------------------- | ---------------------------------- |
+| 網頁   | Cloudflare Pages                 | 推送至 `main` 並通過檢查後自動更新 |
+| API    | 正式主機，以 Docker 執行         | 發布流程                           |
+| 資料庫 | 與 API 位於同一主機的 PostgreSQL | 發布流程，結構變更須經維護者確認   |
+| 內容   | 私有內容庫 ProGrads-content      | 發布流程，寫入前先備份並演練       |
 
-| 部分   | 位置                                                           | 更新方式                                                             |
-| ------ | -------------------------------------------------------------- | -------------------------------------------------------------------- |
-| 前端   | Cloudflare Pages（`nitro preset: cloudflare-pages`）           | push `main` → CI 通過後自動上線正式站                                |
-| API    | 自有 server，Docker Compose（`deploy/compose.prod.yaml`）      | Release 流程在主機上執行，見 [deploy/README.md](../deploy/README.md) |
-| 資料庫 | 同一份 Compose 內的 PostgreSQL 17，不對外開 port               | `db:deploy` 套用 migration                                           |
-| 內容   | 私有 repo，經 `content-sync` 寫入資料庫（見 [03][03-content]） | 同一個 Release 流程，同步前先備份並演練                              |
+操作方式請見《[正式環境維護手冊](../deploy/README.md)》。
 
-- **前端建置閘門**：Pages 由 Git 觸發建置，`tools/wait-for-pages-ci.mjs` 會等同一個 commit 的 CI 成功才放行，並確認它仍是 `main` 的最新 commit。
-- **API 容器**只綁 `127.0.0.1`，由主機上的 Cloudflare Tunnel 對外。`PROGRADS_DB_PASSWORD` 必填，其餘變數與預設值見 `deploy/compose.prod.yaml`。
-- **訪客 IP**：API 只信任來自 loopback 與私有網段的 `X-Forwarded-For`，取最右邊的公開 IP 作為限流依據。Tunnel 傳來的最後一個公開 IP 就是訪客；若改用 nginx 之類的代理，要先用 `CF-Connecting-IP` 還原訪客 IP，否則取到的會是 Cloudflare 節點的 IP。
-- **前端伺服器的請求**：SSR 呼叫 API 時，來源是所有 Cloudflare Worker 共用的 IP。前端會附上訪客 IP 與一組只有它和 API 知道的密鑰，API 驗證相符才改用該 IP 計算限流。不可直接放行共用 IP，因為任何人的 Worker 都用它。任一邊沒設密鑰時，所有訪客的 SSR 請求共用同一份額度；設定方式見 [deploy/README.md](../deploy/README.md)。
-- **CORS** 只允許 `WEB_BASE_URL`；換網域期間可用 `WEB_ADDITIONAL_ORIGIN` 多允許一個來源。
+連線方面有下列限制：
 
-分支與環境策略見 [06-decisions.md](06-decisions.md) D11、D12。
+- **網頁的更新會等待檢查**。Cloudflare 開始建置後，會先確認該版本已通過 CI，並且仍是最新版本。
+- **API 只接受主機內部的連線**，由 Cloudflare Tunnel 對外提供服務。
+- **只有本站的網頁可以從瀏覽器呼叫 API**。更換網域期間可以另外允許一個來源。
+- **流量限制以訪客的 IP 計算**。API 只信任來自主機內部的轉送資訊，並取其中最後一個公開 IP。若以其他代理取代 Cloudflare Tunnel，必須先還原訪客的 IP，否則所有訪客都會被視為同一來源。
+- **網頁伺服器以共用密鑰證明身分**。網頁由伺服器產生時，請求來自 Cloudflare 的共用 IP，無法區分訪客；API 驗證密鑰後，才會採用網頁伺服器提供的訪客 IP。
 
 ## 渲染策略
 
-| 頁面                                                     | 方式                                           |
-| -------------------------------------------------------- | ---------------------------------------------- |
-| `/`、`/legal/dmca`                                       | 建置時 prerender                               |
-| `/questions/**`、`/admissions`、`/faculty`、`/schedules` | 每次請求 SSR，所需的 API 回應由邊緣快取 1 小時 |
-| `/styleguide`、`/coverage`                               | 僅開發環境可用，正式站回 404                   |
+| 頁面                       | 產生方式                                 |
+| -------------------------- | ---------------------------------------- |
+| 首頁與著作權申訴頁         | 建置時產生                               |
+| 題目、招生、師資與日程頁面 | 每次請求時由伺服器產生，資料暫存約一小時 |
+| 元件展示與內容盤點頁面     | 只在開發環境提供                         |
 
-內容頁用 `useApiQuery` 在 server 端預取，結果隨頁面傳給瀏覽器續用，所以 HTML 直接帶內容。內容更新後不必重新建置前端，等快取過期（最長約 1 小時）即反映。Cloudflare 不快取 Pages worker 產生的 HTML，所以快取設在 worker 對 API 的請求上（`apps/web/app/utils/edge-cached-fetch.ts`），只存成功的回應。理由見 [06-decisions.md](06-decisions.md) D4。
+由伺服器產生的頁面直接包含內容，有利於搜尋引擎收錄。內容更新後不需要重新建置網頁，等暫存的資料過期即會顯示。
 
-API 取不到資料時，頁面照常顯示錯誤與重試按鈕，但 HTTP 狀態回 503，讓搜尋引擎稍後再抓。題目或考卷不存在則回 404。
+暫存的對象是 API 的成功回應，而不是整個網頁，因為 Cloudflare 不會暫存伺服器產生的 HTML。
 
-`/sitemap.xml` 也在請求時產生：題目頁與整卷頁的網址取自 API（`apps/web/server/api/__sitemap__/urls.ts`），其餘頁面由模組自動列出。
+API 無法取得資料時，頁面會顯示錯誤與重試按鈕，並回應 503，讓搜尋引擎稍後再試。題目或考卷不存在時則回應 404。網站地圖也在請求時依現有的題目產生。
 
-## 後端架構（NestJS）
+## 後端架構
 
-NestJS + Fastify adapter，每個 domain 一個 module，Repository 存取資料、controller 保持薄。選型理由見 [06-decisions.md](06-decisions.md) D5。
+API 以 NestJS 撰寫，程式位於 `apps/api/src`，遵循三項原則：
 
-```text
-apps/api/src/
-├─ main.ts          啟動（Fastify、helmet、global prefix、ZodValidationPipe、exception filter、swagger）
-├─ app.module.ts    根 module（含全域限流）
-├─ config/          env 驗證（Zod，啟動即 fail fast）
-├─ common/          跨切面：統一錯誤信封等
-├─ prisma/          全域 PrismaModule/Service（pg driver adapter）
-├─ health/          存活探針
-└─ modules/         taxonomy、schools、exams、questions、admissions、faculty、stats、reports、content-coverage
-   └─ taxonomy/     一個 domain 一個資料夾，內部平鋪
-      ├─ taxonomy.module.ts
-      ├─ {categories,tracks,subjects}.controller.ts   一個 controller 對一個資源
-      ├─ taxonomy.service.ts                          domain 邏輯（映射、NotFound）
-      ├─ taxonomy.repository.ts                       Prisma 存取，無邏輯
-      └─ dto/                                         createZodDto(shared schema) → 驗證 + Swagger
-```
+1. **依主題分資料夾，不依技術分層**。題目、招生與師資等主題各自成為一個模組，分層只呈現在檔名上。
+2. **先維持平面結構**。單一模組確實變大後，才在該模組內拆分子資料夾。
+3. **框架只負責組裝**。業務邏輯寫成一般程式，方便測試與搬移。
 
-1. **資料夾按 domain 分，不按技術層分**。會成長的是 domain，技術層恆為三層；分層只體現在 class 與檔名後綴，不開 `controllers/`、`services/`。
-2. **先平鋪，單一 module 真的變大才在該 module 內拆子資料夾**。
-3. **DI 只負責接線**，service 寫純邏輯，方便測試與搬移。
+每個模組包含下列檔案：
 
-檔名：`<resource 複數>.controller.ts`、`<domain>.{module,service,repository}.ts`、`dto/<domain>-response.dto.ts`、`dto/<resource 單數>-query.dto.ts`。
+| 檔案                       | 責任                         |
+| -------------------------- | ---------------------------- |
+| `<資源複數>.controller.ts` | 接收請求，不含業務邏輯       |
+| `<主題>.service.ts`        | 業務邏輯                     |
+| `<主題>.repository.ts`     | 存取資料庫，不含業務邏輯     |
+| `<主題>.module.ts`         | 組裝模組                     |
+| `dto/`                     | 由共用契約產生的輸入輸出格式 |
 
-效能不足時依序處理（以 profiling 為準，不預先做）：熱路徑改 raw handler → 極端熱點拆獨立服務。
+效能不足時，先量測再處理：先簡化最常使用的路徑，仍不足時才將該部分拆為獨立服務。
 
-## TypeScript
+## 技術組成
 
-全棧 strict，理由見 [06-decisions.md](06-decisions.md) D7。`apps/api` 有自己的 tsconfig：開 `experimentalDecorators`／`emitDecoratorMetadata`（Nest 的 DI 需要），並關閉根設定的 `verbatimModuleSyntax`。其餘套件沿用根 `tsconfig.base.json`。
+各套件的版本以 `package.json` 為準。
 
-## 技術配套
+| 範圍     | 採用的技術                                         |
+| -------- | -------------------------------------------------- |
+| 專案管理 | pnpm workspaces、Turborepo                         |
+| 網頁     | Nuxt、Nuxt UI、Tailwind CSS、TanStack Query、KaTeX |
+| API      | NestJS（Fastify）、Zod、Swagger                    |
+| 資料庫   | PostgreSQL、Prisma                                 |
+| 品質檢查 | Vitest、ESLint、Prettier、markdownlint、commitlint |
 
-版本以各 `package.json` 為準。「規劃」欄皆未安裝，時機見 [09-roadmap.md][09-roadmap]。
+全專案使用 TypeScript 的嚴格模式。`apps/api` 另有獨立的編譯設定，因為 NestJS 的組裝機制需要額外的型別資訊。
 
-| 範圍       | 使用中                                                                                                                                                    | 規劃                                                          |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Monorepo   | pnpm workspaces、Turborepo                                                                                                                                | —                                                             |
-| 前端       | Nuxt 4、Nuxt UI 4、Tailwind 4、TanStack Query、`UForm` + Zod、Nuxt MDC + KaTeX + Shiki、Schedule-X、`@nuxtjs/seo`、`@nuxtjs/i18n`                         | 圖表                                                          |
-| 後端       | NestJS 11（Fastify）、`@nestjs/config`、`nestjs-zod`、`@nestjs/swagger`、`@nestjs/throttler`（in-memory，限單一 process）、nestjs-pino、`@fastify/helmet` | 登入（D17）、Redis 快取、BullMQ、`@nestjs/schedule`           |
-| 資料庫     | PostgreSQL 17、Prisma 7                                                                                                                                   | pgvector                                                      |
-| AI 與通知  | 離線解答為人工流程，不呼叫 API（見 [04-ai-pipeline.md](04-ai-pipeline.md)）                                                                               | Groq 線上追問、Resend email、LINE                             |
-| 測試與品質 | Vitest、`@nuxt/test-utils`、ESLint、Prettier、markdownlint、Husky、commitlint                                                                             | 後端整合測試（Supertest／Testcontainers）、Playwright、Sentry |
+## 相關文件
 
-已安裝但尚未使用：`echarts`／`vue-echarts`（等招生圖表）、Pinia（無 store）、`@nuxt/image`（無圖片元件）。
-
-[03-content]: 03-content-pipeline.md
-[09-roadmap]: 09-roadmap.md
+- [API 慣例](05-api-conventions.md)：回應格式與使用限制。
+- [內容格式與流程](03-content-pipeline.md)：內容檔如何寫入資料庫。
+- [決策紀錄](06-decisions.md)：D4 說明網頁的部署與渲染，D5 至 D8 說明技術選擇，D11 與 D12 說明分支與環境。

@@ -24,7 +24,7 @@
 
 ## 指令
 
-從 root 執行，完整清單見 [CONTRIBUTING.md](CONTRIBUTING.md)。
+從 root 執行，開發環境的建立步驟見 [CONTRIBUTING.md](CONTRIBUTING.md)。
 
 ```bash
 pnpm check                     # 提交前檢查：排版、lint、型別、測試
@@ -61,4 +61,6 @@ pnpm --filter @prograds/content-sync validate <questions|admissions|admission-st
 | 複查標準解答             | [tools/ai-pipeline/PROMPT-review.md](tools/ai-pipeline/PROMPT-review.md)               |
 | 改色、字級、間距 token   | [apps/web/design/README.md](apps/web/design/README.md)                                 |
 | 建立 migration           | [packages/db/README.md](packages/db/README.md)                                         |
-| 部署、退回、修正正式 API | [deploy/README.md](deploy/README.md)                                                   |
+| 發布、退回、還原正式環境 | [deploy/README.md](deploy/README.md)                                                   |
+| 架設、搬遷正式主機       | [deploy/setup.md](deploy/setup.md)                                                     |
+| 撰寫或修改文件           | [docs/README.md](docs/README.md) 的撰寫原則                                            |

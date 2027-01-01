@@ -1,48 +1,44 @@
 # ProGrads
 
-台灣研究所「備考作戰中心」：歷屆考古題整理、AI 解題（標準解答 + 知識點延伸）、各校報名情報與行事曆。純非營利、開源。
+ProGrads 是台灣研究所考生的備考網站，整理歷屆考古題、提供 AI 撰寫的解答，並彙整各校的招生資訊與師資。網站免費、不放廣告，程式碼公開。
 
-> Exam-prep platform for Taiwan graduate school admissions — curated past exams, AI-generated model answers, and structured admissions data. Non-profit, open source.
+**網站**：<https://prograds.llazypilot.com>
+
+> An exam-prep platform for Taiwan graduate school admissions: past papers, AI-written model answers and admissions data. Non-profit and open source.
 
 [![CI](https://github.com/yPinn/ProGrads/actions/workflows/ci.yml/badge.svg)](https://github.com/yPinn/ProGrads/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6.svg)](docs/01-architecture.md)
 
-網站：<https://prograds.llazypilot.com>
+## 為什麼做這個網站
 
-## 這是什麼
+研究所的備考資訊散落在各校招生網頁、補習班與討論區，考生需要自行拼湊。ProGrads 將這些資訊整理在同一處，協助考生從選校、了解考科到反覆練習。
 
-把散落在補習班官網、PTT、各校招生處的備考資訊，整合成結構化、可互動、附 AI 解析的單一入口——從「該考哪間、怎麼準備」到「考古題練到會」。近期先把**資管 / 資工**做完整（考科高度重疊），之後再擴充其他科系；已收錄的會計所、政大文學院等內容會保留；產品定位見 [docs/00-product.md](docs/00-product.md)。
+目前優先完成資訊工程與資訊管理相關系所，之後再擴充其他領域。
 
-工程上兩個值得一提的設計：資料模型是拿多校簡章實測壓出來的去系所化設計，不是憑分類慣例臆測（見 [docs/02-data-model.md](docs/02-data-model.md) §關鍵洞見）；AI 標準解答走離線生成，經 AI 或人工複查並標示狀態，刻意不接按量計費 API 以控管成本與品質（見 [docs/06-decisions.md](docs/06-decisions.md) D19）。
+AI 解答都標示了複查狀態，僅供參考。發現錯誤時，可以直接在題目頁回報。
 
-## 專案結構
+## 閱讀指引
 
-```text
-apps/web        Nuxt 前端（CF Pages）
-apps/api        NestJS 後端（自有 server）
-packages/shared Zod 型別與契約（前後端共用）
-packages/db     Prisma schema 與 client
-tools/          離線工具：內容同步與驗證、解題清單、PDF 轉圖、驗算
-deploy/         正式環境的 API 映像、Compose 與部署腳本
-docs/           規格與決策文件
-```
+| 想了解的事             | 文件                                 |
+| ---------------------- | ------------------------------------ |
+| 網站的定位與收錄原則   | [產品定位與範圍](docs/00-product.md) |
+| 接下來的計畫           | [發展規劃](docs/09-roadmap.md)       |
+| 更新或復原正式網站     | [正式環境維護手冊](deploy/README.md) |
+| 在自己的電腦上執行專案 | [貢獻指南](CONTRIBUTING.md)          |
+| 其他所有文件           | [文件總覽](docs/README.md)           |
 
-## 文件
+## 專案組成
 
-- **[docs/](docs/README.md)**：產品、架構、資料模型、決策與 roadmap 的索引。
-- **[CONTRIBUTING.md](CONTRIBUTING.md)**：環境設定、常用指令、提交規範。
-- **[AGENTS.md](AGENTS.md)**：AI 工具在本 repo 工作的規則。
+| 資料夾     | 內容                       |
+| ---------- | -------------------------- |
+| `apps`     | 網頁與 API                 |
+| `packages` | 網頁、API 與工具共用的程式 |
+| `tools`    | 整理題目與檢查內容的工具   |
+| `deploy`   | 正式環境的設定與維護手冊   |
+| `docs`     | 產品、架構與決策文件       |
 
-## 技術棧
-
-Nuxt（Cloudflare Pages）+ NestJS（Fastify adapter）+ PostgreSQL/Prisma + TypeScript strict + Zod 全棧契約，monorepo（pnpm + Turborepo）。細節與取捨見 [docs/01-architecture.md](docs/01-architecture.md)。
-
-## 開發
-
-需求：Node 24、pnpm 11、Docker。步驟見 [CONTRIBUTING.md](CONTRIBUTING.md) §環境與初始化；沒有私有內容 repo 也能啟動，只是題庫為空。
+題目與招生資料存放在另一個私有的內容庫，不包含在本專案中。沒有內容庫的權限仍可執行專案，只是不會顯示題目。
 
 ## 授權
 
-- **程式碼**：MIT（見 [LICENSE](LICENSE)）。
-- **考題內容**：不在 MIT 授權範圍內。只收錄官方已公開者並附來源，政策見 [docs/00-product.md](docs/00-product.md) §內容政策。
+程式碼採用 [MIT 授權](LICENSE)。考題內容不在授權範圍內，收錄原則請見[內容政策](docs/00-product.md#內容政策)。

@@ -1,7 +1,6 @@
 # packages/db — Prisma schema 與 client
 
-PostgreSQL + **Prisma 7**，供 `apps/api` 與 `tools/` 共用。資料模型見
-[docs/02-data-model.md](../../docs/02-data-model.md)。
+PostgreSQL + **Prisma 7**，供 `apps/api` 與 `tools/` 共用，結構的設計理由記於[資料模型](../../docs/02-data-model.md)。
 
 ## 檔案
 
@@ -18,7 +17,7 @@ pnpm --filter @prograds/db db:migrate    # 建/套 migration（互動，需 DB�
 pnpm --filter @prograds/db db:seed       # 參照資料（分類/學校/系所；招生組別已改為 content-derived）
 ```
 
-> 內容資料（questions/exams/explanations…）由 `tools/content-sync` 從私有 ProGrads-content repo 同步，**不進 seed**（見 [docs/03](../../docs/03-content-pipeline.md)）。
+> 內容資料（questions/exams/explanations…）由[內容同步](../../docs/03-content-pipeline.md#驗證與同步)從私有 ProGrads-content repo 寫入，**不進 seed**。
 
 ## Migration 命名與非互動建立
 

@@ -1,10 +1,12 @@
-# 03 — 內容 pipeline
+# 內容格式與流程
+
+本文說明題目、招生、報名統計與師資的檔案格式，以及內容如何檢查並同步到網站，供整理內容或修改同步工具的人閱讀。
 
 ## 原則
 
 檔案是**真相層**（git、可審查），PostgreSQL 是**服務層**。只有單向同步：檔案 → DB。
 
-**repo 分離（合規關鍵）**：程式碼公開，題庫內容（含官方題幹）放在獨立私有 repo `ProGrads-content`。公開 repo 若含全文題目與 PDF 等同公開散布，而完整收錄的依據仍有未確認處（見 [06-decisions.md](06-decisions.md) D25），所以內容維持私有。不用 git submodule，讓程式貢獻者不需要內容 repo 的權限。
+**repo 分離（合規關鍵）**：程式碼公開，題庫內容（含官方題幹）放在獨立私有 repo `ProGrads-content`。公開 repo 若含全文題目與 PDF 等同公開散布，而[完整收錄的依據](06-decisions.md)（決策 D25）仍有未確認處，所以內容維持私有。不用 git submodule，讓程式貢獻者不需要內容 repo 的權限。
 
 `tools/content-sync` 以環境變數 `CONTENT_DIR` 找到內容目錄。
 
@@ -31,8 +33,8 @@ ProGrads-content/
 
 - 路徑段用 **slug**；`<paper>` 是整張卷的 slug（合科卷一個 slug，含卷別如 `dsa-a`），也是**去重單位**：多系所共用的同一份卷只存一份。
 - **儲存軸只到「對卷單一從屬」的維度**（校／年／卷）。`track`、`department`、`group` 對共用卷是 M:N，不進路徑；系所由題目 frontmatter `departments` 帶入。
-- `<season>` 段就是 `admission_type` 字面值：`exam` 為預設、省略；`recommended`（推甄）、`in_service`（在職）才加段（見 [06-decisions.md](06-decisions.md) D22）。
-- 跨校聯招卷（台聯大）的存放方式見 [PROMPT-questions.md](../tools/content-sync/PROMPT-questions.md) §共用聯招卷。
+- `<season>` 段就是 `admission_type` 字面值：`exam` 為預設、省略；`recommended`（推甄）、`in_service`（在職）才加段，依[決策 D22](06-decisions.md)。
+- 跨校聯招卷（台聯大）依[共用聯招卷](../tools/content-sync/PROMPT-questions.md#共用聯招卷跨校如台聯大)的規則存放。
 
 ### Slug 命名慣例
 
@@ -98,20 +100,20 @@ B
 
 同卷題序不得重複，`source_url` 和 `exam_minutes` 須一致，整卷省略限時會清除舊限時。來源空白或內文提到官方答案時，驗證會警告以供查核。
 
-欄位契約是 `packages/shared/src/content.ts`，萃取方法見 [PROMPT-questions.md](../tools/content-sync/PROMPT-questions.md)。
+欄位契約是 `packages/shared/src/content.ts`，萃取方法依[題目萃取規格](../tools/content-sync/PROMPT-questions.md)。
 
 ## 合規與顯示閘門
 
-- 每檔必含 `license_status`（`unknown` 不得入庫）與 `source_url`。來源待查時填 `""`，網站就不顯示來源連結；待補清單見 [09-roadmap.md](09-roadmap.md)。
-- 網站公開 Tier1 題目與 Tier2 解答；Tier0 原始 PDF 不提供下載，只連到官方來源。收錄範圍見 [00-product.md](00-product.md) §內容政策。
+- 每檔必含 `license_status`（`unknown` 不得入庫）與 `source_url`。來源待查時填 `""`，網站就不顯示來源連結；待補項目列於[已知不足](09-roadmap.md#已知不足)。
+- 網站公開 Tier1 題目與 Tier2 解答；Tier0 原始 PDF 不提供下載，只連到官方來源。收錄範圍依[內容政策](00-product.md#內容政策)。
 
 ## 驗證與同步
 
-本地設定見 [CONTRIBUTING.md](../CONTRIBUTING.md)，驗證指令見 [EXTRACTION.md](../tools/content-sync/EXTRACTION.md) §驗證閘門。
+執行前需先[建立開發環境](../CONTRIBUTING.md#建立開發環境)，各項檢查的指令列於[驗證閘門](../tools/content-sync/EXTRACTION.md#驗證閘門)。
 
 **驗證**不需要 DB，檢查 Zod 契約、路徑與內容一致、seed slug 存在。兩個 repo 的 CI 都會跑：推送內容時由 content repo 的 `validate.yml` 檢查；修改契約或驗證程式時由本 repo 的 `content.yml` 檢查既有內容是否仍相容。契約與內容要一起改時，先推本 repo 再推內容；期間 `content.yml` 會失敗，推完內容後重跑即可，不影響前端上線。
 
-**同步**以 `pnpm sync` 執行，逐檔 transaction。正式環境由發布流程執行，見 [deploy/README.md](../deploy/README.md)：
+**同步**以 `pnpm sync` 執行，逐檔 transaction。正式環境由[發布流程](../deploy/README.md#發布)執行。各類內容的行為如下：
 
 | 內容                                  | 同步行為                                                                 |
 | ------------------------------------- | ------------------------------------------------------------------------ |
@@ -156,7 +158,7 @@ B
 
 - **考試時間掛科目/節次（校級），不掛組**：筆試時間表全校共用，系所頁只列佔分。例外是**面試時間**，掛在組。
 - **同校跨年版面穩定、跨校版面不同但語意相同**：schema 不分校，讀取方式一校摸索一次、之後每年沿用。
-- 簡章的 `quota` 是名額下限，見 [06-decisions.md](06-decisions.md) D20。
+- 簡章的 `quota` 是名額下限，依[決策 D20](06-decisions.md)。
 
 ### 聯招（台聯大）
 

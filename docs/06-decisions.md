@@ -1,4 +1,6 @@
-# 06 — 決策紀錄（ADR）
+# 決策紀錄
+
+本文記載重要選擇的理由與取捨，供想了解「為什麼這樣做」或打算改變做法的人查閱。其他文件以「決策 D」加編號引用。
 
 精簡版架構決策紀錄。每條：決策 / 理由 / 取捨。實際做法與原決策不同時，在該條補「現況」。
 
@@ -19,22 +21,20 @@
 
 - **決策**：標準解答由 Claude 離線生成（檔案），Groq 線上 grounded 擴充。
 - **理由**：品質防線 + 成本可控；線上模型被 grounding 框住不得改結論。
-- **現況**：離線層由維護者啟動批次，代理執行，例外交由維護者處理（見 D19）；線上 Groq 層尚未實作。
-  詳見 [04-ai-pipeline.md](04-ai-pipeline.md)。
+- **現況**：離線層由維護者啟動批次，代理執行，例外交由維護者處理（決策 D19），步驟記於 [AI 解答流程](04-ai-pipeline.md)；線上 Groq 層尚未實作。
 
 ## D4. 前端 Nuxt，部署 Cloudflare Pages
 
 - **理由**：內容站 SEO 是命脈，需 SSR/prerender；Vue SPA SEO 致命。
 - **取捨**：CF 邊緣碰不到 DB → 內容走 server-driven 渲染、動態走 server API。
 - **內容頁渲染策略：runtime SSR + CF 邊緣快取（非 build 時 prerender）**——CF worker 每請求即時
-  render，server 端呼叫 `apps/api`，API 回應在邊緣快取（做法見
-  [01-architecture.md](01-architecture.md) §渲染策略）。
+  render，server 端呼叫 `apps/api`，API 回應在邊緣快取。
   - **理由**：免在 build 時列舉題庫/系所/教師的上千條動態路由；內容（`review_status` 更新、新題）
     不必等重新 build 就能反映；MVP 全匿名無 auth cookie，API 回應可安全被邊緣快取，非營利成本
     靠快取命中率壓低，不必犧牲新鮮度換 prerender 的零邊際成本。
   - **取捨**：相對 build 時 prerender，多了「首次未命中快取時」的一次 API 呼叫成本；換來免路由
     列舉與內容即時性。
-  - **現況**：各頁的渲染方式見 [01-architecture.md](01-architecture.md) §渲染策略。
+  - **現況**：各頁的做法記於[渲染策略](01-architecture.md#渲染策略)。
 
 ## D5. 後端 NestJS（Fastify adapter）
 
@@ -70,7 +70,7 @@
 
 - **原決策**：整個 monorepo 一個 SemVer 產品版號，由 release-please 自動產生版本 tag 與 CHANGELOG。
 - **現況（2027-01）**：已移除 release-please。第一個 Release PR 開了半年未合併，從未發過版本；部署與退回一直以 commit 編號辨識。
-- **相容性分離**：後端對外相容走 `/api/v1` 路徑版號（見 [05-api-conventions.md](05-api-conventions.md)），不受影響。
+- **相容性分離**：後端對外相容走 [`/api/v1` 路徑版號](05-api-conventions.md)，不受影響。
 
 ## D11. 分支策略：trunk-based，單一 `main`
 
@@ -81,7 +81,7 @@
 ## D12. 部署環境：目前只有 dev 與 prod
 
 - **決策（2026-06）**：原訂 dev / preview / staging / prod 四層，`main` 部署到 staging、release tag 晉升 prod。
-- **現況（2026-11 起）**：`main` 直接部署正式站，以 CI 通過為閘門（見 [01-architecture.md](01-architecture.md) §部署拓樸）。staging 未建置。
+- **現況（2026-11 起）**：`main` 直接部署正式站，以 CI 通過為閘門，整體配置記於[部署拓樸](01-architecture.md#部署拓樸)。staging 未建置。
 - **API 與內容（2027-01 起）**：由 Release 流程發布，執行機只登記在私有內容 repo，因為公開 repo 的外部 PR 可能在主機上執行程式。不從 GitHub 用 SSH 連入主機，以免多保管一組能登入的金鑰。migration 與大量刪除仍需維護者確認。
 - **影響**：合併到 `main` 就等於上線，沒有中間環境可先試。需要 staging 時再啟用原方案。
 - **持續適用**：設定走環境變數、每環境獨立 DB 與密鑰。
@@ -121,7 +121,7 @@
 - **MVP 提醒訂閱**：用純 email double opt-in，**不綁帳號**（`reminder_subscription` 獨立於 `user`），避免為單一功能提早引入 auth。
 - **理由**：非營利開源 → 不碰密碼即移除外洩責任、密碼重設流程與大半法遵負擔；OAuth 仍需一列本地身分以掛載 per-user 資料，但那是外部身分對照鍵、非「帳號」。
 - **取捨**：捨棄裝置端純匿名（零 PII，但換裝置/清快取即遺失、無法跨裝置同步、無法長社群），換取跨裝置同步與未來社群可行性。**此取捨已由 D24 調整：先做裝置端，登入後補。**
-- **現況**：僅在文件預留決策與模型草圖（見 [02-data-model.md](02-data-model.md)）；**不建 model、不跑 migration**。開始做帳號的條件見 D24；提醒訂閱已延後，見 D9。
+- **現況**：僅在文件預留決策與[模型草圖](02-data-model.md)；**不建 model、不跑 migration**。開始做帳號的條件見 D24；提醒訂閱已延後，見 D9。
 
 ## D18. 師資（faculty）納入 MVP 正式核心功能
 
@@ -134,7 +134,7 @@
 
 - **決策（2027-01 修訂）**：維護者指定一批題目並啟動訂閱制代理工作階段，由代理執行生成與複查，維護者只處理例外。不使用無人值守的排程啟動生成，不呼叫按 token 計費的 API，不安裝 `@anthropic-ai/sdk`。
 - **理由**：逐題手動啟動限制收錄速度。維持訂閱制可以控制成本，要求不同模型在看到既有答案前獨立解題，可降低複查者沿用原解錯誤的風險。
-- **取捨**：每題多一次獨立求解，受訂閱額度限制。只有不同模型獨立解題並核對解析通過後才能標記 `ai_reviewed`。`human_verified` 仍只由真人簽核。批次流程見 [04-ai-pipeline.md](04-ai-pipeline.md)。
+- **取捨**：每題多一次獨立求解，受訂閱額度限制。只有不同模型獨立解題並核對解析通過後才能標記 `ai_reviewed`。`human_verified` 仍只由真人簽核。批次的步驟記於 [AI 解答流程](04-ai-pipeline.md)。
 - **同原則延伸**：目前不打算做全站 AI 功能；若未來重新評估有此需求，預設方向是 Groq + skill（沿用線上層
   既有的免費 API + grounding 模式），而非改接 Claude/OpenAI 按量計費 API，維持同一套成本原則。
 
@@ -169,7 +169,7 @@
 - **取捨**：`AdmissionRound.quota`／未來算的錄取率在流用發生的系所組會偏保守；換取不必為「名額流用表」
   （格式不統一、公告時間點不一，各校甚至同校不同學程規則不同，如 NCKU 智慧半導體學程另有獨立流用規則）
   另建一條內容抽取管線的複雜度。
-- **關聯**：`AdmissionRound.applicants`（`admission-stats/` 樹，見 [03-content-pipeline.md](03-content-pipeline.md) §報名統計資料）不受影響——報名人數與
+- **關聯**：`AdmissionRound.applicants`（來源是[報名統計資料](03-content-pipeline.md#報名統計資料admission-stats)）不受影響——報名人數與
   名額流用是兩個獨立事實、獨立文件，發生時序也不同（見上表：報名人數表所在的考試報名窗口，一律早於流用
   截止日）。
 - **若未來要做**：`AdmissionRound.admitted`（錄取情況）與名額流用表都是校方公告的**放榜後**獨立文件（如
@@ -180,22 +180,24 @@
 
 - **決策**：每個主題只在一處完整說明，其餘文件只連結。歸屬如下：
 
-  | 主題                                             | 歸屬                                        |
-  | ------------------------------------------------ | ------------------------------------------- |
-  | AI 工具的工作規則、檔案位置、操作規格索引        | `AGENTS.md`（`CLAUDE.md` 只匯入它）         |
-  | 專案簡介                                         | `README.md`                                 |
-  | 環境設定、常用指令、分支、commit／PR、程式碼風格 | `CONTRIBUTING.md`                           |
-  | 產品定位與範圍                                   | `00-product.md`                             |
-  | 架構、部署拓樸、技術棧                           | `01-architecture.md`                        |
-  | 正式環境的部署、退回、內容更新步驟               | `deploy/README.md`                          |
-  | 資料模型                                         | `02-data-model.md`                          |
-  | 內容格式、目錄、同步行為                         | `03-content-pipeline.md`                    |
-  | 工具清單與腳本標準                               | `tools/README.md`                           |
-  | 內容驗證指令、萃取共用規則                       | `tools/content-sync/EXTRACTION.md`          |
-  | 各類內容的萃取與解題方法                         | `tools/*/PROMPT-*.md`                       |
-  | 設計理由（why）                                  | 本檔                                        |
-  | 待辦、缺口、延後項目                             | `09-roadmap.md`                             |
-  | 視覺規格（產生檔）／產品語氣                     | `apps/web/DESIGN.md`／`apps/web/PRODUCT.md` |
+  | 主題                                       | 歸屬                                        |
+  | ------------------------------------------ | ------------------------------------------- |
+  | AI 工具的工作規則、檔案位置、操作規格索引  | `AGENTS.md`（`CLAUDE.md` 只匯入它）         |
+  | 專案簡介                                   | `README.md`                                 |
+  | 開發環境、常用指令、commit／PR、程式碼風格 | `CONTRIBUTING.md`                           |
+  | 產品定位與範圍                             | `00-product.md`                             |
+  | 架構、部署拓樸、技術棧                     | `01-architecture.md`                        |
+  | 正式環境的發布、退回與還原                 | `deploy/README.md`                          |
+  | 正式主機的架設、搬遷與設定                 | `deploy/setup.md`                           |
+  | 資料模型                                   | `02-data-model.md`                          |
+  | 內容格式、目錄、同步行為                   | `03-content-pipeline.md`                    |
+  | 工具清單與腳本標準                         | `tools/README.md`                           |
+  | 內容驗證指令、萃取共用規則                 | `tools/content-sync/EXTRACTION.md`          |
+  | 各類內容的萃取與解題方法                   | `tools/*/PROMPT-*.md`                       |
+  | 設計理由（why）                            | 本檔                                        |
+  | 文件索引與撰寫原則                         | `docs/README.md`                            |
+  | 待辦、缺口、延後項目                       | `09-roadmap.md`                             |
+  | 視覺規格（產生檔）／產品語氣               | `apps/web/DESIGN.md`／`apps/web/PRODUCT.md` |
 
 - **兩層基準**：**參考層**（`00`–`05`、`08`）描述現況，隨程式碼更新；**日誌層**（本檔、`09`）描述會被推翻的判斷，條列優先。未實作的功能不寫成完整案例。
 - **理由**：文件多由 AI 依需求更新，沒有人固定巡查。同一事實只留一份，才不會各自過時。

@@ -2,7 +2,7 @@
 
 <!-- impeccable:product-schema 1 -->
 
-設計工作用的產品脈絡。色彩、字級、間距等視覺規格見 [DESIGN.md](DESIGN.md)；完整產品範圍見 [docs/00-product.md](../../docs/00-product.md)。
+設計工作用的產品脈絡。色彩、字級與間距另記於[視覺規格](DESIGN.md)，完整範圍記於[產品定位與範圍](../../docs/00-product.md)。
 
 ## Platform
 
@@ -26,7 +26,7 @@ web
 
 ## Capabilities and Constraints
 
-Nuxt 4 + Nuxt UI 4 + Tailwind 4。內容頁在 server 端渲染，資料由邊緣快取（見 [docs/01-architecture.md](../../docs/01-architecture.md) §渲染策略）。題目含 KaTeX 數學式與程式碼。
+Nuxt 4 + Nuxt UI 4 + Tailwind 4。內容頁在 server 端渲染，[資料由邊緣快取](../../docs/01-architecture.md#渲染策略)。題目含 KaTeX 數學式與程式碼。
 
 ## Brand Commitments
 

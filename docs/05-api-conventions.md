@@ -1,4 +1,6 @@
-# 05 — API 慣例
+# API 慣例
+
+本文說明 API 的網址、回應格式與使用限制，供開發前端或新增端點的開發者閱讀。
 
 ## 風格
 
@@ -6,7 +8,7 @@
 - 非資源端點：`/health`（存活探針）、`/stats`（首頁總覽數字）、`/coverage`（內容清點，僅本機設定 `CONTENT_DIR` 時可用，否則 404）。
 - 版本前綴：`/api/v1`。
 - 過濾與分頁用 query，**以 slug 過濾**（非顯示名）：`?track=cs&school=ntu&year=2025&page=1&pageSize=20`。
-  目前只有 `/questions`、`/questions/papers` 分頁；其餘列表資料量小，擴大後再補（見 [09-roadmap.md](09-roadmap.md)）。
+  目前只有 `/questions`、`/questions/papers` 分頁；其餘列表資料量小，擴大後再補。
 
 ## 契約：Zod 單一事實來源
 
@@ -34,9 +36,9 @@
 
 ## 存取與限流
 
-- 目前所有端點免登入。登入延後（條件見 [06-decisions.md](06-decisions.md) D24），屆時 JWT 放 httpOnly cookie、網域設父網域（見 [06-decisions.md](06-decisions.md) D17）。
+- 目前所有端點免登入。登入功能已延後，屆時 JWT 放 httpOnly cookie、網域設父網域，依據為[決策 D17 與 D24](06-decisions.md)。
 - 提醒訂閱（延後）不需登入，採 email double opt-in。
-- 限流：`@nestjs/throttler` 全域每個來源 IP 每分鐘 100 次（`THROTTLE_TTL`／`THROTTLE_LIMIT` 可調），`POST /reports` 每分鐘 5 次，`/health` 不限。計數存在記憶體，只適用單一 process。Cloudflare 側規則在 dashboard 設定，不在 repo。來源 IP 的判定與對反向代理的要求見 [01-architecture.md](01-architecture.md) §部署拓樸。
+- 限流：`@nestjs/throttler` 全域每個來源 IP 每分鐘 100 次（`THROTTLE_TTL`／`THROTTLE_LIMIT` 可調），`POST /reports` 每分鐘 5 次，`/health` 不限。計數存在記憶體，只適用單一 process。Cloudflare 側規則在 dashboard 設定，不在 repo。來源 IP 的判定方式與[部署拓樸](01-architecture.md#部署拓樸)有關，更換反向代理時須一併檢查。
 - CORS：只允許 `WEB_BASE_URL`，以及選填的 `WEB_ADDITIONAL_ORIGIN`；`credentials: true` 是為日後的 cookie 預留。
 
 ## 邊界驗證

@@ -1,9 +1,7 @@
 # apps/api — 後端（NestJS）
 
 NestJS 11（**Fastify adapter**、**ESM**），跑在自有 server，與 PostgreSQL 同機。
-Feature-module-per-domain、Repository + 薄 controller。架構見
-[docs/01-architecture.md](../../docs/01-architecture.md)，API 慣例見
-[docs/05-api-conventions.md](../../docs/05-api-conventions.md)。
+Feature-module-per-domain、Repository + 薄 controller。相關文件：[後端架構](../../docs/01-architecture.md#後端架構)、[API 慣例](../../docs/05-api-conventions.md)。
 
 ```bash
 pnpm --filter @prograds/api build     # nest build (tsc, ESM)

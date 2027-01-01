@@ -1,8 +1,6 @@
 # apps/web — 前端（Nuxt）
 
-Nuxt 4 應用，部署於 Cloudflare Pages。渲染策略與技術配套見
-[docs/01-architecture.md](../../docs/01-architecture.md)，元件規範見 [docs/08-design-system.md](../../docs/08-design-system.md)，
-視覺規格見 [DESIGN.md](DESIGN.md)，產品語氣見 [PRODUCT.md](PRODUCT.md)。
+Nuxt 4 應用，部署於 Cloudflare Pages。相關文件：[渲染策略](../../docs/01-architecture.md#渲染策略)、[設計系統](../../docs/08-design-system.md)、[視覺規格](DESIGN.md)、[產品語氣](PRODUCT.md)。
 
 ```bash
 pnpm --filter @prograds/web dev       # 開發

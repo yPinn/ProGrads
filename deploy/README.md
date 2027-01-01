@@ -1,135 +1,131 @@
-# deploy — 正式環境的發布、退回與還原
+# 正式環境維護手冊 — 發布、退回與還原
 
-前端推上 `main` 就會自動上線。API 與內容由「發布」流程更新：在 GitHub 觸發，由正式主機（Mac）執行 [release.sh](release.sh)。拓樸與原理見 [docs/01-architecture.md](../docs/01-architecture.md) §部署拓樸。
+本手冊說明如何更新正式網站，以及出問題時如何復原。日常操作都在 GitHub 網頁上完成，不需要程式背景。文中的專有名詞在[文末](#名詞說明)統一解釋。
 
-## 主機上的結構
+需要架設新主機、搬遷主機或安裝執行機時，請改讀《[正式主機建置手冊](setup.md)》。
 
-```text
-~/ProGrads/
-├─ .env.production          密碼與目前使用的映像（PROGRADS_API_IMAGE），只存在主機上
-├─ .env.production.bak      上一次部署前的備份
-├─ .last-api-release        發布流程上次部署的版本
-├─ .last-sync               上次同步的內容與 API 版本
-├─ backups/                 每次同步前的資料庫備份，保留最新 14 份
-├─ releases/<commit>/       每個版本一份原始碼，<commit> 為 12 碼
-└─ source/                  用來比對版本差異的原始碼
-```
+## 網站如何更新
 
-映像命名為 `prograds-api:git-<commit>`，容器屬於 Compose 專案 `prograds-prod`。資料庫放在獨立的 volume，部署 API 不會動到它。
+網站由三個部分組成，更新方式分為兩種。
+
+| 部分                 | 所在位置       | 更新方式                 |
+| -------------------- | -------------- | ------------------------ |
+| 網頁                 | Cloudflare     | 程式通過檢查後，自動更新 |
+| API                  | 正式主機       | 由發布流程更新           |
+| 題目、招生與師資內容 | 主機上的資料庫 | 由發布流程更新           |
+
+發布流程是私有內容庫 ProGrads-content 裡名為 **Release** 的工作。它會先更新 API，再更新內容；沒有變動的部分會自動略過，因此重複執行不會造成影響。
+
+更新內容之前，流程會先備份資料庫，並用這份備份演練一次。演練成功才會寫入正式資料庫。
 
 ## 發布
 
-在私有內容 repo 的 Actions → Release 執行。發布流程依序做兩件事，沒有變動就略過：
+### 自動發布
 
-1. **API**：找出 `main` 上最新一個 CI 通過的 commit。映像的內容有變才部署，建置期間舊版照常服務，切換時中斷數秒。
-2. **內容**：先備份，把備份還原到暫存資料庫並在那裡演練 seed 與同步，都沒問題才同步正式資料庫。頁面最長約 1 小時後才會顯示新內容，因為 API 回應有邊緣快取。
+開啟自動發布後，內容通過檢查就會立即發布，API 的更新則會定期檢查並套用，平時不需要任何操作。
 
-| 觸發方式                   | 時機                                                   |
-| -------------------------- | ------------------------------------------------------ |
-| 內容推上 `main` 且驗證通過 | 自動，需開啟自動發布                                   |
-| 每 30 分鐘檢查一次         | 自動，需開啟自動發布；API 與 seed 的改動由此上線       |
-| 按 Run workflow            | 隨時                                                   |
-| 在主機終端機執行（備援）   | GitHub 或執行機故障時，見[在主機上執行](#在主機上執行) |
+開關位於 ProGrads-content 的 **Settings → Secrets and variables → Actions → Variables**。將 `AUTO_RELEASE` 設為 `true` 即開啟，改為 `false` 即暫停。暫停期間仍可手動發布。
 
-**自動發布的開關**是內容 repo 的 Actions 變數 `AUTO_RELEASE`（Settings → Secrets and variables → Actions → Variables），值為 `true` 時才會自動執行。要暫停就改成其他值，手動按鈕不受影響。
+### 手動發布
 
-### 需要你確認的情況
+1. 開啟 ProGrads-content 的 **Actions** 頁面，選擇左側的 **Release**。
+2. 按下 **Run workflow**，選項全部留白，再按一次確認。
+3. 等待工作結束。出現綠色勾號即表示成功。
 
-流程會停下並顯示失敗，正式環境維持原狀。看過紀錄後，按 Run workflow 並勾選對應選項：
+新內容最長約需一小時才會出現在網站上，因為網頁會暫存先前取得的資料。
 
-| 停下的原因                       | 選項                                                   |
-| -------------------------------- | ------------------------------------------------------ |
-| 有未套用的 migration             | 套用資料庫結構變更。會先備份再套用                     |
-| 同步會讓某張資料表少超過 5% 的列 | 允許同步刪除超過 5% 的資料。紀錄會列出資料表與前後筆數 |
+## 發布停下來時
 
-前端與 API 不會同時上線：推上 `main` 後前端先更新。同時改兩邊時，新前端必須能搭配舊 API 運作，否則先推 API 的改動並發布，再推前端。
+為了避免誤刪資料，遇到下列情況時流程會停止並顯示失敗，等待維護者確認。請先開啟該次工作的紀錄，查看停止的原因。
 
-### 在主機上執行
+| 停止的原因                         | 確認無誤後的做法                                                 |
+| ---------------------------------- | ---------------------------------------------------------------- |
+| 資料庫的結構需要變更               | 重新手動發布，並勾選「套用資料庫結構變更」                       |
+| 這次更新會刪除較多資料             | 核對紀錄列出的資料表與筆數，再勾選「允許同步刪除超過 5% 的資料」 |
+| 新版 API 無法正常運作（unhealthy） | 網站已自動換回舊版。請修正程式，流程不會重複嘗試同一版本         |
+| 內容未通過檢查                     | 依紀錄修正內容檔案後重新推送                                     |
 
-效果與按鈕相同，選項為 `--migrate` 與 `--allow-deletes`。內容取自 `~/ProGrads-content`：
+流程停止時，尚未更新的部分會維持原狀，網站可以繼續使用。
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/yPinn/ProGrads/main/deploy/release.sh | bash
-```
+## 退回舊版 API
 
-第一次使用要先下載內容 repo。它是私有的，主機需有 GitHub 讀取權限：
+新版 API 上線後才發現問題時，可以換回先前的版本。
 
-```bash
-GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/yPinn/ProGrads-content.git ~/ProGrads-content
-```
+1. 在先前成功的 Release 紀錄中，找到要退回的版本編號。編號共 12 碼，由數字與小寫字母組成。
+2. 按下 **Run workflow**，將編號填入「只把 API 退回這個版本」，再確認執行。
 
-### 確認已上線
-
-```bash
-docker ps --filter name=prograds-prod --format '{{.Names}} {{.Image}} {{.Status}}'
-curl -s https://prograds-api.llazypilot.com/api/v1/stats
-```
-
-第一行的映像應是新的 commit，狀態為 `healthy`。
-
-## 退回舊版
-
-在 Run workflow 的「退回這個版本」填入 12 碼 commit。切換前的紀錄會印出上一版的編號，也可以用 `docker images prograds-api` 查。映像還在就不必重新建置，約 20 秒完成。在主機上則執行：
-
-```bash
-C=0123456789ab
-curl -fsSL https://raw.githubusercontent.com/yPinn/ProGrads/main/deploy/release-api.sh | bash -s -- "$C"
-```
-
-退回只換程式，不會還原資料庫。之後的自動發布不會把它換回來，直到 `main` 的 API 程式再有變動。
+退回只會更換程式，不會改變資料庫的內容。自動發布也不會把它換回來，直到 API 的程式再次更新。
 
 ## 還原資料庫
 
-這會覆蓋備份之後的所有資料，包括使用者的錯誤回報。先關閉自動發布，再把第二行換成實際的備份檔名：
+> **注意**：還原會覆蓋備份之後的所有資料，包括使用者送出的錯誤回報，而且無法復原。
+
+備份存放在主機的 `~/ProGrads/backups`，檔名即為備份時間。還原前請先暫停自動發布，再於主機的「終端機」執行以下指令，並將第二行換成要使用的備份檔名：
 
 ```bash
 cd ~/ProGrads
 BACKUP=backups/20270101-090000.dump
 docker exec -i prograds-prod-postgres-1 pg_restore -U prograds -d prograds --clean --if-exists --single-transaction < "$BACKUP"
-rm .last-sync
+rm -f .last-sync
 ```
 
-刪除 `.last-sync` 後，下次發布才會重新同步內容。
+完成後手動發布一次，讓內容恢復到最新狀態。
 
-## 設定執行機
+## 無法使用 GitHub 時
 
-執行機（self-hosted runner）是常駐在主機上的 GitHub 程式，由它主動連到 GitHub 領取工作，不需開放連入。**只能登記在私有的內容 repo**：登記在公開 repo 時，任何人的 PR 都可能在主機上執行程式。
+GitHub 或執行機暫時無法使用時，可以直接在主機的「終端機」發布，效果與按下按鈕相同：
 
-1. 內容 repo 的 Settings → Actions → Runners → New self-hosted runner，選 macOS 與主機的架構，在主機上照頁面指令下載並執行 `config.sh`，選項都用預設值。
-2. 在同一個資料夾安裝成登入後自動啟動的服務：
+```bash
+curl -fsSL https://raw.githubusercontent.com/yPinn/ProGrads/main/deploy/release.sh | bash
+```
 
-   ```bash
-   ./svc.sh install && ./svc.sh start
-   ```
+需要套用資料庫結構變更時，在結尾加上選項。若要允許刪除較多資料，請將 `--migrate` 換成 `--allow-deletes`：
 
-3. 回到 Runners 頁面，狀態應為 Idle。
-4. 先按 Run workflow 手動發布一次，確認成功後再把 `AUTO_RELEASE` 設為 `true`。
+```bash
+curl -fsSL https://raw.githubusercontent.com/yPinn/ProGrads/main/deploy/release.sh | bash -s -- --migrate
+```
 
-主機要保持開機、已登入且不睡眠，Docker 也要設為登入後自動啟動。主機離線時工作會排隊，恢復連線後才執行。
+退回舊版 API 時，將編號換成實際的版本：
 
-## 設定前端與 API 的共用密鑰
+```bash
+curl -fsSL https://raw.githubusercontent.com/yPinn/ProGrads/main/deploy/release-api.sh | bash -s -- 0123456789ab
+```
 
-API 靠這組密鑰辨認前端伺服器，讓 SSR 的請求依訪客計算限流。沒設定時網站照常運作，只是所有訪客共用一份額度。更換密鑰時也照下面做，先刪掉 `.env.production` 裡舊的那一行。
+這種方式會讀取主機上的 `~/ProGrads-content`。第一次使用前，請先以有權限的 GitHub 帳號下載：
 
-1. 在主機產生密鑰，寫入 `.env.production` 並複製到剪貼簿，畫面不會顯示內容：
+```bash
+GIT_LFS_SKIP_SMUDGE=1 git clone https://github.com/yPinn/ProGrads-content.git ~/ProGrads-content
+```
 
-   ```bash
-   KEY=$(openssl rand -hex 32)
-   printf '\nPROGRADS_WEB_SERVER_KEY=%s\n' "$KEY" >> ~/ProGrads/.env.production
-   printf %s "$KEY" | pbcopy
-   ```
+## 常見問題
 
-2. 在 Cloudflare 後台的 Pages 專案，到 Settings → Variables and Secrets，為 Production 新增 `NUXT_WEB_SERVER_KEY`，類型選 Secret，貼上密鑰。
-3. 重新啟動 API（在 `~/ProGrads` 用[退回舊版](#退回舊版)的指令填入目前版本），並重新部署前端（推上 `main`，或在 Cloudflare 後台按 Retry deployment）。先後順序不影響。
+**發布工作一直停在等待中。** 執行機沒有連線。請確認主機已開機、已登入且未進入睡眠，再到 ProGrads-content 的 **Settings → Actions → Runners** 查看狀態。等待超過 24 小時的工作會自動取消，重新發布即可。
 
-## 出問題時
+**網站沒有顯示最新的網頁。** 在 GitHub 查看該次更新的 Cloudflare Pages 檢查結果。若為失敗，到 Cloudflare 後台的 Pages 專案按下 **Retry deployment**。
 
-| 現象                     | 處理                                                                                                           |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| API 沒有回應或出錯       | `docker logs --tail 100 prograds-prod-api-1` 看原因；剛部署過就先退回舊版                                      |
-| 部署了但線上還是舊版     | 用[確認已上線](#確認已上線)的指令看映像編號；不要在其他專案的目錄執行 `docker compose`                         |
-| 發布失敗，顯示 unhealthy | 已自動換回舊版。看紀錄中的 API 日誌找原因；自動發布會等 API 程式再有變動才重試                                 |
-| 前端沒有更新             | 看該 commit 在 GitHub 的 Cloudflare Pages 檢查；失敗時到 Cloudflare 後台按 Retry deployment                    |
-| 要改密碼、網域等環境變數 | 改 `.env.production` 後，用目前的 commit 執行[退回舊版](#退回舊版)的指令。資料庫密碼要在 PostgreSQL 內同步修改 |
+**網站顯示無法取得資料。** 在主機執行以下指令。三行結果分別是服務狀態、API 是否回應，以及最近的錯誤紀錄。若剛發布過新版，請先退回舊版。
 
-主機磁碟不足時，可刪除不再需要的舊映像（`docker rmi prograds-api:git-<commit>`），至少保留目前與上一版。
+```bash
+docker ps --filter name=prograds-prod
+curl -s https://prograds-api.llazypilot.com/api/v1/health
+docker logs --tail 50 prograds-prod-api-1
+```
+
+**主機的磁碟空間不足。** 以 `docker images prograds-api` 列出保留的版本，再用 `docker rmi` 加上完整名稱刪除較舊的版本。請至少保留目前與前一個版本。
+
+## 名詞說明
+
+| 名詞           | 說明                                                        |
+| -------------- | ----------------------------------------------------------- |
+| API            | 提供題目與招生資料給網頁使用的服務                          |
+| 版本編號       | 每次程式變更的識別碼，GitHub 稱為 commit                    |
+| 推送           | 將電腦上的變更上傳到 GitHub                                 |
+| 發布           | 將 GitHub 上的最新版本更新到正式網站                        |
+| 執行機         | 安裝在主機上的 GitHub 程式，負責執行發布流程，英文為 runner |
+| 資料庫結構變更 | 調整資料的存放方式，例如新增一個欄位，程式中稱為 migration  |
+
+## 相關文件
+
+- [正式主機建置手冊](setup.md)：架設、搬遷與設定主機。
+- [系統架構](../docs/01-architecture.md)：各部分如何連接，以及設計上的限制。
+- [決策紀錄](../docs/06-decisions.md)：發布方式的選擇理由，見 D11 與 D12。

@@ -1,4 +1,6 @@
-# 02 — 分類體系與資料模型
+# 分類體系與資料模型
+
+本文說明學校、系所、考科、考卷與題目在資料庫中如何分類與連結，供修改資料結構或查詢功能的開發者閱讀。
 
 ## 分類法（參考大碩，3 層）
 
@@ -50,12 +52,12 @@ admission_season (school, year, admission_type)  ← 某校某年某管道的招
   └ admission_exam_slot      筆試節次時間表
 admission_group └ admission_round (組 × 年：名額/代碼/採計%/報名人數)
                      └ admission_round_paper ⇅ subject  ← 該組考科
--- 做帳號時才建：user / attempt(做題記錄) / reminder_subscription（草圖見下，決策見 06 D17）
+-- 做帳號時才建：user / attempt(做題記錄) / reminder_subscription（草圖見下，決策 D17）
 ```
 
-### 身分模型草圖（做帳號時才建，OAuth-only，決策見 [06 D17、D24](06-decisions.md)）
+### 身分模型草圖（做帳號時才建，OAuth-only）
 
-僅為預留意圖，**尚未建 model / 跑 migration**；落地時才補。OAuth-only = 不存密碼，只存外部身分對照列。
+依據為[決策 D17 與 D24](06-decisions.md)。僅為預留意圖，**尚未建 model / 跑 migration**；落地時才補。OAuth-only = 不存密碼，只存外部身分對照列。
 
 ```text
 user                 (id, provider, providerUserId, email?, displayName?, avatarUrl?, createdAt)
@@ -81,7 +83,7 @@ department (系所, 穩定)
 - **穩定身分**（組別存在、代號甲乙丙、名稱）→ `admission_group`。由 `departments.yml` 冪等 upsert（鍵 = department + code），非 seed —— 解耦後題目 content 已不引用組別，組別不再是參照資料，故與逐年事實同源於招生 content（避免第二事實來源）。組別身分跨年穩定，逐年檔重複宣告同一組即冪等。
 - **逐年變動的事實**（考科、名額、報名日程、錄取標準）→ 掛在 `(組別 × 年)` 的 `admission_round`，同檔帶入。改考科/補名額 = 新增當年一列，**永不改寫組別身分**。
 
-考卷不帶組別：共用卷橫跨多組，單一外鍵會失真。卷↔系所走 `exam_subject.departments`（M:N，來源是題目 frontmatter `departments` 的聯集）；組別的考科記在 `admission_round_paper`。報名人數寫入 `admission_round.applicants`（見 [03](03-content-pipeline.md) §報名統計資料、[06](06-decisions.md) D20）。
+考卷不帶組別：共用卷橫跨多組，單一外鍵會失真。卷↔系所走 `exam_subject.departments`（M:N，來源是題目 frontmatter `departments` 的聯集）；組別的考科記在 `admission_round_paper`。[報名人數](03-content-pipeline.md#報名統計資料admission-stats)寫入 `admission_round.applicants`，與名額的關係依[決策 D20](06-decisions.md)。
 
 ### 已停用、待移除的資料表
 
@@ -125,11 +127,11 @@ department (系所, 穩定)
 - **`Question.order`**：整卷排序用；`number` 是 `"3"/"3a"/"10"` 這類字串，字典序會錯。
 - **解答**：`Explanation.answer_type` 判別選擇／數值／申論；選擇題正解存 `Choice.isCorrect`。
 - **知識點**：frontmatter `knowledge_point_slugs` 經 sync 寫入 `QuestionKnowledgePoint`；可用的 slug 由 `seed/knowledge-points.seed.ts` 管理，目前涵蓋 `ds`、`algo`、`english`。舊的自由文字 `knowledge_points` 只存進 `metadata`，不參與統計。
-- **`Asset`（規劃中）**：原始 PDF 遷到 blob store 後的參照表，見 [03](03-content-pipeline.md) §raw 與 blob 儲存。
+- **`Asset`（規劃中）**：[原始 PDF 遷到 blob store](03-content-pipeline.md#raw-與-blob-儲存規劃中) 後的參照表。
 
 ### 招生
 
-三層擁有者，說明見 [03](03-content-pipeline.md) §招生資料：
+資料分屬[三層擁有者](03-content-pipeline.md#三層擁有者)：
 
 - **季** `AdmissionSeason`：報名費與減免、公告日、狀態；校級事件含多梯次放榜。
 - **時間表** `AdmissionExamSlot`：**考試時間掛科目/節次（校級共用），不掛組**。
@@ -137,7 +139,7 @@ department (系所, 穩定)
 
 ### 師資增量
 
-系所師資陣容，來源 `faculty/<school>/<dept>.yml`（見 [03](03-content-pipeline.md) §師資資料）：
+系所師資陣容，來源是[師資資料](03-content-pipeline.md#師資資料faculty) `faculty/<school>/<dept>.yml`：
 
 - **`FacultyMember`**：掛 `Department`（`onDelete: Cascade`），`(departmentId, name)` 為身分＋冪等 upsert 鍵（中文姓名官網必有、較拼音穩定少撞名）。欄位 `slug?`（選填 URL handle，非身分鍵）/`nameEn?`/`title?`（職級）/`lab?`/`homepage?`/`sourceUrl?`/`note?`（行政職等）/`researchAreas String[]`/`displayOrder`/`metadata`。
 - **`FacultyThesis`**（論文佐證，無自然鍵 → 整批取代、隨 member cascade 刪）：`title`/`year?`/`role`（`ThesisRole`）/`url?`。`role` 區分 `advised`（指導學生論文，NDLTD）與 `authored`（教授自著，DBLP/OpenAlex）。
@@ -158,7 +160,7 @@ department (系所, 穩定)
 
 - 資工所考科：資料結構、演算法、計算機組織、作業系統、線性代數、離散數學。
 - 資管所考科：資訊管理、程式設計、（與資工共用）資料結構/線代、管理學、統計學等（逐校考科組合待補）。
-- **會計所**（政大）也已收錄，`business-admin` track 有對應的 `track_subject` 連結；目前暫停新增，見 [06-decisions.md](06-decisions.md) D23。
+- **會計所**（政大）也已收錄，`business-admin` track 有對應的 `track_subject` 連結；依[決策 D23](06-decisions.md)暫停新增。
 - **政大文學院 8 系所**的招生明細已納入 `admissions/2026/nccu/departments.yml`，對應 6 個人文類 track。台灣史所無筆試，因此沒有 `track_subject` 連結，非遺漏。
 
 **`track_subject` 查證方法**：以各校 `departments.yml` 的 `depts[].groups[].papers[].subjects`（簡章實際考科）對照系所所屬 track，取實際考科的聯集，不依補習班分類臆測。共通科目（國文/英文）尤須逐校查證：同一 track 的系所可能完全不同（政大會計所沒有共通科，MBA 則考英文）。
