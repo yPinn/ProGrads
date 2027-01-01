@@ -4,6 +4,7 @@ import { currentAcademicYear } from "~/utils/academic-year";
 import SchedulesPage from "~/pages/schedules.vue";
 import QuestionsPage from "~/pages/questions/index.vue";
 import IndexPage from "~/pages/index.vue";
+import QuestionPage from "~/pages/questions/[externalId].vue";
 
 // The Nuxt test app is a singleton across mountSuspended calls, so its QueryClient cache
 // is shared. To stay independent, each page is exercised by a single test with its own
@@ -61,6 +62,41 @@ describe("questions page", () => {
       expect(wrapper.text()).toContain("計算機概論");
       expect(wrapper.text()).toContain("演算法");
     });
+  });
+});
+
+describe("question page", () => {
+  it("keeps the correct choice unmarked until the answer is shown", async () => {
+    registerEndpoint("/questions/q-1", () => ({
+      data: {
+        ...paperSummary.questions[0],
+        sourceUrl: null,
+        licenseStatus: "school_official",
+        contentMd: "題幹",
+        groupPassageMd: null,
+        exam: paperSummary.exam,
+        examSubject: { ...paperSummary.examSubject, subjects: paperSummary.subjects },
+        subjects: paperSummary.subjects,
+        choices: [
+          { label: "A", contentMd: "選項甲", isCorrect: true },
+          { label: "B", contentMd: "選項乙", isCorrect: false },
+        ],
+        explanation: null,
+        prev: null,
+        next: null,
+      },
+    }));
+    const wrapper = await mountSuspended(QuestionPage, { route: "/questions/q-1" });
+    await vi.waitFor(() => expect(wrapper.text()).toContain("(A)"));
+    expect(wrapper.find("li.text-primary").exists()).toBe(false);
+    expect(wrapper.find('[aria-label="正解"]').exists()).toBe(false);
+
+    await wrapper
+      .findAll("button")
+      .find((button) => button.text() === "顯示答案")
+      ?.trigger("click");
+    expect(wrapper.get("li.text-primary").text()).toContain("(A)");
+    expect(wrapper.find('[aria-label="正解"]').exists()).toBe(true);
   });
 });
 

@@ -16,6 +16,11 @@ const { data: q, isPending, isError, error, refetch, suspense } = useQuestion(ex
 
 // 標準解析預設收合(查閱頁不代答,但也不該一進頁面就把答案攤開);切題(上一題/下一題)時重新收合。
 const showAnswer = ref(false);
+// 有些選擇題只有正解、沒有解析,仍需要按鈕才能看到答案。
+const answerTitle = computed(() => {
+  if (q.value?.explanation) return "標準解析";
+  return q.value?.choices.some((c) => c.isCorrect) ? "答案" : null;
+});
 const showReportDialog = ref(false);
 watch(externalId, () => {
   showAnswer.value = false;
@@ -133,19 +138,25 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onArrowNav));
                 v-for="c in q.choices"
                 :key="c.label"
                 class="flex gap-2"
-                :class="c.isCorrect ? 'text-primary font-medium' : ''"
+                :class="showAnswer && c.isCorrect ? 'text-primary font-medium' : ''"
               >
                 <span class="shrink-0">({{ c.label }})</span>
                 <MDC :value="c.contentMd" unwrap="p" class="prose prose-sm max-w-none" />
+                <UIcon
+                  v-if="showAnswer && c.isCorrect"
+                  :name="icons.correct"
+                  class="ml-auto shrink-0"
+                  aria-label="正解"
+                />
               </li>
             </ul>
           </RenderBoundary>
 
-          <section v-if="q.explanation" class="mt-6">
+          <section v-if="answerTitle" class="mt-6">
             <!-- 按鈕固定在標題列(不隨展開/摺疊移動位置);預設收合,查閱頁仍以「先自己想」為主。 -->
             <div class="flex items-center gap-2">
-              <h2 class="font-serif text-title-sm tracking-tight">標準解析</h2>
-              <AppBadge intent="meta">{{
+              <h2 class="font-serif text-title-sm tracking-tight">{{ answerTitle }}</h2>
+              <AppBadge v-if="q.explanation" intent="meta">{{
                 REVIEW_STATUS_LABELS[q.explanation.reviewStatus]
               }}</AppBadge>
               <AppButton
@@ -153,11 +164,11 @@ onBeforeUnmount(() => window.removeEventListener("keydown", onArrowNav));
                 size="sm"
                 class="ml-auto"
                 @click="showAnswer = !showAnswer"
-                >{{ showAnswer ? "隱藏標準解析" : "顯示標準解析" }}</AppButton
+                >{{ showAnswer ? "隱藏" : "顯示" }}{{ answerTitle }}</AppButton
               >
             </div>
 
-            <template v-if="showAnswer">
+            <template v-if="showAnswer && q.explanation">
               <!-- Explanation renders on the blackboard too (chalk prose + dark-green code),
                    matching the stem; <AppBoard> applies the same treatment. -->
               <RenderBoundary label="解析">
