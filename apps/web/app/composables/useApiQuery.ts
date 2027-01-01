@@ -10,7 +10,7 @@ import { isTemporary } from "~/utils/api-error";
 
 // Drop-in useQuery wrapper that also runs during SSR, so content pages render with real data
 // instead of an empty shell (see docs/06-decisions.md D4 — SEO needs SSR, not a CSR waterfall).
-// A failed prefetch is swallowed: the query hydrates client-side in its error state, and
+// A failed prefetch is swallowed: the query hydrates in its error state (plugins/vue-query.ts), and
 // <QueryState>/<ErrorState> already handle that inline — SSR shouldn't 500 on a flaky API call.
 // The page still answers 503 when the failure is temporary, so crawlers come back instead of
 // indexing it. Not while prerendering, where any error status would fail the whole build.
