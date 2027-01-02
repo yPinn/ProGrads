@@ -284,7 +284,7 @@ const reportDialogOpen = computed({
             交卷後顯示答案，{{
               penalized
                 ? "倒扣方式見各題，倒扣題整題空白得 0 分，整卷最低 0 分。"
-                : rulesKnown
+                : rulesKnown && paper?.questions.some((q) => q.choices.length)
                   ? "選擇題答錯不倒扣。"
                   : ""
             }}未自動批改的題目可自行評分。

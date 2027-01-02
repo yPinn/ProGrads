@@ -230,6 +230,28 @@ describe("paper submission", () => {
       .trigger("click");
     return wrapper;
   }
+  it("mentions wrong-answer deductions only when the paper has choice questions", async () => {
+    const choice = { ...question, points: 50, scoring: "single" };
+    const essay = { ...choice, number: "2", externalId: "q-2", type: "essay", choices: [] };
+    for (const [id, questions] of [
+      ["no-choices", [{ ...essay, scoring: undefined }]],
+      ["with-choices", [choice, essay]],
+    ] as const) {
+      registerEndpoint("/questions/papers/" + id, () => ({
+        data: {
+          examSubject: question.examSubject,
+          exam: question.exam,
+          durationMinutes: null,
+          questions,
+        },
+      }));
+      const wrapper = await mountSuspended(PaperPage, { route: "/questions/paper/" + id });
+      await vi.waitFor(() => expect(wrapper.text()).toContain("交卷後顯示答案"), 15000);
+      expect(wrapper.text().includes("答錯不倒扣")).toBe(id === "with-choices");
+      expect(wrapper.text()).not.toContain("還沒登錄");
+      wrapper.unmount();
+    }
+  }, 20_000);
   it("reveals sources on submission and updates a crossing interval after self-grading", async () => {
     const wrapper = await attempt("ust-sample", 66);
     expect(wrapper.text()).toContain("倒扣規則還沒登錄完整");
