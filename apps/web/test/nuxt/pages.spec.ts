@@ -222,6 +222,7 @@ describe("paper submission", () => {
     const wrapper = await mountSuspended(PaperPage, { route: "/questions/paper/" + id });
     await vi.waitFor(() => expect(wrapper.find('input[type="radio"]').exists()).toBe(true), 15000);
     expect(wrapper.text()).not.toContain("官方錄取標準");
+    expect(wrapper.text()).not.toContain("不倒扣");
     await wrapper.get('input[type="radio"]').setValue();
     await wrapper
       .findAll("button")
@@ -231,6 +232,7 @@ describe("paper submission", () => {
   }
   it("reveals sources on submission and updates a crossing interval after self-grading", async () => {
     const wrapper = await attempt("ust-sample", 66);
+    expect(wrapper.text()).toContain("倒扣規則還沒登錄完整");
     expect(wrapper.text()).toContain("可能達線");
     expect(wrapper.text()).not.toContain("非零分考卷");
     expect(wrapper.get('a[href="https://example.edu/r"]').text()).toBe("官方錄取標準");
@@ -282,6 +284,8 @@ describe("paper submission", () => {
     const wrapper = await mountSuspended(PaperPage, { route: "/questions/paper/test-cs" });
     await vi.waitFor(() => expect(wrapper.find('input[type="radio"]').exists()).toBe(true), 15000);
     expect(wrapper.text()).not.toContain("不倒扣");
+    expect(wrapper.text()).not.toContain("還沒登錄");
+    expect(wrapper.text()).toContain("已答 0/2");
     expect(wrapper.text()).not.toContain("模擬值");
     expect(wrapper.text()).not.toContain("最低錄取總分");
     await wrapper.get('input[type="radio"]').setValue();
@@ -343,10 +347,16 @@ describe("paper submission", () => {
     expect(localStorage.getItem(englishKey)).toBe(english);
     expect(localStorage.getItem(key)).toBeNull();
     await next.get('input[type="radio"]').setValue();
-    await next
-      .findAll("button")
-      .find((b) => b.text() === "交卷")!
-      .trigger("click");
+    const submit = () =>
+      next
+        .findAll("button")
+        .find((b) => b.text() === "交卷")!
+        .trigger("click");
+    await submit();
+    await vi.waitFor(() => expect(document.body.textContent).toContain("還有 1 題沒作答"));
+    expect(localStorage.getItem(key)).toBeNull();
+    await next.get('input[type="checkbox"]').setValue(true);
+    await submit();
     await vi.waitFor(() => expect(next.text()).toContain("已完成 2／4 科"));
     await next
       .findAll("button")

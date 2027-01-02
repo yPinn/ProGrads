@@ -62,7 +62,11 @@ function setPicks(q: PaperTestQuestion, labels: string[]): void {
 }
 
 const gradable = computed(() => (paper.value?.questions ?? []).filter(isAutoGradable));
-const answeredCount = computed(() => gradable.value.filter((q) => picksOf(q).length > 0).length);
+// A disputed question with a deduction counts too: left blank, it is settled at 0.
+const answerable = computed(() =>
+  (paper.value?.questions ?? []).filter((q) => q.deduction || isAutoGradable(q)),
+);
+const answeredCount = computed(() => answerable.value.filter((q) => picksOf(q).length > 0).length);
 
 const isQuestionCorrect = (q: PaperTestQuestion): boolean => isAnswerRight(q, picksOf(q));
 const result = computed(() =>
@@ -73,6 +77,9 @@ const simulated = computed(() =>
   paper.value?.questions.some((q) => q.scoring === "per_option" && !q.deduction),
 );
 const penalized = computed(() => paper.value?.questions.some((q) => q.deduction));
+const rulesKnown = computed(() =>
+  paper.value?.questions.every((q) => q.scoring || !q.choices.length),
+);
 const formatPoints = (n: number) => Number(n.toFixed(2));
 
 function selfGradeError(q: PaperTestQuestion) {
@@ -120,7 +127,7 @@ const timerClass = computed(() =>
 // 交卷 is a soft gate, not a hard block: this is self-paced practice, not a proctored exam, so
 // skipping questions on purpose is legitimate. An unanswered attempt still just needs a nudge —
 // confirm, don't refuse.
-const unansweredCount = computed(() => gradable.value.length - answeredCount.value);
+const unansweredCount = computed(() => answerable.value.length - answeredCount.value);
 const showUnansweredConfirm = ref(false);
 
 function finishSubmit(): void {
@@ -232,8 +239,8 @@ const reportDialogOpen = computed({
                 </span>
 
                 <template v-if="!submitted">
-                  <span v-if="gradable.length > 0" class="text-muted text-caption tabular-nums"
-                    >已答 {{ answeredCount }}/{{ gradable.length }}</span
+                  <span v-if="answerable.length > 0" class="text-muted text-caption tabular-nums"
+                    >已答 {{ answeredCount }}/{{ answerable.length }}</span
                   >
                   <AppButton intent="primary" size="sm" @click="submit">交卷</AppButton>
                 </template>
@@ -277,7 +284,9 @@ const reportDialogOpen = computed({
             交卷後顯示答案，{{
               penalized
                 ? "倒扣方式見各題，倒扣題整題空白得 0 分，整卷最低 0 分。"
-                : "選擇題答錯不倒扣。"
+                : rulesKnown
+                  ? "選擇題答錯不倒扣。"
+                  : ""
             }}未自動批改的題目可自行評分。
           </p>
           <p v-else-if="score.undecided" class="text-muted text-small mb-2">
@@ -286,9 +295,12 @@ const reportDialogOpen = computed({
             ><template v-else>還有 {{ formatPoints(score.undecided) }} 分待評。</template
             >可在題目下方自評，留空則保留得分範圍。
           </p>
+          <p v-if="score && !rulesKnown" class="text-muted text-small mb-2">
+            這份考卷的倒扣規則還沒登錄完整，未登錄的題目答錯先以 0 分計，分數可能偏高。
+          </p>
           <p v-if="score && simulated" class="text-muted text-small mb-2">
-            逐選項計分為模擬值。原卷未列明各選項配分，這裡按選項均分，選對或正確略過各得一份，整題空白得
-            0 分。
+            逐選項計分按選項均分，選對或正確略過各得一份，整題空白得 0
+            分。原卷若沒有列明各選項配分，這就是模擬值。
           </p>
 
           <PaperTotal
