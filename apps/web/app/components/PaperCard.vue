@@ -31,7 +31,7 @@ defineProps<{ paper: PaperSummary }>();
             intent="secondary"
             size="sm"
             :to="`/questions/${qq.externalId}`"
-            class="min-h-touch min-w-touch justify-center tabular-nums"
+            class="min-h-touch min-w-touch text-small justify-center tabular-nums"
             :aria-label="`第 ${qq.number} 題，${QUESTION_TYPE_LABELS[qq.type]}`"
           >
             {{ qq.number }}
@@ -58,7 +58,7 @@ defineProps<{ paper: PaperSummary }>();
           size="sm"
           :to="`/questions/paper/${paper.examSubject.id}`"
           :icon="icons.timer"
-          class="self-start xs:mt-auto"
+          class="text-small self-start xs:mt-auto"
           :aria-label="`整卷測驗：${paper.examSubject.name}`"
         >
           整卷測驗

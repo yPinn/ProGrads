@@ -47,9 +47,12 @@
   --ui-border: #d0c9ba;
   --ui-border-muted: #e2ddd0;
   --ui-border-accented: #b9b09d;
+  --ui-border-control: #796d5c;
   --ui-border-inverted: #3b3129;
   /* brand — per-theme (from the active painting scheme) */
   --ui-primary: #4b6087;
+  --ui-primary-hover: var(--color-primary-600);
+  --ui-primary-active: var(--color-primary-700);
   --ui-secondary: #9a8240;
 
   /* Status · 螢光筆燈號 — FIXED across painting schemes (only light/dark differ). Sampled from Zebra
@@ -92,9 +95,12 @@
   --ui-border: #465163;
   --ui-border-muted: #313b4a;
   --ui-border-accented: #5b677b;
+  --ui-border-control: #77859a;
   --ui-border-inverted: #eadcc3;
   /* brand — per-theme */
   --ui-primary: #a9b8d7;
+  --ui-primary-hover: var(--color-primary-300);
+  --ui-primary-active: var(--color-primary-400);
   --ui-secondary: #c7b272;
 
   /* Status · 螢光筆燈號 — FIXED. The pale markers pop on the night ground; -ink is a softer step of

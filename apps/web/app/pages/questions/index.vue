@@ -83,11 +83,11 @@ const trendsHref = computed(() =>
   subject.value === "all" ? "/questions/trends" : `/questions/trends?subject=${subject.value}`,
 );
 
-const { data, isPending, isError, error, refetch, isPlaceholderData } = useQuestionPapers(query);
+const { data, isPending, isError, error, refetch } = useQuestionPapers(query);
 </script>
 
 <template>
-  <AppPage title="考古題">
+  <AppPage title="考古題" lookup>
     <AppCard class="mb-section flex flex-wrap items-end gap-control">
       <AppSelectMenu
         v-model="subject"
@@ -124,7 +124,7 @@ const { data, isPending, isError, error, refetch, isPlaceholderData } = useQuest
         :key="item.slug"
         intent="secondary"
         size="sm"
-        class="min-h-touch"
+        class="min-h-touch text-small"
         @click="subject = item.slug"
       >
         {{ item.name }}
@@ -152,7 +152,7 @@ const { data, isPending, isError, error, refetch, isPlaceholderData } = useQuest
 
       <div v-if="data">
         <!-- 每張考卷一張 <PaperCard>(票券版面);列表頁只管排列。 -->
-        <ul class="space-y-4" :class="{ 'opacity-60': isPlaceholderData }">
+        <ul class="space-y-4">
           <PaperCard v-for="p in data.items" :key="p.examSubject.id" :paper="p" />
         </ul>
 

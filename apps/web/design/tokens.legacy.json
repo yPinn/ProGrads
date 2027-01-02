@@ -885,6 +885,14 @@
         "value": "#4b6087",
         "type": "color"
       },
+      "primary-hover": {
+        "value": "#42557a",
+        "type": "color"
+      },
+      "primary-active": {
+        "value": "#364669",
+        "type": "color"
+      },
       "secondary": {
         "value": "#9a8240",
         "type": "color"
@@ -986,6 +994,10 @@
         "value": "#b9b09d",
         "type": "color"
       },
+      "border-control": {
+        "value": "#796d5c",
+        "type": "color"
+      },
       "border-inverted": {
         "value": "#3b3129",
         "type": "color"
@@ -1008,6 +1020,14 @@
     "color": {
       "primary": {
         "value": "#a9b8d7",
+        "type": "color"
+      },
+      "primary-hover": {
+        "value": "#b9c2d8",
+        "type": "color"
+      },
+      "primary-active": {
+        "value": "#8e9dbf",
         "type": "color"
       },
       "secondary": {
@@ -1109,6 +1129,10 @@
       },
       "border-accented": {
         "value": "#5b677b",
+        "type": "color"
+      },
+      "border-control": {
+        "value": "#77859a",
         "type": "color"
       },
       "border-inverted": {

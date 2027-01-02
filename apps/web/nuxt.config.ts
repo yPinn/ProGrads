@@ -50,10 +50,9 @@ export default defineNuxtConfig({
     rehypePlugins: { "rehype-katex": { options: { macros: { "\\textsc": "\\text{#1}" } } } },
     // Shiki bundles only the grammars listed here; others fall back to plain text. Cover our
     // CS / info-mgmt paper languages. (Unlabelled blocks need no entry; there is no "plaintext" id.)
-    // One theme = a single unified look (colours + font) for every code block; only the blackboard
-    // swaps the block background (components.css) so its dark code fits the board.
+    // One syntax palette on the shared dark-green inset in QuestionText.
     highlight: {
-      theme: "github-dark",
+      theme: "github-dark-default",
       langs: ["c", "cpp", "java", "python", "javascript", "sql", "asm", "bash"],
     },
   },

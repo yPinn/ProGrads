@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Editorial page header: uppercase eyebrow + serif (Ming) title + muted description,
 // with an optional right-aligned #actions slot (filters/controls). Shared across list pages.
-defineProps<{ eyebrow?: string; title: string; description?: string }>();
+defineProps<{ eyebrow?: string; title: string; description?: string; lookup?: boolean }>();
 </script>
 
 <template>
@@ -12,7 +12,9 @@ defineProps<{ eyebrow?: string; title: string; description?: string }>();
       <p v-if="eyebrow" class="text-muted text-caption font-medium tracking-eyebrow uppercase">
         {{ eyebrow }}
       </p>
-      <h1 class="font-serif text-title-lg tracking-tight">{{ title }}</h1>
+      <h1 class="font-serif tracking-tight" :class="lookup ? 'text-figure' : 'text-title-lg'">
+        {{ title }}
+      </h1>
       <p v-if="description" class="text-muted text-small max-w-prose leading-relaxed">
         {{ description }}
       </p>

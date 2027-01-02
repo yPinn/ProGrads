@@ -73,7 +73,7 @@
   );
 }
 .dark .marker {
-  --marker-strength: 38%;
+  --marker-strength: 24%;
 }
 
 /* Pen strokes (<PenCircle>, <PenMark>) draw themselves once. The result is readable before they

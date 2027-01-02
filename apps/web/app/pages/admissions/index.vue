@@ -184,7 +184,7 @@ const FIGURE_LABELS = ["名額", "報名人數", "錄取率"];
 </script>
 
 <template>
-  <AppPage v-if="!dept && !side" title="報名資訊">
+  <AppPage v-if="!dept && !side" title="報名資訊" lookup>
     <!-- Nothing picked yet: choose a school, then a department. -->
     <template #actions>
       <AppButton intent="secondary" class="max-lg:hidden" @click="view = 'side'">

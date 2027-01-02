@@ -70,7 +70,7 @@ function typeLabel(key: string): string {
 </script>
 
 <template>
-  <AppPage title="歷年趨勢">
+  <AppPage title="歷年趨勢" lookup>
     <AppCard class="mb-section flex flex-wrap items-end gap-control">
       <AppSelectMenu
         v-model="subject"

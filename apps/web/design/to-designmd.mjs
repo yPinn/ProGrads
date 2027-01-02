@@ -27,17 +27,10 @@ function resolve(ref) {
 const deref = (v) => (isRef(v) ? resolve(v) : v);
 
 // ---------- colors ----------
-// Applied light roles + surfaces + board (semantic-light), plus the primary ramp steps so
-// component variants can reference darker shades for hover/active.
+// Applied light roles + surfaces + board (semantic-light).
 const light = tokens["semantic-light"].color;
 const colors = {};
 for (const [name, tok] of Object.entries(light)) colors[name] = tok.$value;
-// Only the primary ramp steps referenced by component variants (hover/active). The full
-// 50–950 ramp for every role lives in tokens.json; surfacing unused steps here just adds
-// orphaned-token noise.
-for (const step of ["600", "700"]) {
-  colors[`primary-${step}`] = tokens.primitive.color.primary[step].$value;
-}
 
 // ---------- typography ----------
 // Flatten composite text styles (group.key -> "group-key"); resolve each property ref.
@@ -87,8 +80,8 @@ const components = {
     rounded: "{rounded.card}",
     padding: "0.5rem 1rem",
   },
-  "button-primary-hover": { backgroundColor: "{colors.primary-600}" },
-  "button-primary-active": { backgroundColor: "{colors.primary-700}" },
+  "button-primary-hover": { backgroundColor: "{colors.primary-hover}" },
+  "button-primary-active": { backgroundColor: "{colors.primary-active}" },
   // Transparent / inherited backgrounds are left unset: asserting backgroundColor:
   // transparent makes the contrast rule score text against black (false positive).
   "button-ghost": {
@@ -219,7 +212,8 @@ comfortable long passages.
 The scale runs caption → small → body → title-sm/md → figure → title-lg → display, each carrying
 its own line-height (tighter as size grows). \`figure\` is for the numbers people came for (quota,
 rate, date) and the title of a lookup page. Question text has one size per role, and grows with the
-screen: \`board\` 16/18px, \`reading\` (passages on paper) 16/18px, \`choice\` and \`answer\` 15/16px. The \`label-eyebrow\` style is uppercase with
+screen: \`board\` 16/18px, \`reading\` (passages on paper) 16/18px, \`choice\` and \`answer\` 15/16px. Code
+blocks use 15/16px and question inline code scales with its surrounding text. The \`label-eyebrow\` style is uppercase with
 0.2em tracking (the uppercasing is applied in CSS, not encoded as a token property).
 
 ## Layout & Spacing
@@ -263,15 +257,15 @@ quiet and consistent — no mixing of sharp and round within a view.
 
 Built on **Nuxt UI v4**; app-owned classes fill the gaps. Patterns:
 
-- **Buttons** — primary is solid ink-blue with inverted (cream) text, hover/active step to
-  primary-600/700. Ghost buttons (nav, icon, inline links) are transparent with muted text
+- **Buttons** — primary is solid ink-blue with inverted text and opaque, theme-specific hover
+  and active shades. Ghost buttons (nav, icon, inline links) are transparent with muted text
   that resolves to full ink on hover.
 - **Cards** — flat panels with 6px radius and \`card\` padding; separated by fill + a
   \`border-accented\` edge, never shadow. Fill is \`--surface-card\` (see Elevation). The interactive variant sharpens its edge on hover.
   Use \`<AppCard>\`.
 - **Interactive list rows** — transparent by default, hover composites \`bg-elevated\` at 50%.
   Use \`<AppList>\` (container) + \`<AppListRow>\` (row).
-- **Inputs** — \`bg\` fill, 1px border, 32px tall.
+- **Inputs** — \`bg\` fill, 1px control border with at least 3:1 contrast when enabled, 32px tall.
 - **Board** — the blackboard (\`board\` ground, \`board-ink\` chalk) for a question, in serif. Stems
   too long for it, shared passages and explanations go on paper.
 - **Pen** — a hand-drawn circle, tick, cross or underline (\`<PenCircle>\`, \`<PenMark>\`). Blue circles

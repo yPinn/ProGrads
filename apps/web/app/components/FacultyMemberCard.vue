@@ -61,7 +61,13 @@ function thesisTag(t: FacultyThesis): string {
       </ul>
 
       <div v-if="member.researchAreas.length" class="mt-3 flex flex-wrap gap-1.5">
-        <AppBadge v-for="area in member.researchAreas" :key="area" intent="tag" size="sm">
+        <AppBadge
+          v-for="area in member.researchAreas"
+          :key="area"
+          intent="tag"
+          size="sm"
+          class="text-small"
+        >
           {{ area }}
         </AppBadge>
       </div>

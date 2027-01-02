@@ -48,8 +48,8 @@ the light theme on the `bg` page (`#e9e5db`):
 The warm low-contrast palette makes a few non-text values dip below the 3:1 WCAG 1.4.11 target;
 kept deliberately for the calm editorial look:
 
-- **Form input resting borders** `border` on `bg` ≈ 1.3:1 (light) / 2.0:1 (dark) — the focus
-  ring carries the interactive affordance.
+- **Secondary button and card edges** use the softer surface border. Enabled form fields use the
+  higher-contrast control border described in the [design system](../../../docs/08-design-system.md).
 - **`primary` text on `bg-elevated`** ≈ 4.3:1 — just under AA; prefer ink text inside elevated panels.
   Cards are lighter than the page, so links on them clear AA (5.95:1).
 - **Skeletons** are intentionally quiet; bumped to `border-accented` so the shape survives

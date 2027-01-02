@@ -28,7 +28,7 @@ const emit = defineEmits<{ select: [value: string]; retry: [] }>();
           <AppButton
             intent="secondary"
             size="sm"
-            class="min-h-touch"
+            class="min-h-touch text-small"
             @click="emit('select', item.value)"
           >
             {{ item.label }}<span v-if="item.alias" class="sr-only">（{{ item.alias }}）</span>

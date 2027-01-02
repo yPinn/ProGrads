@@ -67,7 +67,7 @@ const cssColorVar = (key, vars) => {
     : key.startsWith("surface")
       ? `--${key}`
       : `--ui-${key}`;
-  return resolveVar(vars[name], vars);
+  return resolveVar(vars[name], { ...light, ...vars });
 };
 for (const [set, vars, name] of [
   ["semantic-light", light, "light"],

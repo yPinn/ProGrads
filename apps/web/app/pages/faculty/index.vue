@@ -87,7 +87,7 @@ const facultyGroups = computed(() => {
 </script>
 
 <template>
-  <AppPage title="師資陣容">
+  <AppPage title="師資陣容" lookup>
     <AppCard class="mb-section flex flex-wrap items-end gap-control">
       <AppSegmented v-model="mode" :options="MODES" label="瀏覽方式" />
 

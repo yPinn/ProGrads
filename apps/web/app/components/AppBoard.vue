@@ -34,26 +34,6 @@ withDefaults(defineProps<{ value?: string; prose?: boolean }>(), {
   scrollbar-color: color-mix(in srgb, var(--board-ink) 45%, transparent) transparent;
 }
 
-/* Code blocks render with one Shiki theme (github-dark, nuxt.config) for a single unified look
-   everywhere. Only the blackboard swaps the block background to a darker board green so its dark
-   code reads as an inset panel; !important overrides Shiki's inline background-color. */
-.board .shiki {
-  background-color: color-mix(in srgb, var(--board) 78%, #000) !important;
-}
-
-/* MDC never highlights ```text (and unlabelled) blocks — it short-circuits on language==="text"
-   (rehype.js), so they render as a plain <pre>, NOT .shiki, and the rule above misses them.
-   Pseudocode papers use ```text heavily, so give plain code on the board the same chalk-on-darker
-   -green inset. Unlayered → wins over Nuxt UI's layered prose <pre> colour (which ignores
-   --tw-prose-pre-*); :not(.shiki) keeps real Shiki blocks on their own theme. */
-.board .prose :where(pre):not(.shiki) {
-  background-color: color-mix(in srgb, var(--board) 78%, #000);
-  color: var(--board-ink);
-}
-.board .prose :where(pre):not(.shiki) code {
-  color: inherit;
-}
-
 /* Blackboard stem: dark green surface in BOTH themes, so its prose stays chalk regardless of
    light/dark (links chalk + underlined for affordance; code on a faint chalk tint). */
 .board .prose {
@@ -65,8 +45,6 @@ withDefaults(defineProps<{ value?: string; prose?: boolean }>(), {
   --tw-prose-quotes: var(--board-ink);
   --tw-prose-hr: var(--board-line);
   --tw-prose-quote-borders: var(--board-line);
-  --tw-prose-pre-code: var(--board-ink);
-  --tw-prose-pre-bg: color-mix(in srgb, var(--board-ink) 8%, transparent);
   --tw-prose-th-borders: var(--board-line);
   --tw-prose-td-borders: var(--board-line);
 }
@@ -75,7 +53,7 @@ withDefaults(defineProps<{ value?: string; prose?: boolean }>(), {
    ignoring --tw-prose-* — so on the board they show as cream frames/chips, and the chalk thead
    text even washes out on its cream surface. Re-skin every inset to the board's own line + a faint
    chalk tint, unifying them with the board edge. Unlayered → wins over the layered utilities. */
-.board .prose :where(pre, th, td) {
+.board .prose :where(th, td) {
   border-color: var(--board-line);
 }
 .board .prose :where(thead) {

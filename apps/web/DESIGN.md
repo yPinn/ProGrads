@@ -4,6 +4,8 @@ name: ProGrads
 description: Graduate-admissions study platform. Homer «A Basket of Clams» theme — ink-blue primary on notebook-paper, serif Ming headings, calm scholarly minimalism.
 colors:
   primary: "#4b6087"
+  primary-hover: "#42557a"
+  primary-active: "#364669"
   secondary: "#9a8240"
   success: "#93d07d"
   info: "#7cc4ef"
@@ -29,12 +31,11 @@ colors:
   border: "#d0c9ba"
   border-muted: "#e2ddd0"
   border-accented: "#b9b09d"
+  border-control: "#796d5c"
   border-inverted: "#3b3129"
   board: "#2c463a"
   board-ink: "#edefe4"
   board-line: "#46624f"
-  primary-600: "#42557a"
-  primary-700: "#364669"
 typography:
   heading-display:
     fontFamily: GenWanMin2 TW
@@ -116,9 +117,9 @@ components:
     rounded: "{rounded.card}"
     padding: 0.5rem 1rem
   button-primary-hover:
-    backgroundColor: "{colors.primary-600}"
+    backgroundColor: "{colors.primary-hover}"
   button-primary-active:
-    backgroundColor: "{colors.primary-700}"
+    backgroundColor: "{colors.primary-active}"
   button-ghost:
     textColor: "{colors.text-muted}"
     rounded: "{rounded.card}"
@@ -209,7 +210,8 @@ comfortable long passages.
 The scale runs caption → small → body → title-sm/md → figure → title-lg → display, each carrying
 its own line-height (tighter as size grows). `figure` is for the numbers people came for (quota,
 rate, date) and the title of a lookup page. Question text has one size per role, and grows with the
-screen: `board` 16/18px, `reading` (passages on paper) 16/18px, `choice` and `answer` 15/16px. The `label-eyebrow` style is uppercase with
+screen: `board` 16/18px, `reading` (passages on paper) 16/18px, `choice` and `answer` 15/16px. Code
+blocks use 15/16px and question inline code scales with its surrounding text. The `label-eyebrow` style is uppercase with
 0.2em tracking (the uppercasing is applied in CSS, not encoded as a token property).
 
 ## Layout & Spacing
@@ -253,15 +255,15 @@ quiet and consistent — no mixing of sharp and round within a view.
 
 Built on **Nuxt UI v4**; app-owned classes fill the gaps. Patterns:
 
-- **Buttons** — primary is solid ink-blue with inverted (cream) text, hover/active step to
-  primary-600/700. Ghost buttons (nav, icon, inline links) are transparent with muted text
+- **Buttons** — primary is solid ink-blue with inverted text and opaque, theme-specific hover
+  and active shades. Ghost buttons (nav, icon, inline links) are transparent with muted text
   that resolves to full ink on hover.
 - **Cards** — flat panels with 6px radius and `card` padding; separated by fill + a
   `border-accented` edge, never shadow. Fill is `--surface-card` (see Elevation). The interactive variant sharpens its edge on hover.
   Use `<AppCard>`.
 - **Interactive list rows** — transparent by default, hover composites `bg-elevated` at 50%.
   Use `<AppList>` (container) + `<AppListRow>` (row).
-- **Inputs** — `bg` fill, 1px border, 32px tall.
+- **Inputs** — `bg` fill, 1px control border with at least 3:1 contrast when enabled, 32px tall.
 - **Board** — the blackboard (`board` ground, `board-ink` chalk) for a question, in serif. Stems
   too long for it, shared passages and explanations go on paper.
 - **Pen** — a hand-drawn circle, tick, cross or underline (`<PenCircle>`, `<PenMark>`). Blue circles

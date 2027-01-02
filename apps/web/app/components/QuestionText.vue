@@ -123,6 +123,12 @@ defineProps<{ value: string; kind: QuestionTextKind }>();
 
 /* Code keeps its columns: wrapping breaks trees and pseudocode. Long lines scroll sideways. */
 .question-text pre {
+  /* MDC keeps Shiki's token colours; plain and highlighted blocks share the inset. */
+  background-color: color-mix(in srgb, var(--board) 70%, #000);
+  border-color: var(--board-line);
+  color: var(--board-ink);
+  font-size: var(--text-choice);
+  line-height: 1.6;
   overflow-x: auto;
   scrollbar-width: thin;
   white-space: pre !important;
@@ -130,23 +136,16 @@ defineProps<{ value: string; kind: QuestionTextKind }>();
   text-wrap: nowrap;
 }
 .question-text pre code {
+  color: inherit;
   white-space: pre !important;
+}
+.question-text :where(code:not(pre code)) {
+  font-size: 0.95em;
 }
 .question-text pre + button,
 .question-text button:has(+ pre) {
   display: none;
 }
-/* The one Shiki theme is dark, and loses its punctuation on a light ground. */
-.question-text--passage pre {
-  padding: 1rem;
-  border: 0;
-  background: color-mix(in srgb, var(--board) 78%, #000) !important;
-  color: var(--board-ink);
-}
-.question-text--passage pre code {
-  color: inherit;
-}
-
 .question-text .enum {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
