@@ -71,7 +71,7 @@ const references = z.object({
   parameters_url: source,
   subjects: z.record(z.string().regex(/^[0-9A-Z]+$/), UstParameters),
 });
-export const ResultYml = references
+const UstResultYml = references
   .extend({
     school: z.string().min(1),
     year: z.number().int(),
@@ -83,5 +83,44 @@ export const ResultYml = references
     ({ rows }) => new Set(rows.map((r) => JSON.stringify([r.dept, r.code]))).size === rows.length,
     "duplicate result group",
   );
+// The prospectus and the result table identify the group independently.
+const WrittenResultYml = z
+  .object({
+    school: z.string().min(1),
+    year: z.number().int(),
+    admission_type: z.literal("exam").default("exam"),
+    prospectus_url: source,
+    admission_code: z.string().min(1),
+    papers: z
+      .array(
+        z
+          .object({
+            slug: z.string().min(1),
+            factor: z.number().finite().positive(),
+          })
+          .strict(),
+      )
+      .length(4)
+      .refine(
+        (papers) => new Set(papers.map((p) => p.slug)).size === papers.length,
+        "duplicate paper",
+      ),
+    source_url: source,
+    rows: z
+      .array(
+        z
+          .object({
+            dept: z.string().min(1),
+            official_code: z.string().min(1),
+            name: z.string().min(1),
+            regular: z.number().finite().positive().optional(),
+          })
+          .strict(),
+      )
+      .max(1),
+  })
+  .strict();
+export type WrittenResultYml = z.infer<typeof WrittenResultYml>;
+export const ResultYml = z.union([UstResultYml, WrittenResultYml]);
 export const RoundResult = references.merge(resultRow);
 export type RoundResult = z.infer<typeof RoundResult>;

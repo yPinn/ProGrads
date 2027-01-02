@@ -242,6 +242,122 @@ describe("paper submission", () => {
     expect(wrapper.text()).not.toContain("可能達線");
     wrapper.unmount();
   });
+  it("keeps a home practice total, saves self-grades and immediately clears the comparison", async () => {
+    const papers = ["cs", "math-a", "co-os-b", "english-a"].map((slug, i) => ({
+      slug,
+      id: "test-" + slug,
+      name: slug,
+      total: 100,
+      factor: i === 3 ? 0.1 : 1,
+    }));
+    registerEndpoint("/questions/papers/test-cs", () => ({
+      data: {
+        examSubject: question.examSubject,
+        exam: { ...question.exam, year: 2023 },
+        durationMinutes: null,
+        writtenTotal: {
+          dept: "csie",
+          admissionCode: "905",
+          name: "資工一般生",
+          regular: 228.1,
+          sourceUrl: "https://example.edu/result",
+          prospectusUrl: "https://example.edu/prospectus",
+          papers,
+        },
+        questions: [
+          { ...question, points: 5, scoring: "single", deduction: 1 },
+          {
+            ...question,
+            number: "2",
+            externalId: "q-2",
+            points: 5,
+            scoring: "per_option",
+            deduction: 0.5,
+            ungraded: true,
+          },
+          { ...question, number: "3", externalId: "q-3", type: "essay", points: 90, choices: [] },
+        ],
+      },
+    }));
+    const wrapper = await mountSuspended(PaperPage, { route: "/questions/paper/test-cs" });
+    await vi.waitFor(() => expect(wrapper.find('input[type="radio"]').exists()).toBe(true), 15000);
+    expect(wrapper.text()).not.toContain("不倒扣");
+    expect(wrapper.text()).not.toContain("模擬值");
+    expect(wrapper.text()).not.toContain("最低錄取總分");
+    await wrapper.get('input[type="radio"]').setValue();
+    await wrapper
+      .findAll("button")
+      .find((b) => b.text() === "取消作答")!
+      .trigger("click");
+    expect(wrapper.get<HTMLInputElement>('input[type="radio"]').element.checked).toBe(false);
+    await wrapper.get('input[type="radio"]').setValue();
+    await wrapper.get('input[type="checkbox"]').setValue(true);
+    await wrapper
+      .findAll("button")
+      .find((b) => b.text() === "交卷")!
+      .trigger("click");
+    await vi.waitFor(() => expect(wrapper.text()).toContain("已完成 1／4 科"));
+    expect(wrapper.text()).toContain("228.10／310");
+    expect(wrapper.get('a[href="/questions/paper/test-english-a"]').text()).toBe("english-a");
+    expect(wrapper.find("time").exists()).toBe(true);
+    expect(wrapper.text()).toContain("尚未完成，滿分 100 分");
+    expect(wrapper.text()).toContain("尚未完成，以 10% 採計，滿分 10 分");
+    await wrapper.get('input[inputmode="text"]').setValue("-1");
+    await wrapper.get('input[inputmode="decimal"]').setValue("0");
+    expect(wrapper.text()).toContain("即使滿分也無法達到");
+    const key = "prograds:written:ntu:2023:905:cs";
+    const saved = localStorage.getItem(key)!;
+    expect(JSON.parse(saved)).toMatchObject({ slug: "cs", min: 4, max: 4 });
+    await wrapper
+      .findAll("button")
+      .find((b) => b.text() === "再測一次")!
+      .trigger("click");
+    await wrapper.get('input[type="radio"]').setValue();
+    expect(wrapper.text()).toContain("cs 4／100 分");
+    expect(localStorage.getItem(key)).toBe(saved);
+    wrapper.unmount();
+
+    const reopened = await mountSuspended(PaperPage, { route: "/questions/paper/test-cs" });
+    await vi.waitFor(() => expect(reopened.text()).toContain("已完成 1／4 科"));
+    expect(localStorage.getItem(key)).toBe(saved);
+    await reopened
+      .findAll("button")
+      .find((b) => b.text() === "清除本組成績")!
+      .trigger("click");
+    expect(reopened.text()).not.toContain("最低錄取總分");
+    expect(localStorage.getItem(key)).toBeNull();
+    reopened.unmount();
+
+    const englishKey = "prograds:written:ntu:2023:905:english-a";
+    const english = JSON.stringify({
+      slug: "english-a",
+      min: 90,
+      max: 90,
+      total: 100,
+      date: "2026-01-01T00:00:00.000Z",
+    });
+    localStorage.setItem(englishKey, english);
+    const next = await mountSuspended(PaperPage, { route: "/questions/paper/test-cs" });
+    await vi.waitFor(() => expect(next.text()).toContain("90 分，以 10% 採計得 9／10 分"));
+    expect(next.text()).not.toContain("×");
+    expect(localStorage.getItem(englishKey)).toBe(english);
+    expect(localStorage.getItem(key)).toBeNull();
+    await next.get('input[type="radio"]').setValue();
+    await next
+      .findAll("button")
+      .find((b) => b.text() === "交卷")!
+      .trigger("click");
+    await vi.waitFor(() => expect(next.text()).toContain("已完成 2／4 科"));
+    await next
+      .findAll("button")
+      .find((b) => b.text() === "清除本組成績")!
+      .trigger("click");
+    expect(next.text()).toContain("已清除本組成績");
+    expect(next.text()).not.toContain("已完成 2／4 科");
+    expect(localStorage.getItem(key)).toBeNull();
+    expect(localStorage.getItem(englishKey)).toBeNull();
+    next.unmount();
+  });
   it("omits comparisons for incomplete points or missing data", async () => {
     const incomplete = await attempt("missing-points", null);
     expect(incomplete.text()).toContain("答對 1／1 題");

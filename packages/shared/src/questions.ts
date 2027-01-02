@@ -158,7 +158,29 @@ export const PaperStandingSchema = z.object({
 });
 export type PaperStanding = z.infer<typeof PaperStandingSchema>;
 
+export const WrittenTotalSchema = z.object({
+  dept: z.string().min(1),
+  admissionCode: z.string().min(1),
+  name: z.string().min(1),
+  regular: z.number().finite().positive(),
+  sourceUrl: z.string().url().startsWith("https://"),
+  prospectusUrl: z.string().url().startsWith("https://"),
+  papers: z
+    .array(
+      z.object({
+        slug: z.string().min(1),
+        id: z.string().min(1),
+        name: z.string().min(1),
+        factor: z.number().finite().positive(),
+        total: z.number().finite().positive(),
+      }),
+    )
+    .length(4),
+});
+export type WrittenTotal = z.infer<typeof WrittenTotalSchema>;
+
 export const PaperTestSchema = z.object({
+  writtenTotal: WrittenTotalSchema.optional(),
   standings: z.array(PaperStandingSchema).optional(),
   examSubject: z.object({
     id: z.string(),

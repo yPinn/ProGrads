@@ -1,5 +1,12 @@
 import type { PrismaClient } from "@prograds/db";
-import { AdmissionType, RegistrationYml, ResultYml, type RoundResult } from "@prograds/shared";
+import {
+  AdmissionType,
+  RegistrationYml,
+  ResultYml,
+  WrittenTotalSchema,
+  type WrittenResultYml,
+  type RoundResult,
+} from "@prograds/shared";
 import { parse as parseYaml } from "yaml";
 import { checkAdmissionPath } from "./admissions.js";
 import type { Resolver } from "./sync.js";
@@ -106,11 +113,27 @@ export async function syncRegistration(
 
 // The input is the complete result file set. Replace each owned value as a whole so that
 // removed fields, rows and files disappear even on a normal (non-pruning) sync.
-export async function syncResults(prisma: PrismaClient, files: { path: string; raw: string }[]) {
+export async function syncResults(
+  prisma: PrismaClient,
+  files: { path: string; raw: string }[],
+  departments: ReadonlyMap<string, Set<string>> = new Map(),
+) {
+  const totals = new Map<string, WrittenResultYml>();
   const results = new Map<string, RoundResult>();
   for (const file of files) {
     const yml = ResultYml.parse(parseYaml(file.raw));
     checkAdmissionPath(file.path, yml, parseAdmissionStatsPath);
+    if ("papers" in yml) {
+      const key = JSON.stringify([yml.school, yml.year]);
+      const [row] = yml.rows;
+      if (!row) continue;
+      if (yml.admission_code !== row.official_code)
+        throw new Error("result code mismatch " + file.path);
+      if (row.regular === undefined) continue;
+      if (totals.has(key)) throw new Error("duplicate written total " + key);
+      totals.set(key, yml);
+      continue;
+    }
     for (const row of yml.rows) {
       const key = JSON.stringify([yml.school, yml.year, row.dept, row.code]);
       if (results.has(key)) throw new Error("duplicate result group " + key);
@@ -158,5 +181,57 @@ export async function syncResults(prisma: PrismaClient, files: { path: string; r
       });
     }
     if (results.size) throw new Error("unmatched result group " + [...results.keys()].join(", "));
+
+    // A historical exam can have papers but no published admissions season in the catalogue.
+    const exams = await tx.exam.findMany({
+      where: { admissionType: "exam" },
+      select: { id: true, year: true, metadata: true, school: { select: { slug: true } } },
+    });
+    for (const exam of exams) {
+      const key = JSON.stringify([exam.school.slug, exam.year]);
+      const result = totals.get(key);
+      const old = exam.metadata;
+      const { writtenTotal: previous, ...metadata } =
+        old && typeof old === "object" && !Array.isArray(old) ? old : {};
+      const row = result?.rows[0];
+      if (!result || !row) {
+        if (previous !== undefined)
+          await tx.exam.update({ where: { id: exam.id }, data: { metadata } });
+        continue;
+      }
+      totals.delete(key);
+      const department = await tx.department.findFirstOrThrow({
+        where: { slug: row.dept, school: { slug: exam.school.slug } },
+        select: { id: true },
+      });
+      const subjects = await tx.examSubject.findMany({
+        where: { examId: exam.id },
+        select: { id: true, name: true, slug: true, questions: { select: { points: true } } },
+      });
+      const papers = result.papers.map(({ slug, factor }) => {
+        const subject = subjects.find((s) => s.slug === slug);
+        // Department links are reconciled later. Only accept papers seen in this import.
+        if (!subject || !departments.get(subject.id)?.has(department.id))
+          throw new Error("unknown paper " + slug + " for " + key + " " + row.dept);
+        if (!subject.questions.length || subject.questions.some((q) => q.points === null))
+          throw new Error("incomplete points for " + slug);
+        const total = subject.questions.reduce((sum, q) => sum + (q.points ?? 0), 0);
+        return { slug, factor, total, id: subject.id, name: subject.name };
+      });
+      const writtenTotal = WrittenTotalSchema.parse({
+        papers,
+        dept: row.dept,
+        name: row.name,
+        admissionCode: row.official_code,
+        regular: row.regular,
+        sourceUrl: result.source_url,
+        prospectusUrl: result.prospectus_url,
+      });
+      await tx.exam.update({
+        where: { id: exam.id },
+        data: { metadata: { ...metadata, writtenTotal } },
+      });
+    }
+    if (totals.size) throw new Error("unmatched exam " + [...totals.keys()].join(", "));
   });
 }

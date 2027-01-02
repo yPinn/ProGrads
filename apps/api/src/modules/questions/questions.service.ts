@@ -1,5 +1,10 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { QuestionGradingSchema, RoundResult, UstOptions } from "@prograds/shared";
+import {
+  QuestionGradingSchema,
+  RoundResult,
+  UstOptions,
+  WrittenTotalSchema,
+} from "@prograds/shared";
 import type {
   Choice,
   Meta,
@@ -195,6 +200,25 @@ export class QuestionsService {
             es.slug,
           )
         : [];
+    const metadata = es.exam.metadata;
+    const total = WrittenTotalSchema.safeParse(
+      metadata && typeof metadata === "object" && "writtenTotal" in metadata
+        ? metadata.writtenTotal
+        : undefined,
+    );
+    const writtenTotal =
+      total.success &&
+      es.exam.admissionType === "exam" &&
+      es.departments.some((d) => d.department.slug === total.data.dept) &&
+      es.questions.every((q) => q.points !== null) &&
+      total.data.papers.some(
+        (p) =>
+          p.slug === es.slug &&
+          p.id === es.id &&
+          p.total === es.questions.reduce((sum, q) => sum + (q.points ?? 0), 0),
+      )
+        ? total.data
+        : undefined;
     const groupPassage = new Map<string, string | null>();
     for (const q of es.questions) {
       const g = metaString(q.metadata, "group");
@@ -214,6 +238,7 @@ export class QuestionsService {
         admissionType: es.exam.admissionType,
         school: mapSchool(es.exam.school),
       },
+      ...(writtenTotal ? { writtenTotal } : {}),
       ...(standings.length ? { standings } : {}),
       sourceUrl: es.sourceUrl || null,
       durationMinutes: metaNumber(es.metadata, "durationMinutes"),

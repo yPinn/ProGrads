@@ -3,7 +3,7 @@ import { icons } from "~/utils/icons";
 
 useSeoMeta({
   title: "隱私說明",
-  description: "ProGrads 如何統計流量、處理錯誤回報，以及瀏覽器會記住哪些設定。",
+  description: "ProGrads 如何統計流量、處理錯誤回報，以及瀏覽器如何保存顯示設定與練習成績。",
 });
 </script>
 
@@ -30,6 +30,13 @@ useSeoMeta({
           <p class="text-default mt-2">
             為了避免短時間內大量請求影響其他人使用，本站會依 IP
             位址限制請求次數。你選擇的淺色或深色模式會保存在瀏覽器裡。
+          </p>
+        </AppCard>
+
+        <AppCard as="section">
+          <SectionHeading>練習成績</SectionHeading>
+          <p class="text-default mt-2">
+            如果考卷可以合計多科總分，每科最近一次的成績和時間只會保存在這個瀏覽器，不會傳送給我們。你可以在同組任一份考卷的頁面按「清除本組成績」，一次清除這組紀錄。
           </p>
         </AppCard>
 

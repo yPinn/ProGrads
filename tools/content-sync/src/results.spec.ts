@@ -17,6 +17,7 @@ it("keeps admissions and results independent through replacements and removals",
   };
   const papers: unknown[] = [];
   const tx = {
+    exam: { findMany: async () => [] },
     admissionGroup: { upsert: async () => ({ id: "group" }) },
     admissionRound: {
       findMany: async () => [round],
@@ -105,4 +106,88 @@ it("keeps admissions and results independent through replacements and removals",
   assert.deepEqual(papers, [undefined]);
   await assert.rejects(results([{ ...row, official_code: "303" }]), /code mismatch/);
   await assert.rejects(results([{ ...row, code: "other" }]), /unmatched/);
+});
+
+it("replaces a four-paper result independently of admissions and rejects stale or mismatched references", async () => {
+  const exam = {
+    id: "exam",
+    school: { slug: "ntu" },
+    year: 2023,
+    metadata: { other: true } as Record<string, unknown>,
+  };
+  const papers = ["dsa", "co-os-b", "math-a", "english-a"].map((slug, i) => ({
+    slug,
+    factor: i === 3 ? 0.1 : 1,
+  }));
+  const links = new Map(papers.map((p) => [p.slug, new Set(["csie", "nm"])]));
+  const subjects = papers.map((p) => ({
+    ...p,
+    id: p.slug,
+    name: p.slug,
+    questions: [{ points: 100 }],
+  }));
+  const tx = {
+    admissionRound: { findMany: async () => [] },
+    exam: {
+      findMany: async () => [exam],
+      update: async ({ data }: { data: object }) => Object.assign(exam, data),
+    },
+    department: { findFirstOrThrow: async () => ({ id: "csie" }) },
+    examSubject: { findMany: async () => subjects },
+  };
+  const db = {
+    $transaction: async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx),
+  } as unknown as PrismaClient;
+  const row = { official_code: "905", dept: "csie", name: "資工一般生", regular: 228.1 };
+  const sync = (extra: object = {}) =>
+    syncResults(
+      db,
+      [
+        {
+          path: "admission-stats/2023/ntu/result.yml",
+          raw: JSON.stringify({
+            school: "ntu",
+            year: 2023,
+            admission_code: "905",
+            prospectus_url: "https://example.edu/p",
+            source_url: "https://example.edu/r",
+            papers,
+            rows: [row],
+            ...extra,
+          }),
+        },
+      ],
+      links,
+    );
+  await sync();
+  const first = exam.metadata;
+  assert.deepEqual(first.writtenTotal, {
+    dept: "csie",
+    name: row.name,
+    admissionCode: "905",
+    regular: 228.1,
+    prospectusUrl: "https://example.edu/p",
+    sourceUrl: "https://example.edu/r",
+    papers: papers.map((p) => ({ ...p, id: p.slug, name: p.slug, total: 100 })),
+  });
+  await sync();
+  assert.deepEqual(exam.metadata, first);
+  await sync({ rows: [{ ...row, regular: 220 }] });
+  assert.equal((exam.metadata.writtenTotal as { regular: number }).regular, 220);
+  await sync({ rows: [{ ...row, regular: undefined }] });
+  assert.deepEqual(exam.metadata, { other: true });
+  await sync();
+  await sync({ rows: [] });
+  assert.deepEqual(exam.metadata, { other: true });
+  await sync();
+  await assert.rejects(sync({ admission_code: "906" }), /code mismatch/);
+  await assert.rejects(
+    sync({ papers: [...papers.slice(1), { slug: "other", factor: 1 }] }),
+    /unknown paper other/,
+  );
+  await assert.rejects(sync({ papers: [...papers.slice(1), papers[1]] }), /duplicate paper/);
+  links.set("dsa", new Set(["nm"]));
+  await assert.rejects(sync(), /unknown paper dsa/);
+  await syncResults(db, []);
+  assert.deepEqual(exam.metadata, { other: true });
 });

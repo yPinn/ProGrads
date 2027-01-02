@@ -291,6 +291,15 @@ const reportDialogOpen = computed({
             0 分。
           </p>
 
+          <PaperTotal
+            v-if="score && paper.writtenTotal"
+            :rule="paper.writtenTotal"
+            :slug="paper.examSubject.slug"
+            :year="paper.exam.year"
+            :school="paper.exam.school"
+            :score="submitted ? score : null"
+          />
+
           <PaperStandings
             v-if="submitted && score && paper.standings?.length"
             :groups="paper.standings"
@@ -329,6 +338,13 @@ const reportDialogOpen = computed({
                 <AppBadge v-if="score && q.scoring === 'per_option'" intent="meta" size="sm"
                   >逐選項計分</AppBadge
                 >
+                <span v-if="score && q.deduction && q.points" class="text-muted text-small">
+                  <template v-if="q.scoring === 'per_option'"
+                    >每選項判對得 {{ formatPoints(q.points / q.choices.length) }} 分，判錯扣
+                    {{ q.deduction }} 分</template
+                  >
+                  <template v-else>答錯扣 {{ q.deduction }} 分</template>
+                </span>
                 <span v-if="earned !== null" class="text-error-ink text-small tabular-nums">
                   得 {{ formatPoints(earned) }} 分
                 </span>
@@ -338,13 +354,6 @@ const reportDialogOpen = computed({
                   class="ml-auto"
                   @click="reportingQuestionId = q.externalId"
                 />
-                <span v-if="score && q.deduction && q.points" class="text-muted text-small">
-                  <template v-if="q.scoring === 'per_option'"
-                    >每選項判對得 {{ formatPoints(q.points / q.choices.length) }} 分，判錯扣
-                    {{ q.deduction }} 分</template
-                  >
-                  <template v-else>答錯扣 {{ q.deduction }} 分</template>
-                </span>
               </div>
 
               <p
@@ -370,6 +379,13 @@ const reportDialogOpen = computed({
                   :graded="isAutoGradable(q)"
                   @update:model-value="setPicks(q, $event)"
                 />
+                <AppButton
+                  v-if="!submitted && q.deduction && !multiple && picksOf(q).length"
+                  intent="ghost"
+                  size="sm"
+                  @click="setPicks(q, [])"
+                  >取消作答</AppButton
+                >
                 <p v-if="submitted && q.choices.length" class="mt-4 font-semibold">
                   {{ answerLine(q, picksOf(q)) }}
                 </p>
@@ -379,13 +395,6 @@ const reportDialogOpen = computed({
                   as="h3"
                   :class="q.choices.length && 'border-default mt-6 border-t pt-6'"
                 />
-                <AppButton
-                  v-if="!submitted && q.deduction && !multiple && picksOf(q).length"
-                  intent="ghost"
-                  size="sm"
-                  @click="setPicks(q, [])"
-                  >取消作答</AppButton
-                >
               </AppCard>
               <UFormField
                 v-if="submitted && score && q.points !== null && earned === null"

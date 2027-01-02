@@ -167,6 +167,40 @@ describe("QuestionsService.getPaperTest", () => {
     };
   }
 
+  it("returns an exam total only for an explicitly listed paper and its own group", async () => {
+    const row = paperRow();
+    const writtenTotal = {
+      admissionCode: "905",
+      dept: dept.slug,
+      name: "資工一般生",
+      regular: 228.1,
+      sourceUrl: "https://example.edu/r",
+      prospectusUrl: "https://example.edu/p",
+      papers: [row.slug, "co-os-b", "math-a", "english-a"].map((slug, i) => ({
+        slug,
+        name: slug,
+        id: "es" + (i + 1),
+        total: 100,
+        factor: i === 3 ? 0.1 : 1,
+      })),
+    };
+    const data = {
+      ...row,
+      questions: [{ ...row.questions[0], points: 100 }],
+      exam: { ...row.exam, admissionType: "exam", metadata: { writtenTotal } },
+    };
+    const service = makeService({
+      findPaperById: vi.fn().mockResolvedValue(data),
+      findStandingRounds: vi.fn().mockResolvedValue([]),
+    });
+    expect((await service.getPaperTest(row.id)).writtenTotal).toEqual(writtenTotal);
+    data.slug = "another";
+    expect((await service.getPaperTest(row.id)).writtenTotal).toBeUndefined();
+    data.slug = row.slug;
+    data.departments = [{ department: { ...dept, slug: "nm" } }];
+    expect((await service.getPaperTest(row.id)).writtenTotal).toBeUndefined();
+  });
+
   it("throws NotFoundException when the paper is absent", async () => {
     const findPaperById = vi.fn().mockResolvedValue(null);
     const service = makeService({ findPaperById });
@@ -197,6 +231,7 @@ describe("QuestionsService.getPaperTest", () => {
     expect(paper.questions[2]?.groupPassageMd).toBeNull();
 
     expect(paper.questions[0]?.scoring).toBe("per_option");
+    expect(paper.questions[0]?.deduction).toBe(0.5);
     expect(paper.questions[1]).toMatchObject({ scoring: "single", ungraded: true });
     expect(paper.questions[2]?.scoring).toBeUndefined();
     expect(paper.questions[0]?.points).toBe(5);
@@ -231,7 +266,6 @@ describe("QuestionsService.getPaperTest", () => {
       departments: [{ department: dept }],
       questions: [{ ...row.questions[0], points: 2 }],
     };
-    expect(paper.questions[0]?.deduction).toBe(0.5);
     const parameters = { a0: 46.5, h0: 68, b1: 0.698, nonzero: 34, trimmed: 3 };
     const result = {
       dept: "biomed",
@@ -466,6 +500,7 @@ describe("QuestionsService.getQuestion", () => {
     expect(findSiblings).toHaveBeenCalledWith("es1", 1, "Q-1");
     expect(detail.sourceUrl).toBe("https://example.edu/q1");
     expect(detail.scoring).toBe("per_option");
+    expect(detail.deduction).toBe(0.5);
     expect(detail.group).toBe("題組A");
     expect(detail.groupPassageMd).toBe("共同題幹");
     expect(detail.licenseStatus).toBe("LICENSED");
@@ -500,7 +535,6 @@ describe("QuestionsService.getQuestion", () => {
     const findByExternalId = vi.fn().mockResolvedValue(detailRow());
     const findGroupLead = vi.fn().mockResolvedValue({ externalId: "Q-0", metadata: null });
     const service = makeService({ findByExternalId, findGroupLead, findSiblings: noSiblings() });
-    expect(detail.deduction).toBe(0.5);
 
     const detail = await service.getQuestion("Q-1");
 

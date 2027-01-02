@@ -145,7 +145,7 @@ async function main(): Promise<void> {
       console.error("  skip: results not synced due to earlier errors; cutoffs may be stale");
     } else {
       try {
-        await syncResults(prisma, results);
+        await syncResults(prisma, results, deptsByExamSubject);
       } catch (err) {
         errors.push(`results: ${err instanceof Error ? err.message : String(err)}`);
       }

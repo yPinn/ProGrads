@@ -32,7 +32,7 @@ ProGrads-content/
   questions/<school>/<year>/<paper>/<qNN>.md            # Tier1/2 單題＋解答
   admissions/<year>/<school>/[<season>/]{prospectus.pdf,schedule.pdf,schedule.yml,departments.yml}
   admission-stats/<year>/<school>/[<season>/]{registration.pdf,registration.yml}
-  admission-stats/<year>/<school>/result.yml            # 台聯大單科錄取標準與級分參數
+  admission-stats/<year>/<school>/result.yml            # 台聯大單科錄取標準與級分參數，或四科筆試總分
   faculty/<school>/<dept>.yml
 ```
 
@@ -168,14 +168,14 @@ B
 
 **同步**以 `pnpm sync` 執行，逐檔 transaction。正式環境由[發布流程](../deploy/README.md#發布)執行。各類內容的行為如下：
 
-| 內容                                  | 同步行為                                                                 |
-| ------------------------------------- | ------------------------------------------------------------------------ |
-| `questions/**.md`                     | upsert `Exam` → `ExamSubject` → `Question`，重建選項、科目、知識點與解答 |
-| `admissions/**/schedule.yml`          | upsert `AdmissionSeason`，重建校級事件與節次時間表                       |
-| `admissions/**/departments.yml`       | upsert `AdmissionGroup` 與 `AdmissionRound`，重建考科                    |
-| `admission-stats/**/registration.yml` | 對照既有組別，回填 `AdmissionRound.applicants`                           |
-| `admission-stats/**/result.yml`       | 對照既有梯次，更新或清除 `AdmissionRound.metadata.result`                |
-| `faculty/**.yml`                      | upsert `FacultyMember`，重建論文與學歷，並移除檔中已不列的成員           |
+| 內容                                  | 同步行為                                                                    |
+| ------------------------------------- | --------------------------------------------------------------------------- |
+| `questions/**.md`                     | upsert `Exam` → `ExamSubject` → `Question`，重建選項、科目、知識點與解答    |
+| `admissions/**/schedule.yml`          | upsert `AdmissionSeason`，重建校級事件與節次時間表                          |
+| `admissions/**/departments.yml`       | upsert `AdmissionGroup` 與 `AdmissionRound`，重建考科                       |
+| `admission-stats/**/registration.yml` | 對照既有組別，回填 `AdmissionRound.applicants`                              |
+| `admission-stats/**/result.yml`       | 更新或清除 `AdmissionRound.metadata.result` 或 `Exam.metadata.writtenTotal` |
+| `faculty/**.yml`                      | upsert `FacultyMember`，重建論文與學歷，並移除檔中已不列的成員              |
 
 - 題目同步完後重算每張卷的科目組成與採用系所，兩者都是該卷所有題目的聯集。
 - **參照資料**（分類、科目、學校、系所、知識點）由 seed 管理；同步只解析、不建立，缺少時報錯。
@@ -239,6 +239,18 @@ B
 整卷 API 的 `standings` 只傳回符合條件的組別和該卷參數。原始零分維持零分，其餘以 `50 + (原始分數 − a0) × b1` 四捨五入至小數一位，限制在 0.1 至 100。得分範圍兩端分別比較。整題計分且配分為整數的選擇卷，以各題配分能組成的最低達線分數為原始分數門檻。
 
 只有原始分數下限嚴格高於 `h0` 時，才可說至少高於 `nonzero − trimmed` 份非零分考卷。比例以全部非零卷為分母，向下取至小數一位。這是當年試卷的比較下限，無法預測錄取。
+
+### 四科筆試總分
+
+未完整收錄招生年度時，只在 `admission-stats/<year>/<school>/result.yml` 填一組筆試總分，避免用單一系所的 `departments.yml` 新增招生年度與涵蓋率。這個格式和台聯大格式擇一。
+
+- 填入 `school`、`year`、簡章連結 `prospectus_url`、簡章所組代碼 `admission_code`。在 `papers` 列出四個不同的實體卷 `slug` 和原始分數的採計倍率 `factor`，例如英文採計一成填 `0.1`，其餘全額填 `1`。
+- 填入錄取表連結 `source_url`。在 `rows` 填一列系所 `dept`、表列代碼 `official_code`、含身分別的組名 `name` 與最低錄取總分 `regular`。兩份官方代碼須相同，四卷都須屬於同校、同年、同系所且有完整配分。
+- 同步時依本次匯入的考卷取得識別碼、名稱和滿分，將規則寫入 `Exam.metadata.writtenTotal`。移除最低分、該列或整個結果檔後再同步即清除。整卷 API 只在列出的考卷回傳 `writtenTotal`，共用卷只顯示指定組別的最低分。
+
+交卷或修改自評時，瀏覽器依學校、學年、所組與考卷更新最近一次的分數上下限、滿分和時間，不保存答案。忽略格式錯誤、超出範圍或滿分不符的紀錄。可一次清除該組成績。瀏覽器無法儲存時，當次成績仍可在頁面上對照。
+
+每科上下限各乘採計倍率再分別相加。尚未做完時，用最低錄取總分分別減去已完成的上限與下限，負值以零計，並列出剩餘採計滿分。四卷齊全後，下限達線才顯示「達到」，只有上限達線時顯示「可能達到」，其餘顯示差距。不推算排名或錄取機率。
 
 ## 師資資料（faculty）
 
