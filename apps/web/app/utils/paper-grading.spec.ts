@@ -1,6 +1,14 @@
 import type { Explanation } from "@prograds/shared";
 import { describe, expect, it } from "vitest";
-import { allowsSeveral, answerLine, isAnswerRight, isAutoGradable } from "./paper-grading";
+import {
+  allowsSeveral,
+  answerLine,
+  autoPoints,
+  gradePaper,
+  isAnswerRight,
+  isAutoGradable,
+  selfPoints,
+} from "./paper-grading";
 
 const choices = [{ label: "A", contentMd: "x", isCorrect: true }];
 const explanation: Explanation = {
@@ -41,6 +49,80 @@ describe("paper grading", () => {
     expect(isAnswerRight(question("AB"), ["B", "A"])).toBe(true);
     expect(isAnswerRight(question("AB"), ["A"])).toBe(false);
     expect(isAnswerRight(question("A"), ["A", "B"])).toBe(false);
+  });
+
+  const item = { ...question("A"), type: "mc" as const, externalId: "one", points: 6 };
+  const partial = { ...item, ...question("AB"), scoring: "per_option" as const };
+
+  it("uses explicit input rules even on a mixed paper or with one correct option", () => {
+    expect(allowsSeveral({ ...item, scoring: "single" }, [partial])).toBe(false);
+    expect(allowsSeveral({ ...item, scoring: "per_option" })).toBe(true);
+  });
+  it("grades single and legacy questions all or nothing without penalties", () => {
+    const single = { ...item, scoring: "single" as const };
+    expect(autoPoints(single, [])).toBe(0);
+    expect(autoPoints(single, ["B"])).toBe(0);
+    expect(autoPoints(single, ["A"])).toBe(6);
+    expect(autoPoints({ ...item, ...question("AB") }, ["A"])).toBe(0);
+    expect(autoPoints({ ...item, points: null }, ["A"])).toBeNull();
+  });
+  it("credits each correct decision, except on a blank response", () => {
+    expect(autoPoints(partial, [])).toBe(0);
+    expect(autoPoints(partial, ["A"])).toBe(4);
+    expect(autoPoints(partial, ["A", "B", "C"])).toBe(4);
+    expect(autoPoints(partial, ["C"])).toBe(0);
+    expect(autoPoints(partial, ["B", "A"])).toBe(6);
+    expect(autoPoints({ ...partial, points: 5 }, ["A"])).toBeCloseTo(10 / 3);
+    expect(autoPoints({ ...partial, ...question("AB", "flagged") }, ["A"])).toBeNull();
+  });
+  it("keeps disputed, low-confidence and written questions in the full range", () => {
+    const questions = [
+      partial,
+      { ...item, ...question("A", "flagged"), externalId: "flag" },
+      { ...item, explanation: { ...explanation, confidence: "low" as const }, externalId: "low" },
+      { ...item, ungraded: true as const, explanation: null, externalId: "ungraded" },
+      ...(["calc", "essay", "proof"] as const).map((type) => ({
+        ...item,
+        choices: [],
+        type,
+        externalId: type,
+      })),
+    ];
+    const answers = { one: ["A"], flag: ["A"], low: ["A"], ungraded: ["A"] };
+    expect(gradePaper(questions, answers, {})).toEqual({
+      correct: 0,
+      score: { min: 4, max: 40, total: 42, undecided: 36, selfGraded: 0 },
+    });
+    expect(
+      gradePaper(questions, answers, { one: "6", flag: "0", essay: "2.5", calc: "7" }).score,
+    ).toEqual({ min: 6.5, max: 30.5, total: 42, undecided: 24, selfGraded: 2 });
+  });
+  it("accepts self-grades from zero to full credit, including fractions and cleared input", () => {
+    for (const input of ["", " ", "-1", "6.01", "NaN", "1x", "Infinity"]) {
+      expect(selfPoints(input, 6)).toBeNull();
+    }
+    expect(selfPoints(".5", 6)).toBe(0.5);
+    const written = { ...item, type: "proof" as const, choices: [] };
+    expect(gradePaper([written], {}, { one: "6" }).score).toEqual({
+      min: 6,
+      max: 6,
+      total: 6,
+      undecided: 0,
+      selfGraded: 1,
+    });
+    expect(gradePaper([written], {}, { one: "" }).score?.undecided).toBe(6);
+  });
+  it("counts only exact answers when even one question has no points", () => {
+    const missing = { ...item, externalId: "two", points: null };
+    expect(gradePaper([partial, missing], { one: ["A"], two: ["A"] }, {})).toEqual({
+      correct: 1,
+      score: null,
+    });
+    expect(gradePaper([{ ...missing, choices: [] }], {}, { two: "4" }).score).toBeNull();
+    expect(gradePaper([item], { one: ["A"] }, {})).toEqual({
+      correct: 1,
+      score: { min: 6, max: 6, total: 6, undecided: 0, selfGraded: 0 },
+    });
   });
 
   it("does not let the input type reveal how many options are right", () => {

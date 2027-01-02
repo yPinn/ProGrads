@@ -117,7 +117,7 @@ export async function syncFile(
   if (errors.length) throw new Error(relPath + ": " + errors.join("; "));
   const answerType =
     fm.question_type === "mc"
-      ? correctLabels.length > 1
+      ? fm.scoring === "per_option" || correctLabels.length > 1
         ? "multi_choice"
         : "single_choice"
       : (ANSWER_TYPE[fm.question_type] ?? "essay");
@@ -128,6 +128,11 @@ export async function syncFile(
     sourceUrl: fm.source_url,
     licenseStatus: fm.license_status,
     knowledgePoints: fm.knowledge_points,
+    ...(fm.scoring ? { scoring: fm.scoring } : {}),
+    // Without an explanation there is no row carrying reviewStatus or confidence.
+    ...(!standardAnswer && (fm.review_status === "flagged" || fm.confidence === "low")
+      ? { ungraded: true }
+      : {}),
     ...(fm.group ? { group: fm.group } : {}),
     ...(passage ? { passage } : {}),
     ...(knowledgeExtension ? { knowledgeExtension } : {}),

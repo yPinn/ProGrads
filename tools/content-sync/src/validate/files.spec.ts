@@ -20,7 +20,7 @@ function check(validator: ContentValidator, rel: string, raw: string) {
   }
 }
 
-const question = (body: string, status = "ai_generated") =>
+const question = (body: string, status = "ai_generated", scoring?: string, type = "mc") =>
   check(
     questionsValidator,
     "ntu/2026/test/q01.md",
@@ -30,7 +30,8 @@ const question = (body: string, status = "ai_generated") =>
       "exam_subject: Test",
       "subjects: [os]",
       "departments: [csie]",
-      "question_type: mc",
+      "question_type: " + type,
+      ...(scoring ? ["scoring: " + scoring] : []),
       'source_url: ""',
       "license_status: school_official",
       "review_status: " + status,
@@ -43,6 +44,15 @@ const choices = "## 選項\n- (A) one\n- (B) two\n";
 const answer = "## 答案\nA";
 const valid = stem + choices + answer;
 describe("question body validation", () => {
+  it("validates the optional choice scoring rule against type and answer", () => {
+    assert.deepEqual(question(valid, undefined, "single").errors, []);
+    assert.deepEqual(question(valid, undefined, "per_option").errors, []);
+    assert.deepEqual(question(valid + ",B", undefined, "per_option").errors, []);
+    assert.deepEqual(question(valid + ",B", "flagged", "single").errors, []);
+    assert.match(question(valid + ",B", undefined, "single").errors.join(), /scoring/);
+    assert.match(question(valid, undefined, "unknown").errors.join(), /scoring/);
+    assert.match(question(stem, undefined, "per_option", "essay").errors.join(), /scoring/);
+  });
   it("accepts multiline choices", () => {
     assert.deepEqual(question(valid.replace("one", "one\n  continued")).errors, []);
   });

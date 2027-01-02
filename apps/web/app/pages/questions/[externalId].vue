@@ -17,13 +17,11 @@ const externalId = computed(() => String(route.params.externalId));
 
 const { data: q, isPending, isError, error, refetch, suspense } = useQuestion(externalId);
 
-// The whole paper only decides whether several choices may be picked (see allowsSeveral), so it
-// loads after the page and never holds it up.
-// shortcut: downloads a whole paper for one yes/no; drop it once the content files state it.
+// Only legacy questions need the rest of the paper to infer the input type.
 const mounted = ref(false);
 onMounted(() => (mounted.value = true));
 const { data: paper } = usePaperTest(() => q.value?.examSubject.id ?? "", {
-  enabled: () => mounted.value && !!q.value?.choices.length,
+  enabled: () => mounted.value && !!q.value?.choices.length && !q.value.scoring,
 });
 const multiple = computed(() => !!q.value && allowsSeveral(q.value, paper.value?.questions));
 const graded = computed(() => !!q.value && isAutoGradable(q.value));

@@ -3,6 +3,7 @@ import { dataResponse, paginatedResponse } from "./api.js";
 import {
   AdmissionType,
   AnswerType,
+  ChoiceScoring,
   Confidence,
   LicenseStatus,
   QuestionType,
@@ -87,7 +88,13 @@ export const QuestionNavRefSchema = z.object({
 });
 export type QuestionNavRef = z.infer<typeof QuestionNavRefSchema>;
 
+export const QuestionGradingSchema = z.object({
+  scoring: ChoiceScoring.optional().describe("單選或逐選項計分，未指定時沿用整題判分"),
+  ungraded: z.literal(true).optional().describe("無解析但答案有爭議或信心不足，不自動批改"),
+});
+
 export const QuestionDetailSchema = QuestionSummarySchema.extend({
+  ...QuestionGradingSchema.shape,
   contentMd: z.string().describe("題目內容(Markdown)"),
   sourceUrl: z.string().nullable().describe("原始來源 URL,可能為 null"),
   licenseStatus: LicenseStatus,
@@ -120,15 +127,13 @@ export type QuestionDetail = z.infer<typeof QuestionDetailSchema>;
 // mock-exam page. Answers (choice.isCorrect) and explanation ride along and are hidden client-side
 // until the user submits (交卷) — a study tool, not a proctored exam, so one-shot delivery is fine.
 export const PaperTestQuestionSchema = z.object({
+  ...QuestionGradingSchema.shape,
   externalId: z.string().describe("題目對外唯一代碼"),
   number: z.string().describe("題號"),
   type: QuestionType,
   subjects: z.array(SubjectSchema).describe("細粒度考科標籤"),
   contentMd: z.string().describe("題目內容(Markdown)"),
-  points: z
-    .number()
-    .nullable()
-    .describe("該題配分;未標記或該卷各題等權重時為 null(前端退回每題 1 分)"),
+  points: z.number().nullable().describe("該題配分，任一題為 null 時整卷只統計答對題數"),
   choices: z.array(ChoiceSchema).describe("選項(含正解標記;前端作答前隱藏);非選擇題為空陣列"),
   explanation: ExplanationSchema.nullable().describe("標準解析;尚未產生為 null"),
   group: z.string().nullable().describe("題組 slug(閱讀/克漏字共用篇章);非題組為 null"),

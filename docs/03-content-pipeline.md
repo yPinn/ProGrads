@@ -95,8 +95,9 @@ exam_subject: 資料結構與演算法 # 卷的顯示名
 exam_minutes: 100 # 選填；整卷限時（分），供整卷測驗倒數
 subjects: [algo] # 單科練習標記，用 slug
 departments: [csie, mmng] # 考此卷的系所 slug（共用卷列多系）
-question_type: essay # mc | essay | calc | proof | cloze | listening
-points: 10 # 選填；題幹標示的配分
+question_type: mc # mc | essay | calc | proof | cloze | listening
+points: 10 # 選填；該題配分
+scoring: single # 選填，限 mc；single 或 per_option
 group: passage-a # 選填；共用同一篇文章的題組
 source_url: https://example.ntu.edu.tw/exam/...
 license_status: school_official # national_exam | school_official
@@ -137,6 +138,15 @@ B
 只接受範例中的六種二級標題：`## 題組篇章`、`## 題目`、`## 選項`、`## 答案`、`## 標準解答`、`## 知識點延伸`。每種至多一次，程式碼圍欄內的標題視為原文。題幹不可空白，共用條件只放題組首題的篇章。選擇題須有可解析的選項和答案，選項可跨行，標籤不可重複，答案只能引用已有標籤。選擇題確定沒有正確選項時，答案寫 `無`，且須設 `review_status: flagged`。非選擇題省略選項與答案。
 
 同卷題序不得重複，`source_url` 和 `exam_minutes` 須一致，整卷省略限時會清除舊限時。來源空白或內文提到官方答案時，驗證會警告以供查核。
+
+### 整卷計分
+
+選擇題可用 `scoring` 指定作答和計分方式。同步時寫入 `Question.metadata.scoring`，單題與整卷 API 都會傳回。省略時沿用既有的單複選判斷，答案全對才得分。
+
+- `single` 限選一項，答對得全分，答錯或空白得零分。
+- `per_option` 允許複選。模擬計分時各選項均分，勾選正確選項或未勾選錯誤選項各得一份，判斷錯誤不倒扣。整題空白得零分。
+
+全卷都有 `points` 時，已得分為自動批改與讀者自評的合計。答案有爭議、信心不足及非選擇題留待自評，未填的題目按零分到該題滿分計入可能得分範圍。自評可填零分到該題滿分，清空即恢復待評。任一題缺少配分時，只列全對題數與可自動批改題數，不換算分數。
 
 欄位契約是 `packages/shared/src/content.ts`，萃取方法依[題目萃取規格](../tools/content-sync/PROMPT-questions.md)。
 

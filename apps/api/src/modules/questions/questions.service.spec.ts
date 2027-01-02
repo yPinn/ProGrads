@@ -122,7 +122,7 @@ describe("QuestionsService.getPaperTest", () => {
           type: "SINGLE",
           contentMd: "題幹一",
           points: 5,
-          metadata: { group: "clozeA", passage: "克漏字篇章" },
+          metadata: { group: "clozeA", passage: "克漏字篇章", scoring: "per_option" },
           choices: [
             { label: "A", contentMd: "甲", isCorrect: true },
             { label: "B", contentMd: "乙", isCorrect: false },
@@ -141,9 +141,9 @@ describe("QuestionsService.getPaperTest", () => {
           number: "2",
           type: "SINGLE",
           contentMd: "題幹二",
-          points: null, // unmarked — frontend falls back to 1
+          points: null,
           // Same group, but only the lead carries the passage — this member inherits it.
-          metadata: { group: "clozeA" },
+          metadata: { group: "clozeA", scoring: "single", ungraded: true },
           choices: [{ label: "A", contentMd: "甲", isCorrect: false }],
           subjects: [subjectLink],
           explanation: null,
@@ -191,8 +191,9 @@ describe("QuestionsService.getPaperTest", () => {
     expect(paper.questions[2]?.group).toBeNull();
     expect(paper.questions[2]?.groupPassageMd).toBeNull();
 
-    // 配分 (points) rides along per question; unmarked questions map to null (frontend weights
-    // scoring by points, falling back to 1 per question when null).
+    expect(paper.questions[0]?.scoring).toBe("per_option");
+    expect(paper.questions[1]).toMatchObject({ scoring: "single", ungraded: true });
+    expect(paper.questions[2]?.scoring).toBeUndefined();
     expect(paper.questions[0]?.points).toBe(5);
     expect(paper.questions[1]?.points).toBeNull();
 
@@ -340,7 +341,7 @@ describe("QuestionsService.getQuestion", () => {
       type: "SINGLE",
       order: 1,
       contentMd: "題目內容",
-      metadata: { sourceUrl: "https://example.edu/q1", group: "題組A" },
+      metadata: { sourceUrl: "https://example.edu/q1", group: "題組A", scoring: "per_option" },
       examSubjectId: "es1",
       choices: [{ label: "A", contentMd: "選項A", isCorrect: true }],
       subjects: [subjectLink],
@@ -389,6 +390,7 @@ describe("QuestionsService.getQuestion", () => {
     expect(findGroupLead).toHaveBeenCalledWith("es1", "題組A");
     expect(findSiblings).toHaveBeenCalledWith("es1", 1, "Q-1");
     expect(detail.sourceUrl).toBe("https://example.edu/q1");
+    expect(detail.scoring).toBe("per_option");
     expect(detail.group).toBe("題組A");
     expect(detail.groupPassageMd).toBe("共同題幹");
     expect(detail.licenseStatus).toBe("LICENSED");

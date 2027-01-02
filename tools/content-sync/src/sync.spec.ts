@@ -31,6 +31,7 @@ function makePrisma(
     updates: [] as unknown[],
     choices: [] as unknown[],
   },
+  questionWrites: Array<{ create: { metadata: object }; update: { metadata: object } }> = [],
 ): PrismaClient {
   const tx = {
     exam: { upsert: async () => ({ id: "exam-1" }) },
@@ -38,7 +39,12 @@ function makePrisma(
       upsert: async () => ({ id: "exam-subject-1", metadata: paper.metadata }),
       update: async (args: unknown) => paper.updates.push(args),
     },
-    question: { upsert: async () => ({ id: "question-1" }) },
+    question: {
+      upsert: async (data: (typeof questionWrites)[number]) => {
+        questionWrites.push(data);
+        return { id: "question-1" };
+      },
+    },
     questionSubject: {
       deleteMany: async () => ({ count: 1 }),
       createMany: async () => ({ count: 1 }),
@@ -151,6 +157,32 @@ describe("syncFile knowledge point handling", () => {
 
 describe("syncFile paper and body", () => {
   const file = "questions/ntu/2026/co-os/q01.md";
+  it("writes and clears scoring and preserves disputes without an explanation", async () => {
+    const writes: Array<{ create: { metadata: object }; update: { metadata: object } }> = [];
+    const db = makePrisma([], [], undefined, writes);
+    const resolver = new Resolver(db);
+    for (const fields of [
+      "scoring: per_option\nreview_status: flagged\n",
+      "scoring: single\n",
+      "",
+    ]) {
+      const raw = questionMarkdown(
+        fields,
+        "\n## 選項\n- (A) first\n- (B) next\n## 答案\nA",
+      ).replace("question_type: essay", "question_type: mc");
+      await syncFile(db, resolver, file, raw);
+    }
+    for (const op of ["create", "update"] as const) {
+      assert.deepEqual(writes[0]![op].metadata, {
+        ...writes[2]![op].metadata,
+        scoring: "per_option",
+        ungraded: true,
+      });
+      assert.deepEqual(writes[1]![op].metadata, { ...writes[2]![op].metadata, scoring: "single" });
+      assert.ok(!("scoring" in writes[2]![op].metadata));
+      assert.ok(!("ungraded" in writes[2]![op].metadata));
+    }
+  });
   it("clears a removed duration without dropping other metadata", async () => {
     const paper = { metadata: { durationMinutes: 55, other: 1 }, updates: [], choices: [] };
     const db = makePrisma([], [], paper);

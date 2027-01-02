@@ -158,6 +158,14 @@ export const questionsValidator: ContentValidator = {
 
     const body = parseQuestionBody(content, fm.question_type === "mc");
     const errors = body.errors.map((message) => rel + ": " + message);
+    if (
+      fm.scoring === "single" &&
+      body.correctLabels.length > 1 &&
+      fm.review_status !== "flagged" &&
+      fm.confidence !== "low"
+    ) {
+      errors.push(`${rel}: scoring single requires one correct choice`);
+    }
     if (body.noCorrectChoice && fm.review_status !== "flagged") {
       errors.push(`${rel}: answer "無" needs review_status flagged`);
     }

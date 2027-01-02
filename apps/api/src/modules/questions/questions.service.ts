@@ -1,4 +1,5 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
+import { QuestionGradingSchema } from "@prograds/shared";
 import type {
   Choice,
   Meta,
@@ -170,6 +171,7 @@ export class QuestionsService {
           subjects: mapSubjects(q.subjects),
           contentMd: q.contentMd,
           points: q.points,
+          ...QuestionGradingSchema.parse(q.metadata ?? {}),
           choices: mapChoices(q.choices),
           explanation: q.explanation
             ? {
@@ -213,6 +215,7 @@ export class QuestionsService {
       contentMd: q.contentMd,
       sourceUrl,
       licenseStatus: es.licenseStatus,
+      ...QuestionGradingSchema.parse(q.metadata ?? {}),
       choices: mapChoices(q.choices),
       subjects: mapSubjects(q.subjects),
       examSubject: {

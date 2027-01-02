@@ -17,6 +17,8 @@ export const QuestionType = z
   .describe("題型:選擇 / 申論 / 計算 / 證明 / 填空 / 聽力");
 export type QuestionType = z.infer<typeof QuestionType>;
 
+export const ChoiceScoring = z.enum(["single", "per_option"]);
+
 export const AnswerType = z
   .enum(["single_choice", "multi_choice", "numeric", "essay", "proof"])
   .describe("答案型態:單選 / 多選 / 數值 / 申論 / 證明");

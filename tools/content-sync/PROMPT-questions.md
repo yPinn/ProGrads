@@ -100,6 +100,7 @@ subjects: [{slug}]
 departments: [{department-slug}]
 question_type: mc
 points: {配分數字, 未標示則省略此行}
+scoring: {單選填 single，逐選項計分填 per_option，未明示則省略此行}
 source_url: ""
 license_status: school_official
 group: {題組代號, 不適用則省略此行}
@@ -130,6 +131,7 @@ A
 | `question_id`           | `{school}-{year}-{paper}-q01`（子題 `q01a` / `q01b`），必須與路徑推導值一致                                                                                   |
 | `question_type`         | `mc` 選擇、複選、是非 / `calc` 求數值、公式或逐步執行結果 / `proof` 論證 / `essay` 解釋、比較、設計演算法、寫程式、作文。一題多種要求時，以配分最多的部分決定 |
 | `points`                | 卷面標明該題或其區段每題配分就填 (如 `(5pts)`→`5`)；區段只印總分、題型單一且能整除時填平均值（30%、15 題→`2`）；全卷每題同分也逐題填；未標示則省略此行        |
+| `scoring`               | 僅限選擇題，依卷面說明逐題標明，勿按正解個數推測。見[整卷計分](../../docs/03-content-pipeline.md#整卷計分)                                                    |
 | `subjects`              | 依該題真正考的知識，通常一科，確實跨科才兩科；不確定留 `[]`                                                                                                   |
 | `departments`           | 考此卷的系所 slugs；共用卷列多個，未知時先向用戶確認                                                                                                          |
 | `knowledge_points`      | 繁體中文短語 2 到 3 個，最多 5 個，通行英文縮寫可保留。先查既有題目的寫法，同一概念用同一名稱                                                                 |
