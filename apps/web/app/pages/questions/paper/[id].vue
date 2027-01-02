@@ -13,6 +13,7 @@ import {
   gradePaper,
   isAnswerRight,
   isAutoGradable,
+  minimumPoints,
   selfPoints,
 } from "~/utils/paper-grading";
 import { fitsBoard, splitPoints } from "~/utils/question-stem";
@@ -68,13 +69,20 @@ const result = computed(() =>
   gradePaper(paper.value?.questions ?? [], answers.value, selfGrades.value),
 );
 const score = computed(() => result.value.score);
-const simulated = computed(() => paper.value?.questions.some((q) => q.scoring === "per_option"));
+const simulated = computed(() =>
+  paper.value?.questions.some((q) => q.scoring === "per_option" && !q.deduction),
+);
+const penalized = computed(() => paper.value?.questions.some((q) => q.deduction));
 const formatPoints = (n: number) => Number(n.toFixed(2));
 
 function selfGradeError(q: PaperTestQuestion) {
   const value = selfGrades.value[q.externalId];
-  if (value?.trim() && q.points !== null && selfPoints(value, q.points) === null) {
-    return `請填入 0 到 ${q.points} 之間的分數，或留空待評。`;
+  if (
+    value?.trim() &&
+    q.points !== null &&
+    selfPoints(value, q.points, minimumPoints(q)) === null
+  ) {
+    return `請填入 ${minimumPoints(q)} 到 ${q.points} 之間的分數，或留空待評。`;
   }
 }
 
@@ -266,10 +274,17 @@ const reportDialogOpen = computed({
             配分不完整，{{ gradable.length ? "只統計自動批改時全對的題數" : "交卷後可對照解答" }}。
           </p>
           <p v-else-if="!submitted" class="text-muted text-small mb-2 select-none">
-            交卷後顯示答案，選擇題答錯不倒扣。未自動批改的題目可自行評分。
+            交卷後顯示答案，{{
+              penalized
+                ? "倒扣方式見各題，倒扣題整題空白得 0 分，整卷最低 0 分。"
+                : "選擇題答錯不倒扣。"
+            }}未自動批改的題目可自行評分。
           </p>
           <p v-else-if="score.undecided" class="text-muted text-small mb-2">
-            還有 {{ formatPoints(score.undecided) }} 分待評。可在題目下方自評，留空則保留得分範圍。
+            <template v-if="penalized"
+              >待評題按最低分到滿分計算，已作答的倒扣題可能得負分。</template
+            ><template v-else>還有 {{ formatPoints(score.undecided) }} 分待評。</template
+            >可在題目下方自評，留空則保留得分範圍。
           </p>
           <p v-if="score && simulated" class="text-muted text-small mb-2">
             逐選項計分為模擬值。原卷未列明各選項配分，這裡按選項均分，選對或正確略過各得一份，整題空白得
@@ -323,6 +338,13 @@ const reportDialogOpen = computed({
                   class="ml-auto"
                   @click="reportingQuestionId = q.externalId"
                 />
+                <span v-if="score && q.deduction && q.points" class="text-muted text-small">
+                  <template v-if="q.scoring === 'per_option'"
+                    >每選項判對得 {{ formatPoints(q.points / q.choices.length) }} 分，判錯扣
+                    {{ q.deduction }} 分</template
+                  >
+                  <template v-else>答錯扣 {{ q.deduction }} 分</template>
+                </span>
               </div>
 
               <p
@@ -357,16 +379,23 @@ const reportDialogOpen = computed({
                   as="h3"
                   :class="q.choices.length && 'border-default mt-6 border-t pt-6'"
                 />
+                <AppButton
+                  v-if="!submitted && q.deduction && !multiple && picksOf(q).length"
+                  intent="ghost"
+                  size="sm"
+                  @click="setPicks(q, [])"
+                  >取消作答</AppButton
+                >
               </AppCard>
               <UFormField
-                v-if="submitted && score && q.points !== null && !isAutoGradable(q)"
+                v-if="submitted && score && q.points !== null && earned === null"
                 class="mt-3"
-                :label="`第 ${q.number} 題自評（滿分 ${q.points} 分，選填）`"
+                :label="`第 ${q.number} 題自評（${q.deduction ? minimumPoints(q) + ' 到 ' : '滿分 '}${q.points} 分，選填）`"
                 :error="selfGradeError(q)"
               >
                 <UInput
                   v-model="selfGrades[q.externalId]"
-                  inputmode="decimal"
+                  :inputmode="q.deduction ? 'text' : 'decimal'"
                   placeholder="待評"
                   class="w-32"
                 />

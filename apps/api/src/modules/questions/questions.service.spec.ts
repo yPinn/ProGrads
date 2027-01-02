@@ -122,7 +122,12 @@ describe("QuestionsService.getPaperTest", () => {
           type: "SINGLE",
           contentMd: "題幹一",
           points: 5,
-          metadata: { group: "clozeA", passage: "克漏字篇章", scoring: "per_option" },
+          metadata: {
+            group: "clozeA",
+            passage: "克漏字篇章",
+            scoring: "per_option",
+            deduction: 0.5,
+          },
           choices: [
             { label: "A", contentMd: "甲", isCorrect: true },
             { label: "B", contentMd: "乙", isCorrect: false },
@@ -226,6 +231,7 @@ describe("QuestionsService.getPaperTest", () => {
       departments: [{ department: dept }],
       questions: [{ ...row.questions[0], points: 2 }],
     };
+    expect(paper.questions[0]?.deduction).toBe(0.5);
     const parameters = { a0: 46.5, h0: 68, b1: 0.698, nonzero: 34, trimmed: 3 };
     const result = {
       dept: "biomed",
@@ -405,7 +411,12 @@ describe("QuestionsService.getQuestion", () => {
       type: "SINGLE",
       order: 1,
       contentMd: "題目內容",
-      metadata: { sourceUrl: "https://example.edu/q1", group: "題組A", scoring: "per_option" },
+      metadata: {
+        sourceUrl: "https://example.edu/q1",
+        group: "題組A",
+        scoring: "per_option",
+        deduction: 0.5,
+      },
       examSubjectId: "es1",
       choices: [{ label: "A", contentMd: "選項A", isCorrect: true }],
       subjects: [subjectLink],
@@ -489,6 +500,7 @@ describe("QuestionsService.getQuestion", () => {
     const findByExternalId = vi.fn().mockResolvedValue(detailRow());
     const findGroupLead = vi.fn().mockResolvedValue({ externalId: "Q-0", metadata: null });
     const service = makeService({ findByExternalId, findGroupLead, findSiblings: noSiblings() });
+    expect(detail.deduction).toBe(0.5);
 
     const detail = await service.getQuestion("Q-1");
 

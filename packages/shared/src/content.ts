@@ -22,6 +22,7 @@ export const QuestionFrontmatter = z
     question_type: QuestionType,
     points: z.number().finite().positive().optional(),
     scoring: ChoiceScoring.optional(),
+    deduction: z.number().finite().positive().optional(),
     source_url: z.union([z.string().url(), z.literal("")]),
     license_status: ContentLicenseStatus,
     // Legacy free-text 考點 labels — display/human-reference only, never persisted to the
@@ -44,5 +45,14 @@ export const QuestionFrontmatter = z
   .refine((q) => q.scoring === undefined || q.question_type === "mc", {
     path: ["scoring"],
     message: "scoring is only valid for mc questions",
-  });
+  })
+  .refine(
+    (q) =>
+      q.deduction === undefined ||
+      ((q.scoring === "single" || q.scoring === "per_option") && q.points !== undefined),
+    {
+      path: ["deduction"],
+      message: "deduction requires single or per_option scoring and points",
+    },
+  );
 export type QuestionFrontmatter = z.infer<typeof QuestionFrontmatter>;

@@ -1,6 +1,9 @@
 import type { PaperTestQuestion } from "@prograds/shared";
 
-type Gradable = Pick<PaperTestQuestion, "choices" | "explanation" | "scoring" | "ungraded"> &
+type Gradable = Pick<
+  PaperTestQuestion,
+  "choices" | "explanation" | "scoring" | "deduction" | "ungraded"
+> &
   Partial<Pick<PaperTestQuestion, "type">>;
 type PaperItem = Gradable & Pick<PaperTestQuestion, "externalId" | "points" | "type">;
 
@@ -30,7 +33,7 @@ const hasSeveralAnswers = (q: Gradable) => isAutoGradable(q) && correctLabels(q)
 // where a quarter of its questions have several answers, all of them allow several. Two right
 // options on a question that is not graded are a dispute, not a multiple-choice question.
 export function allowsSeveral(q: Gradable, paper: Gradable[] = []): boolean {
-  if (q.scoring) return q.scoring === "per_option";
+  if (q.scoring) return q.scoring !== "single";
   const withChoices = paper.filter((x) => x.choices.length);
   return (
     hasSeveralAnswers(q) ||
@@ -39,18 +42,26 @@ export function allowsSeveral(q: Gradable, paper: Gradable[] = []): boolean {
   );
 }
 
-export function autoPoints(q: PaperItem, picks: string[]): number | null {
-  if (q.points === null || !isAutoGradable(q)) return null;
-  if (!picks.length) return 0;
-  if (q.scoring !== "per_option") return isAnswerRight(q, picks) ? q.points : 0;
-  const matches = q.choices.filter((c) => picks.includes(c.label) === c.isCorrect).length;
-  return q.points * (matches / q.choices.length);
+export function minimumPoints(q: Gradable): number {
+  return q.deduction ? -q.deduction * (q.scoring === "per_option" ? q.choices.length : 1) : 0;
 }
 
-export function selfPoints(value: string | undefined, max: number): number | null {
-  if (!value || !/^(?:\d+\.?\d*|\.\d+)$/.test(value.trim())) return null;
+export function autoPoints(q: PaperItem, picks: string[]): number | null {
+  if (q.points === null) return null;
+  if (q.deduction && !picks.length) return 0;
+  if (!isAutoGradable(q)) return null;
+  if (!picks.length) return 0;
+  if (q.scoring !== "per_option") return isAnswerRight(q, picks) ? q.points : minimumPoints(q);
+  const matches = q.choices.filter((c) => picks.includes(c.label) === c.isCorrect).length;
+  return (
+    q.points * (matches / q.choices.length) - (q.choices.length - matches) * (q.deduction ?? 0)
+  );
+}
+
+export function selfPoints(value: string | undefined, max: number, min = 0): number | null {
+  if (!value || !/^-?(?:\d+\.?\d*|\.\d+)$/.test(value.trim())) return null;
   const points = Number(value);
-  return points <= max ? points : null;
+  return points >= min && points <= max ? points : null;
 }
 
 export function gradePaper(
@@ -62,6 +73,7 @@ export function gradePaper(
   let total = 0;
   let earned = 0;
   let undecided = 0;
+  let pendingMin = 0;
   let selfGraded = 0;
   const complete = questions.length > 0 && questions.every((q) => q.points !== null);
   for (const q of questions) {
@@ -74,16 +86,27 @@ export function gradePaper(
       earned += auto;
       continue;
     }
-    const own = selfPoints(selfGrades[q.externalId], q.points);
-    if (own === null) undecided += q.points;
-    else {
+    const lower = minimumPoints(q);
+    const own = selfPoints(selfGrades[q.externalId], q.points, lower);
+    if (own === null) {
+      pendingMin += lower;
+      undecided += q.points;
+    } else {
       earned += own;
       selfGraded++;
     }
   }
   return {
     correct,
-    score: complete ? { min: earned, max: earned + undecided, total, undecided, selfGraded } : null,
+    score: complete
+      ? {
+          min: Math.max(0, earned + pendingMin),
+          max: Math.max(0, earned + undecided),
+          total,
+          undecided,
+          selfGraded,
+        }
+      : null,
   };
 }
 

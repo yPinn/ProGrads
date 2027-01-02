@@ -54,9 +54,49 @@ describe("paper grading", () => {
   const item = { ...question("A"), type: "mc" as const, externalId: "one", points: 6 };
   const partial = { ...item, ...question("AB"), scoring: "per_option" as const };
 
+  it("deducts per wrong answer or per wrong decision, never on blank choices", () => {
+    const single = { ...item, points: 5, scoring: "single" as const, deduction: 1 };
+    const multi = {
+      ...partial,
+      points: 5,
+      deduction: 0.5,
+      choices: [
+        ...partial.choices,
+        ...["D", "E"].map((label) => ({ label, contentMd: label, isCorrect: false })),
+      ],
+    };
+    expect(autoPoints(single, ["A"])).toBe(5);
+    expect(autoPoints(single, ["B"])).toBe(-1);
+    expect(autoPoints(single, [])).toBe(0);
+    expect(autoPoints(multi, ["A", "B"])).toBe(5);
+    expect(autoPoints(multi, ["A"])).toBe(3.5);
+    expect(autoPoints(multi, ["C", "D", "E"])).toBe(-2.5);
+    expect(autoPoints(multi, [])).toBe(0);
+    const disputed = { ...multi, externalId: "two", ungraded: true as const };
+    const grade = (one: string[], two: string[], own?: string) =>
+      gradePaper([single, disputed], { one, two }, { two: own ?? "" }).score;
+    expect(grade(["A"], ["C"])).toMatchObject({ min: 2.5, max: 10 });
+    expect(grade(["A"], ["C"], "-2.5")).toMatchObject({ min: 2.5, max: 2.5, selfGraded: 1 });
+    expect(grade(["A"], ["C"], "-3")).toMatchObject({ min: 2.5, max: 10, selfGraded: 0 });
+    expect(grade(["B"], ["C"])).toMatchObject({ min: 0, max: 4 });
+    expect(grade(["B"], [], "5")).toMatchObject({ min: 0, max: 0, selfGraded: 0, undecided: 0 });
+    expect(
+      gradePaper(
+        [
+          { ...single, ungraded: true },
+          { ...item, externalId: "two" },
+        ],
+        { one: ["B"], two: ["A"] },
+        {},
+      ).score,
+    ).toMatchObject({ min: 5, max: 11 });
+  });
+
   it("uses explicit input rules even on a mixed paper or with one correct option", () => {
     expect(allowsSeveral({ ...item, scoring: "single" }, [partial])).toBe(false);
     expect(allowsSeveral({ ...item, scoring: "per_option" })).toBe(true);
+    expect(allowsSeveral({ ...item, scoring: "multiple" })).toBe(true);
+    expect(autoPoints({ ...partial, scoring: "multiple" }, ["A"])).toBe(0);
   });
   it("grades single and legacy questions all or nothing without penalties", () => {
     const single = { ...item, scoring: "single" as const };

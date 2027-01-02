@@ -98,7 +98,8 @@ subjects: [algo] # 單科練習標記，用 slug
 departments: [csie, mmng] # 考此卷的系所 slug（共用卷列多系）
 question_type: mc # mc | essay | calc | proof | cloze | listening
 points: 10 # 選填；該題配分
-scoring: single # 選填，限 mc；single 或 per_option
+scoring: single # 選填，限 mc，依卷面填 single、multiple 或 per_option
+deduction: 1 # 選填，答錯一題或錯判一個選項扣幾分
 group: passage-a # 選填；共用同一篇文章的題組
 source_url: https://example.ntu.edu.tw/exam/...
 license_status: school_official # national_exam | school_official
@@ -142,12 +143,15 @@ B
 
 ### 整卷計分
 
-選擇題可用 `scoring` 指定作答和計分方式。同步時寫入 `Question.metadata.scoring`，單題與整卷 API 都會傳回。省略時沿用既有的單複選判斷，答案全對才得分。
+選擇題可用 `scoring` 指定作答和計分方式。`scoring` 與 `deduction` 同步至 `Question.metadata`，單題與整卷 API 都會傳回。省略 `scoring` 時沿用既有的單複選判斷，答案全對才得分。
 
-- `single` 限選一項，答對得全分，答錯或空白得零分。
-- `per_option` 允許複選。模擬計分時各選項均分，勾選正確選項或未勾選錯誤選項各得一份，判斷錯誤不倒扣。整題空白得零分。
+- `single` 限選一項，答對得全分。可填 `deduction` 表示答錯一題扣幾分。
+- `multiple` 允許複選，全對才得分。
+- `per_option` 允許複選，各選項均分。選對或正確略過各得一份，`deduction` 表示每錯判一項扣幾分。未列各選項配分且不倒扣時，頁面會標明均分為模擬計分。
 
-全卷都有 `points` 時，已得分為自動批改與讀者自評的合計。答案有爭議、信心不足及非選擇題留待自評，未填的題目按零分到該題滿分計入可能得分範圍。自評可填零分到該題滿分，清空即恢復待評。任一題缺少配分時，只列全對題數與可自動批改題數，不換算分數。
+`deduction` 為正數，須有 `points`，省略時不倒扣。倒扣題整題空白固定為零分，已作答的單題可為負分。
+
+全卷都有 `points` 時，已得分為自動批改與讀者自評的合計。答案有爭議、信心不足及非選擇題留待自評，自評範圍從該題最低分到滿分。最低分通常為零，單選倒扣題為負的倒扣分，逐選項倒扣題按所有選項判錯計算。清空自評即恢復待評。上下限分別加總，最後才將整卷兩端各自限制在零分以上。任一題缺少配分時，只列全對題數與可自動批改題數，不換算分數。
 
 欄位契約是 `packages/shared/src/content.ts`，萃取方法依[題目萃取規格](../tools/content-sync/PROMPT-questions.md)。
 

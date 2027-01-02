@@ -43,7 +43,7 @@ Nuxt UI v4 + Tailwind v4；設計 token 以 `@theme` 定義、經 utility 消費
 | `<PenCircle>`       | 手繪圈。藍色圈出目前所在頁面，紅色圈出正解                                              |
 | `<PenMark>`         | 手繪的勾、叉、底線。筆跡都只是輔助，意思要另外用文字寫出                                |
 
-答案有爭議或信心不足的題目不計分，判斷集中在 `utils/paper-grading.ts`。
+答案有爭議或信心不足的題目不自動批改，整卷交卷後可由讀者自評，判斷集中在 `utils/paper-grading.ts`。
 
 ## 字級與程式碼
 

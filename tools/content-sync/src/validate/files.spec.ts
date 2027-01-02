@@ -46,7 +46,15 @@ const valid = stem + choices + answer;
 describe("question body validation", () => {
   it("validates the optional choice scoring rule against type and answer", () => {
     assert.deepEqual(question(valid, undefined, "single").errors, []);
+    assert.deepEqual(
+      question(valid, undefined, "per_option\npoints: 5\ndeduction: 0.5").errors,
+      [],
+    );
+    for (const fields of ["single\ndeduction: 1", "single\npoints: 5\ndeduction: -1"]) {
+      assert.match(question(valid, undefined, fields).errors.join(), /deduction/);
+    }
     assert.deepEqual(question(valid, undefined, "per_option").errors, []);
+    assert.deepEqual(question(valid, undefined, "multiple").errors, []);
     assert.deepEqual(question(valid + ",B", undefined, "per_option").errors, []);
     assert.deepEqual(question(valid + ",B", "flagged", "single").errors, []);
     assert.match(question(valid + ",B", undefined, "single").errors.join(), /scoring/);

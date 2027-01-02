@@ -90,7 +90,8 @@ export const QuestionNavRefSchema = z.object({
 export type QuestionNavRef = z.infer<typeof QuestionNavRefSchema>;
 
 export const QuestionGradingSchema = z.object({
-  scoring: ChoiceScoring.optional().describe("單選或逐選項計分，未指定時沿用整題判分"),
+  deduction: z.number().finite().positive().optional().describe("答錯一題或錯判一個選項的倒扣分數"),
+  scoring: ChoiceScoring.optional().describe("單選、複選全對或逐選項計分，未指定時沿用整題判分"),
   ungraded: z.literal(true).optional().describe("無解析但答案有爭議或信心不足，不自動批改"),
 });
 

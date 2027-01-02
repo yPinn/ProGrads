@@ -34,7 +34,15 @@ function makePrisma(
   questionWrites: Array<{ create: { metadata: object }; update: { metadata: object } }> = [],
 ): PrismaClient {
   const tx = {
-    exam: { upsert: async () => ({ id: "exam-1" }) },
+    exam: {
+      upsert: async ({ update }: { update: object }) => {
+        assert.ok(
+          !("metadata" in update),
+          "question re-import must preserve Exam.metadata.writtenTotal",
+        );
+        return { id: "exam-1" };
+      },
+    },
     examSubject: {
       upsert: async () => ({ id: "exam-subject-1", metadata: paper.metadata }),
       update: async (args: unknown) => paper.updates.push(args),
@@ -162,7 +170,7 @@ describe("syncFile paper and body", () => {
     const db = makePrisma([], [], undefined, writes);
     const resolver = new Resolver(db);
     for (const fields of [
-      "scoring: per_option\nreview_status: flagged\n",
+      "scoring: per_option\npoints: 5\ndeduction: 0.5\nreview_status: flagged\n",
       "scoring: single\n",
       "",
     ]) {
@@ -176,6 +184,7 @@ describe("syncFile paper and body", () => {
       assert.deepEqual(writes[0]![op].metadata, {
         ...writes[2]![op].metadata,
         scoring: "per_option",
+        deduction: 0.5,
         ungraded: true,
       });
       assert.deepEqual(writes[1]![op].metadata, { ...writes[2]![op].metadata, scoring: "single" });
