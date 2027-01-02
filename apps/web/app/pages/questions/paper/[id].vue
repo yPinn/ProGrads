@@ -242,7 +242,9 @@ const reportDialogOpen = computed({
                         >（含自評 {{ score.selfGraded }} 題）</span
                       >
                     </template>
-                    <template v-else-if="gradable.length">答對 {{ result.correct }} 題</template>
+                    <template v-else-if="gradable.length"
+                      >答對 {{ result.correct }}／{{ gradable.length }} 題</template
+                    >
                     <template v-else>無可自動批改的題目</template>
                     <PenMark kind="underline" class="absolute -bottom-2 left-0 h-2 w-full" />
                   </p>
@@ -273,6 +275,14 @@ const reportDialogOpen = computed({
             逐選項計分為模擬值。原卷未列明各選項配分，這裡按選項均分，選對或正確略過各得一份，整題空白得
             0 分。
           </p>
+
+          <PaperStandings
+            v-if="submitted && score && paper.standings?.length"
+            :groups="paper.standings"
+            :questions="paper.questions"
+            :score="score"
+            :year="paper.exam.year"
+          />
 
           <p v-if="paper.sourceUrl" class="text-muted text-small mb-section">
             <AppLink :to="paper.sourceUrl" inline>官方考卷</AppLink>

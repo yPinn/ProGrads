@@ -189,6 +189,7 @@ export async function syncDepartments(
           name: p.name,
           section: p.section ?? null,
           weight: p.weight ?? null,
+          metadata: p.ust_options ? { ustOptions: p.ust_options } : undefined,
           note: p.note ?? null,
           subjectIds: await Promise.all(
             (p.subjects ?? []).map((s) => resolver.subject(s).then((r) => r.id)),
@@ -227,17 +228,16 @@ export async function syncDepartments(
             metadata: { ...(g.metadata ?? {}), sourcePath: relPath },
           },
         });
-        // Registration owns this metadata field, even when only departments are refreshed.
+        // Registration and results have independent lifecycles from the prospectus.
         const old = remaining.get(group.id)?.metadata;
-        const count =
-          old && typeof old === "object" && !Array.isArray(old)
-            ? old.applicantsInService
-            : undefined;
+        const { applicantsInService: count, result } =
+          old && typeof old === "object" && !Array.isArray(old) ? old : {};
         const metadata = {
           ...g.metadata,
           sourcePath: relPath,
           ...(g.note !== undefined ? { note: g.note } : {}),
           ...(typeof count === "number" ? { applicantsInService: count } : {}),
+          ...(result ? { result } : {}),
         };
         remaining.delete(group.id);
         const round = await tx.admissionRound.upsert({
@@ -268,6 +268,7 @@ export async function syncDepartments(
               name: pd.name,
               section: pd.section,
               weight: pd.weight,
+              metadata: pd.metadata,
               note: pd.note,
             },
           });

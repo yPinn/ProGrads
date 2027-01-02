@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prograds/db";
-import { syncRegistration } from "./admission-stats.js";
+import { syncRegistration, syncResults } from "./admission-stats.js";
 import { syncDepartments, syncSchedule } from "./admissions.js";
 import { syncFaculty } from "./faculty.js";
 import { pruneSyncedContent } from "./prune.js";
@@ -17,7 +17,7 @@ import { admissionStatsValidator } from "./validate/admission-stats.js";
 import { admissionsValidator } from "./validate/admissions.js";
 import { facultyValidator } from "./validate/faculty.js";
 import { questionsValidator } from "./validate/questions.js";
-import { runValidator } from "./validate/runner.js";
+import { runValidator, walkFiles } from "./validate/runner.js";
 
 function contentRoot(): string | null {
   if (process.env.CONTENT_DIR) return path.resolve(process.env.CONTENT_DIR);
@@ -65,6 +65,13 @@ async function main(): Promise<void> {
   const scheduleFiles = listFiles(root, "admissions", "schedule.yml");
   const departmentFiles = listFiles(root, "admissions", "departments.yml");
   const registrationFiles = listFiles(root, "admission-stats", "registration.yml");
+  // A failed directory read must never look like removal of all published results.
+  const results = walkFiles(path.join(root, "admission-stats"))
+    .filter((rel) => rel.endsWith("/result.yml"))
+    .map((rel) => ({
+      path: "admission-stats/" + rel,
+      raw: readFileSync(path.join(root, "admission-stats", rel), "utf8"),
+    }));
   const facultyFiles = listFiles(root, "faculty", ".yml");
 
   const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
@@ -131,6 +138,16 @@ async function main(): Promise<void> {
         }
       } catch (err) {
         errors.push(`${rel}: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+
+    if (errors.length) {
+      console.error("  skip: results not synced due to earlier errors; cutoffs may be stale");
+    } else {
+      try {
+        await syncResults(prisma, results);
+      } catch (err) {
+        errors.push(`results: ${err instanceof Error ? err.message : String(err)}`);
       }
     }
 

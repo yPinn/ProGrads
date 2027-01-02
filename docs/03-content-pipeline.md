@@ -32,6 +32,7 @@ ProGrads-content/
   questions/<school>/<year>/<paper>/<qNN>.md            # Tier1/2 單題＋解答
   admissions/<year>/<school>/[<season>/]{prospectus.pdf,schedule.pdf,schedule.yml,departments.yml}
   admission-stats/<year>/<school>/[<season>/]{registration.pdf,registration.yml}
+  admission-stats/<year>/<school>/result.yml            # 台聯大單科錄取標準與級分參數
   faculty/<school>/<dept>.yml
 ```
 
@@ -169,11 +170,12 @@ B
 | `admissions/**/schedule.yml`          | upsert `AdmissionSeason`，重建校級事件與節次時間表                       |
 | `admissions/**/departments.yml`       | upsert `AdmissionGroup` 與 `AdmissionRound`，重建考科                    |
 | `admission-stats/**/registration.yml` | 對照既有組別，回填 `AdmissionRound.applicants`                           |
+| `admission-stats/**/result.yml`       | 對照既有梯次，更新或清除 `AdmissionRound.metadata.result`                |
 | `faculty/**.yml`                      | upsert `FacultyMember`，重建論文與學歷，並移除檔中已不列的成員           |
 
 - 題目同步完後重算每張卷的科目組成與採用系所，兩者都是該卷所有題目的聯集。
 - **參照資料**（分類、科目、學校、系所、知識點）由 seed 管理；同步只解析、不建立，缺少時報錯。
-- 重跑結果相同（冪等）。刪除檔案**不會**自動刪 DB 資料；需明確執行 `pnpm sync:prune`，且只清理帶 `metadata.sourcePath` 的資料。
+- 重跑結果相同（冪等）。除下述錄取標準外，刪除檔案後需明確執行 `pnpm sync:prune` 才會清理對應資料，且只清理帶 `metadata.sourcePath` 的資料。
 
 **規劃用報告**（唯讀、免 DB）：`report-questions`、`report-admissions`、`report-admission-stats`、`report-coverage`（師資）、`report-trends`，皆以 `pnpm --filter @prograds/content-sync <指令> <目錄>` 執行，用來決定補件順序。本機網頁版見 `/coverage`。
 
@@ -219,6 +221,20 @@ B
 - 以（系所 slug, 組別 code）對照已由 `departments.yml` 建立的組別。一般生寫入 `applicants`，在職生另存 `metadata.applicantsInService`，避免互相覆蓋。
 - 聯招代碼與對照不到的列**跳過並計入 unmatched**，不猜測也不報錯，因為統計表可能早於簡章整理完成。
 - 契約：`packages/shared/src/admission-stats-content.ts`。萃取規格：[PROMPT-registration.md](../tools/content-sync/PROMPT-registration.md)。
+
+### 台聯大單科錄取標準
+
+整卷交卷後，只有配分完整、能由該卷單獨計算總分的組別才顯示對照。比對同校、同學年、同系所的一般生考試入學梯次，限純筆試、筆試占 100%、只有一個占 100% 的考科。選考科目共用同一欄，不將兩卷相加。
+
+1. 在成員校的 `departments.yml`，於該考科填入 `weight: 100` 與 `ust_options: { "3002": ds-ust, "3004": null }`。鍵為官方考科代碼，值為實體卷 slug，尚未收卷時填 `null`。同一卷不可對應兩個代碼。同步時寫入 `AdmissionRoundPaper.metadata.ustOptions`，不從科名或備註推測。
+2. 兩份官方 PDF 以 `minimum` 登記在 `sources/ust.yml`，存入 `minimum-scores/<year>/ust/`。由頁面影像核對班組及考科代碼，分別將錄取標準與參數表的官方網址填入成員校 `result.yml` 的 `source_url` 和 `parameters_url`。
+3. `result.yml` 的 `school`、`year` 與路徑一致。`rows` 每列填 `dept`、`code`、`official_code` 和已公布的正取、備取最低級分（`regular`、`waitlist`）。`subjects` 以官方考科代碼為鍵，各填截尾平均 `a0`、截尾後最高分 `h0`、換算係數 `b1`、非零卷數 `nonzero`、單端扣除卷數 `trimmed`。未公布的門檻省略，不補零。
+
+結果同步以所有 `result.yml` 為完整清單，在同一筆交易中比對既有梯次及官方班組代碼。移除欄位、列或整檔，下一次一般同步就會清除對應結果。簡章重建考科時保留梯次結果，結果同步不改簡章或報名資料。
+
+整卷 API 的 `standings` 只傳回符合條件的組別和該卷參數。原始零分維持零分，其餘以 `50 + (原始分數 − a0) × b1` 四捨五入至小數一位，限制在 0.1 至 100。得分範圍兩端分別比較。整題計分且配分為整數的選擇卷，以各題配分能組成的最低達線分數為原始分數門檻。
+
+只有原始分數下限嚴格高於 `h0` 時，才可說至少高於 `nonzero − trimmed` 份非零分考卷。比例以全部非零卷為分母，向下取至小數一位。這是當年試卷的比較下限，無法預測錄取。
 
 ## 師資資料（faculty）
 

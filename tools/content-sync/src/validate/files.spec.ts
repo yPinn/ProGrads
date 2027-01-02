@@ -100,6 +100,41 @@ describe("question body validation", () => {
 });
 
 describe("admission file validation", () => {
+  it("checks result sources, subject parameters and group identity", () => {
+    const row = {
+      dept: "biomed",
+      code: "sysbio",
+      official_code: "302",
+      regular: 67.6,
+      waitlist: 45,
+    };
+    const parameters = { a0: 46.5, h0: 68, b1: 0.698, nonzero: 34, trimmed: 3 };
+    const validate = (extra: object) =>
+      check(
+        admissionStatsValidator,
+        "2026/ncu/result.yml",
+        JSON.stringify({
+          school: "ncu",
+          year: 2026,
+          source_url: "https://example.edu/r",
+          parameters_url: "https://example.edu/p",
+          subjects: { "3002": parameters },
+          rows: [row],
+          ...extra,
+        }),
+      ).errors;
+    assert.deepEqual(validate({}), []);
+    for (const invalid of [
+      { year: 2025 },
+      { source_url: "" },
+      { rows: [row, row] },
+      { rows: [{ ...row, regular: -1 }] },
+      { subjects: { "3002": { ...parameters, trimmed: 18 } } },
+      { subjects: { "3002": { ...parameters, b1: 0 } } },
+    ]) {
+      assert.ok(validate(invalid).length);
+    }
+  });
   const departments = (depts: unknown[]) =>
     check(
       admissionsValidator,

@@ -83,12 +83,21 @@ export type ScheduleYml = z.infer<typeof ScheduleYml>;
 
 // ---------- Region B: departments.yml ----------
 
+// One slot, one counted grade. An option without a digitised paper has no slug yet.
+export const UstOptions = z
+  .record(z.string().regex(/^[0-9A-Z]+$/), z.string().min(1).nullable())
+  .refine((options) => {
+    const slugs = Object.values(options).filter((s) => s !== null);
+    return new Set(slugs).size === slugs.length;
+  }, "ambiguous paper slug");
+
 export const AdmissionPaper = z
   .object({
     name: z.string().min(1), // paper / subject display name
     subjects: z.array(z.string()).optional(), // shared subject slugs
     section: z.number().int().optional(), // section (links to schedule slots)
     weight: z.number().optional(), // % of total score
+    ust_options: UstOptions.optional(),
     note,
     metadata,
   })

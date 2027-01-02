@@ -205,8 +205,32 @@ export class QuestionsRepository {
     return { prev, next };
   }
 
-  // Whole paper (整卷測驗): one ExamSubject with all its questions in order, each with full
-  // content, choices (incl. isCorrect) and explanation — everything the timed test page needs.
+  findStandingRounds(schoolId: string, year: number, departmentIds: string[]) {
+    return this.prisma.admissionRound.findMany({
+      where: {
+        year,
+        admissionType: "exam",
+        applicantType: "一般生",
+        group: { departmentId: { in: departmentIds }, department: { schoolId } },
+        writtenWeight: 100,
+        methods: { equals: ["written"] },
+        AND: [
+          { OR: [{ reviewWeight: null }, { reviewWeight: 0 }] },
+          { OR: [{ interviewWeight: null }, { interviewWeight: 0 }] },
+        ],
+        papers: { some: { weight: 100 } },
+      },
+      select: {
+        admissionCode: true,
+        metadata: true,
+        group: { select: { name: true, department: { select: { name: true } } } },
+        papers: { select: { metadata: true } },
+      },
+      orderBy: { admissionCode: "asc" },
+    });
+  }
+
+  // Keep full questions in exam order, including the choices and explanation for review.
   findPaperById(examSubjectId: string) {
     return this.prisma.examSubject.findUnique({
       where: { id: examSubjectId },

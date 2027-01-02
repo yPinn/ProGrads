@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { RegistrationYml } from "@prograds/shared";
+import { RegistrationYml, ResultYml } from "@prograds/shared";
 import { parse as parseYaml } from "yaml";
 import { parseAdmissionStatsPath } from "../admission-stats.js";
 import { checkAdmissionPath } from "../admissions.js";
@@ -13,7 +13,7 @@ const schoolDepts = readSchoolDepts();
 
 export const admissionStatsValidator: ContentValidator = {
   label: "validate admission-stats",
-  match: (rel) => rel.endsWith("registration.yml"),
+  match: (rel) => /\/(registration|result)\.yml$/.test(rel),
   checkFile(rel, full): CheckResult {
     let raw: unknown;
     try {
@@ -22,7 +22,8 @@ export const admissionStatsValidator: ContentValidator = {
       return { ok: false, errors: [`${rel}: YAML parse error - ${(e as Error).message}`] };
     }
 
-    const r = RegistrationYml.safeParse(raw);
+    const schema = rel.endsWith("/result.yml") ? ResultYml : RegistrationYml;
+    const r = schema.safeParse(raw);
     if (!r.success) return { ok: false, errors: [`${rel}: ${formatZodIssues(r.error)}`] };
 
     try {
@@ -39,7 +40,7 @@ export const admissionStatsValidator: ContentValidator = {
     for (const row of r.data.rows) {
       if (row.dept && !validDepts.has(row.dept)) {
         errors.push(
-          `${rel}: row "${row.official_code}" (${row.name}) - dept "${row.dept}" not seeded for school "${school}"`,
+          `${rel}: row "${row.official_code}" - dept "${row.dept}" not seeded for school "${school}"`,
         );
       }
     }

@@ -8,6 +8,7 @@ import QuestionsPage from "~/pages/questions/index.vue";
 import IndexPage from "~/pages/index.vue";
 import AdmissionsPage from "~/pages/admissions/index.vue";
 import QuestionPage from "~/pages/questions/[externalId].vue";
+import PaperPage from "~/pages/questions/paper/[id].vue";
 
 // The Nuxt test app is a singleton across mountSuspended calls, so its QueryClient cache
 // is shared. To stay independent, each page is exercised by a single test with its own
@@ -190,6 +191,66 @@ describe("question page", () => {
     expect(wrapper.text()).not.toContain("正解");
     expect(wrapper.find("input:checked").exists()).toBe(false);
   }, 20_000);
+});
+
+describe("paper submission", () => {
+  const standings = [
+    {
+      group: "生醫資電組",
+      admissionCode: "302",
+      paperCode: "3002",
+      parameters: { a0: 46.5, h0: 68, b1: 0.698, nonzero: 34, trimmed: 3 },
+      regular: 67.6,
+      waitlist: 45,
+      sourceUrl: "https://example.edu/r",
+      parametersUrl: "https://example.edu/p",
+    },
+  ];
+  async function attempt(id: string, points: number | null, official = true) {
+    registerEndpoint("/questions/papers/" + id, () => ({
+      data: {
+        examSubject: question.examSubject,
+        exam: { ...question.exam, year: 2026 },
+        durationMinutes: null,
+        standings: official ? standings : undefined,
+        questions: [
+          { ...question, points },
+          { ...question, number: "2", externalId: "q-2", points: 34, ungraded: true },
+        ],
+      },
+    }));
+    const wrapper = await mountSuspended(PaperPage, { route: "/questions/paper/" + id });
+    await vi.waitFor(() => expect(wrapper.find('input[type="radio"]').exists()).toBe(true), 15000);
+    expect(wrapper.text()).not.toContain("官方錄取標準");
+    await wrapper.get('input[type="radio"]').setValue();
+    await wrapper
+      .findAll("button")
+      .find((b) => b.text() === "交卷")!
+      .trigger("click");
+    return wrapper;
+  }
+  it("reveals sources on submission and updates a crossing interval after self-grading", async () => {
+    const wrapper = await attempt("ust-sample", 66);
+    expect(wrapper.text()).toContain("可能達線");
+    expect(wrapper.text()).not.toContain("非零分考卷");
+    expect(wrapper.get('a[href="https://example.edu/r"]').text()).toBe("官方錄取標準");
+    expect(wrapper.text()).toContain("不預測是否錄取");
+    await wrapper.get('input[inputmode="decimal"]').setValue("6");
+    expect(wrapper.text()).toContain("67.8");
+    expect(wrapper.text()).toContain("91.1%");
+    expect(wrapper.text()).toContain("34 份");
+    expect(wrapper.text()).not.toContain("可能達線");
+    wrapper.unmount();
+  });
+  it("omits comparisons for incomplete points or missing data", async () => {
+    const incomplete = await attempt("missing-points", null);
+    expect(incomplete.text()).toContain("答對 1／1 題");
+    expect(incomplete.text()).not.toContain("官方錄取標準");
+    incomplete.unmount();
+    const ordinary = await attempt("ordinary", 66, false);
+    expect(ordinary.text()).not.toContain("官方錄取標準");
+    ordinary.unmount();
+  });
 });
 
 describe("admissions page", () => {

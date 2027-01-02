@@ -1,5 +1,5 @@
 import type { PrismaClient } from "@prograds/db";
-import { AdmissionType, RegistrationYml } from "@prograds/shared";
+import { AdmissionType, RegistrationYml, ResultYml, type RoundResult } from "@prograds/shared";
 import { parse as parseYaml } from "yaml";
 import { checkAdmissionPath } from "./admissions.js";
 import type { Resolver } from "./sync.js";
@@ -7,7 +7,7 @@ import type { Resolver } from "./sync.js";
 export type RegistrationResult =
   { school: string; matched: number; unmatched: number } | { skipped: string };
 
-// admission-stats/<year>/<school>/[<season>/]registration.yml; year/school are cross-checked
+// admission-stats/<year>/<school>/[<season>/]{registration,result}.yml; year/school are cross-checked
 // against the file body. The season segment IS the admission_type verbatim (shared
 // AdmissionType enum), omitted for the default (exam) — mirrors admissions.ts.
 export function parseAdmissionStatsPath(relPath: string): {
@@ -102,4 +102,61 @@ export async function syncRegistration(
   }
 
   return { school: yml.school, matched, unmatched };
+}
+
+// The input is the complete result file set. Replace each owned value as a whole so that
+// removed fields, rows and files disappear even on a normal (non-pruning) sync.
+export async function syncResults(prisma: PrismaClient, files: { path: string; raw: string }[]) {
+  const results = new Map<string, RoundResult>();
+  for (const file of files) {
+    const yml = ResultYml.parse(parseYaml(file.raw));
+    checkAdmissionPath(file.path, yml, parseAdmissionStatsPath);
+    for (const row of yml.rows) {
+      const key = JSON.stringify([yml.school, yml.year, row.dept, row.code]);
+      if (results.has(key)) throw new Error("duplicate result group " + key);
+      results.set(key, {
+        ...row,
+        subjects: yml.subjects,
+        source_url: yml.source_url,
+        parameters_url: yml.parameters_url,
+      });
+    }
+  }
+  await prisma.$transaction(async (tx) => {
+    const rounds = await tx.admissionRound.findMany({
+      where: {
+        admissionType: "exam",
+        metadata: { path: ["sourcePath"], string_starts_with: "admissions/" },
+      },
+      select: {
+        id: true,
+        metadata: true,
+        year: true,
+        admissionCode: true,
+        group: {
+          select: {
+            code: true,
+            department: { select: { slug: true, school: { select: { slug: true } } } },
+          },
+        },
+      },
+    });
+    for (const round of rounds) {
+      const { department, code } = round.group;
+      const key = JSON.stringify([department.school.slug, round.year, department.slug, code]);
+      const result = results.get(key);
+      if (result && result.official_code !== round.admissionCode)
+        throw new Error("result code mismatch " + key);
+      results.delete(key);
+      const old = round.metadata;
+      if (!old || typeof old !== "object" || Array.isArray(old)) continue;
+      const { result: previous, ...metadata } = old;
+      if (!previous && !result) continue;
+      await tx.admissionRound.update({
+        where: { id: round.id },
+        data: { metadata: result ? { ...metadata, result } : metadata },
+      });
+    }
+    if (results.size) throw new Error("unmatched result group " + [...results.keys()].join(", "));
+  });
 }

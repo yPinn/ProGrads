@@ -1,9 +1,10 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { QuestionGradingSchema } from "@prograds/shared";
+import { QuestionGradingSchema, RoundResult, UstOptions } from "@prograds/shared";
 import type {
   Choice,
   Meta,
   PaperSummary,
+  PaperStanding,
   PaperTest,
   QuestionDetail,
   QuestionFacets,
@@ -133,6 +134,50 @@ export class QuestionsService {
     };
   }
 
+  private async standings(
+    schoolId: string,
+    year: number,
+    departmentIds: string[],
+    slug: string,
+  ): Promise<PaperStanding[]> {
+    const rounds = await this.repo.findStandingRounds(schoolId, year, departmentIds);
+    const standings: PaperStanding[] = [];
+    for (const round of rounds) {
+      // Multiple slots can require a combination even when one slot has a weight of 100.
+      if (round.papers.length !== 1) continue;
+      const meta = round.metadata;
+      const paper = round.papers[0]?.metadata;
+      if (
+        !meta ||
+        typeof meta !== "object" ||
+        !("result" in meta) ||
+        !paper ||
+        typeof paper !== "object" ||
+        !("ustOptions" in paper)
+      )
+        continue;
+      const parsed = RoundResult.safeParse(meta.result);
+      const options = UstOptions.safeParse(paper.ustOptions);
+      if (!parsed.success || !options.success) continue;
+      const result = parsed.data;
+      const paperCode = Object.keys(options.data).find((code) => options.data[code] === slug);
+      if (!paperCode || result.official_code !== round.admissionCode) continue;
+      const parameters = result.subjects[paperCode];
+      if (!parameters || (result.regular === undefined && result.waitlist === undefined)) continue;
+      standings.push({
+        group: round.group.name || round.group.department.name,
+        admissionCode: result.official_code,
+        paperCode,
+        parameters,
+        regular: result.regular,
+        waitlist: result.waitlist,
+        sourceUrl: result.source_url,
+        parametersUrl: result.parameters_url,
+      });
+    }
+    return standings;
+  }
+
   // Whole-paper test: all questions of one paper (full content + choices + explanation), ordered.
   // The shared 題組 passage lives in the group lead's metadata.passage; since questions come in
   // order, the first question seen per group is its lead — resolve passages in one in-memory pass.
@@ -141,6 +186,15 @@ export class QuestionsService {
     if (!es) {
       throw new NotFoundException(`paper not found: ${examSubjectId}`);
     }
+    const standings =
+      es.exam.admissionType === "exam" && es.questions.every((q) => q.points !== null)
+        ? await this.standings(
+            es.exam.school.id,
+            es.exam.year,
+            es.departments.map((d) => d.department.id),
+            es.slug,
+          )
+        : [];
     const groupPassage = new Map<string, string | null>();
     for (const q of es.questions) {
       const g = metaString(q.metadata, "group");
@@ -160,6 +214,7 @@ export class QuestionsService {
         admissionType: es.exam.admissionType,
         school: mapSchool(es.exam.school),
       },
+      ...(standings.length ? { standings } : {}),
       sourceUrl: es.sourceUrl || null,
       durationMinutes: metaNumber(es.metadata, "durationMinutes"),
       questions: es.questions.map((q) => {

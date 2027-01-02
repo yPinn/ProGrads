@@ -42,3 +42,46 @@ export const RegistrationYml = z
   })
   .strict();
 export type RegistrationYml = z.infer<typeof RegistrationYml>;
+
+const score = z.number().min(0).max(100);
+const source = z.string().url().startsWith("https://");
+export const UstParameters = z
+  .object({
+    a0: score,
+    h0: score,
+    b1: z.number().finite().positive(),
+    nonzero: z.number().int().positive(),
+    trimmed: z.number().int().nonnegative(),
+  })
+  .strict()
+  .refine((p) => p.a0 < p.h0 && 2 * p.trimmed < p.nonzero, "invalid trimmed sample");
+export type UstParameters = z.infer<typeof UstParameters>;
+
+const resultRow = z
+  .object({
+    dept: z.string().min(1),
+    code: z.string(),
+    official_code: z.string().min(1),
+    regular: score.optional(),
+    waitlist: score.optional(),
+  })
+  .strict();
+const references = z.object({
+  source_url: source,
+  parameters_url: source,
+  subjects: z.record(z.string().regex(/^[0-9A-Z]+$/), UstParameters),
+});
+export const ResultYml = references
+  .extend({
+    school: z.string().min(1),
+    year: z.number().int(),
+    admission_type: z.literal("exam").default("exam"),
+    rows: z.array(resultRow),
+  })
+  .strict()
+  .refine(
+    ({ rows }) => new Set(rows.map((r) => JSON.stringify([r.dept, r.code]))).size === rows.length,
+    "duplicate result group",
+  );
+export const RoundResult = references.merge(resultRow);
+export type RoundResult = z.infer<typeof RoundResult>;

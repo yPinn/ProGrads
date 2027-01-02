@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { dataResponse, paginatedResponse } from "./api.js";
+import { UstParameters } from "./admission-stats-content.js";
 import {
   AdmissionType,
   AnswerType,
@@ -144,7 +145,20 @@ export const PaperTestQuestionSchema = z.object({
 });
 export type PaperTestQuestion = z.infer<typeof PaperTestQuestionSchema>;
 
+export const PaperStandingSchema = z.object({
+  group: z.string(),
+  admissionCode: z.string(),
+  paperCode: z.string(),
+  parameters: UstParameters,
+  regular: z.number().optional(),
+  waitlist: z.number().optional(),
+  sourceUrl: z.string().url(),
+  parametersUrl: z.string().url(),
+});
+export type PaperStanding = z.infer<typeof PaperStandingSchema>;
+
 export const PaperTestSchema = z.object({
+  standings: z.array(PaperStandingSchema).optional(),
   examSubject: z.object({
     id: z.string(),
     slug: z.string(),

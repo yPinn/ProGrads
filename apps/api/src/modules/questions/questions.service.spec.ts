@@ -216,6 +216,70 @@ describe("QuestionsService.getPaperTest", () => {
     const paper = await service.getPaperTest("es1");
     expect(paper.durationMinutes).toBeNull();
   });
+
+  it("matches only explicit options with a single slot, current codes and published scores", async () => {
+    const row = paperRow();
+    const paper = {
+      ...row,
+      slug: "ds-ust",
+      exam: { ...row.exam, year: 2026, admissionType: "exam" },
+      departments: [{ department: dept }],
+      questions: [{ ...row.questions[0], points: 2 }],
+    };
+    const parameters = { a0: 46.5, h0: 68, b1: 0.698, nonzero: 34, trimmed: 3 };
+    const result = {
+      dept: "biomed",
+      code: "sysbio",
+      official_code: "302",
+      regular: 67.6,
+      waitlist: 45,
+      subjects: { "3002": parameters },
+      source_url: "https://example.edu/results",
+      parameters_url: "https://example.edu/parameters",
+    };
+    const slot = { metadata: { ustOptions: { "3002": "ds-ust", "3004": null } } };
+    const round = {
+      group: { name: "生醫資電組", department: { name: "生醫" } },
+      admissionCode: "302",
+      metadata: { result },
+      papers: [slot],
+    };
+    const findPaperById = vi.fn().mockResolvedValue(paper);
+    const findStandingRounds = vi
+      .fn()
+      .mockResolvedValue([
+        round,
+        { ...round, papers: [slot, slot] },
+        { ...round, admissionCode: "303" },
+        { ...round, metadata: null },
+        { ...round, papers: [{ metadata: { ustOptions: { "3004": "ds-ust" } } }] },
+        { ...round, papers: [{ metadata: { ustOptions: { "3002": "different" } } }] },
+        { ...round, metadata: { result: { ...result, regular: undefined, waitlist: undefined } } },
+        { ...round, metadata: { result: { ...result, subjects: {} } } },
+        { ...round, metadata: { result: { ...result, source_url: "" } } },
+      ]);
+    const service = makeService({ findPaperById, findStandingRounds });
+    const response = await service.getPaperTest("es1");
+    expect(findStandingRounds).toHaveBeenCalledWith("s1", 2026, ["d1"]);
+    expect(response.standings).toEqual([
+      {
+        group: "生醫資電組",
+        admissionCode: "302",
+        paperCode: "3002",
+        parameters,
+        regular: 67.6,
+        waitlist: 45,
+        sourceUrl: result.source_url,
+        parametersUrl: result.parameters_url,
+      },
+    ]);
+    findPaperById.mockResolvedValue({
+      ...paper,
+      questions: [{ ...paper.questions[0], points: null }],
+    });
+    expect((await service.getPaperTest("es1")).standings).toBeUndefined();
+    expect(findStandingRounds).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("QuestionsService.getTrends", () => {
