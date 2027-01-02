@@ -60,19 +60,19 @@
 
 2026 電機類已知對照（依 `admissions/2026/{school}/departments.yml` 台聯大區塊彙整；若簡章逐年調整需重新核對）：
 
-| paper slug (`-ust`) | 使用的 host school + dept                                                                                                                                                                                                             |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `circuits-ust`      | nthu-ee(325甲，二擇一之一)                                                                                                                                                                                                            |
-| `control-ust`       | nthu-ee(325甲，二擇一之一)、nycu-ctrl(313乙A、315丙C二擇一之一)                                                                                                                                                                       |
-| `electronics-ust`   | ncu-ee(301電子組)、nthu-ee(327丙)、nthu-elec(329)、nthu-photonics(328二擇一之一)、nycu-elec(304甲二擇一之一)、nycu-ee(308甲/310)、nycu-semi(311)、nycu-ctrl(315丙C)、nycu-comm(317乙/319丙B三擇一之一)、nycu-photonics(320三選二之一) |
-| `em-ust`            | nthu-elec(329)、nthu-photonics(328)、nycu-elec(304甲二擇一之一)、nycu-comm(317乙/319丙B)、nycu-photonics(320)                                                                                                                         |
-| `modphys-ust`       | nthu-elec(329)、nthu-photonics(328二擇一之一)、nycu-elec(304甲二擇一之一)、nycu-comm(317乙/319丙B三擇一之一)、nycu-photonics(320三選二之一)                                                                                           |
-| `edevices-ust`      | nthu-elec(329)、nycu-elec(304甲二擇一之一)                                                                                                                                                                                            |
-| `signals-ust`       | nthu-ee(326乙，二擇一之一)、nycu-elec(306乙B)、nycu-ctrl(314乙B)、nycu-comm 未用（comm 用 commsys）                                                                                                                                   |
-| `commsys-ust`       | nthu-ee(326乙)、nthu-comm(330)、nycu-elec(306乙B)、nycu-ctrl(314乙B)、nycu-comm(316甲/318丙A)                                                                                                                                         |
-| `engmath-b-ust`     | nycu-elec(306乙B)、nycu-ctrl(313乙A/314乙B/315丙C 二擇一之一)、nycu-comm(316甲/318丙A)、nycu-photonics(320二擇一之一)                                                                                                                 |
-| `engmath-c-ust`     | nthu-elec(329)、nthu-photonics(328)、nycu-ctrl(313乙A/315丙C 二擇一之一)、nycu-comm(317乙/319丙B三擇一之一)、nycu-photonics(320二擇一之一)                                                                                            |
-| `ds-ust`            | 代碼 3002；ncu-biomed(302生醫資電組，與工程數學B二擇一之一；303資電組不考本科)                                                                                                                                                        |
+| paper slug (`-ust`) | 使用的 host school + dept                                                                                                                                                                                                                                          |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `circuits-ust`      | nthu-ee(325甲，二擇一之一)                                                                                                                                                                                                                                         |
+| `control-ust`       | nthu-ee(325甲，二擇一之一)、nycu-ctrl(313乙A、315丙C二擇一之一)、ncu-biomed(303，三擇一之一)                                                                                                                                                                       |
+| `electronics-ust`   | ncu-ee(301電子組)、nthu-ee(327丙)、nthu-elec(329)、nthu-photonics(328二擇一之一)、nycu-elec(304甲二擇一之一)、nycu-ee(308甲/310)、nycu-semi(311)、nycu-ctrl(315丙C)、nycu-comm(317乙/319丙B三擇一之一)、nycu-photonics(320三選二之一)、ncu-biomed(303，三擇一之一) |
+| `em-ust`            | nthu-elec(329)、nthu-photonics(328)、nycu-elec(304甲二擇一之一)、nycu-comm(317乙/319丙B)、nycu-photonics(320)                                                                                                                                                      |
+| `modphys-ust`       | nthu-elec(329)、nthu-photonics(328二擇一之一)、nycu-elec(304甲二擇一之一)、nycu-comm(317乙/319丙B三擇一之一)、nycu-photonics(320三選二之一)                                                                                                                        |
+| `edevices-ust`      | nthu-elec(329)、nycu-elec(304甲二擇一之一)                                                                                                                                                                                                                         |
+| `signals-ust`       | nthu-ee(326乙，二擇一之一)、nycu-elec(306乙B)、nycu-ctrl(314乙B)、ncu-biomed(303，三擇一之一)；nycu-comm 未用（comm 用 commsys）                                                                                                                                   |
+| `commsys-ust`       | nthu-ee(326乙)、nthu-comm(330)、nycu-elec(306乙B)、nycu-ctrl(314乙B)、nycu-comm(316甲/318丙A)                                                                                                                                                                      |
+| `engmath-b-ust`     | nycu-elec(306乙B)、nycu-ctrl(313乙A/314乙B/315丙C 二擇一之一)、nycu-comm(316甲/318丙A)、nycu-photonics(320二擇一之一)、ncu-biomed(302，與資料結構二擇一)                                                                                                           |
+| `engmath-c-ust`     | nthu-elec(329)、nthu-photonics(328)、nycu-ctrl(313乙A/315丙C 二擇一之一)、nycu-comm(317乙/319丙B三擇一之一)、nycu-photonics(320二擇一之一)、ncu-biomed(303)                                                                                                        |
+| `ds-ust`            | 代碼 3002；ncu-biomed(302生醫資電組，與工程數學B二擇一之一；303資電組不考本科)                                                                                                                                                                                     |
 
 「工程數學A」代碼 3003（部分年度無試題）；`edevices` 對映簡章「固態電子元件」。化學類／物理類目前無任何 seed 系所對映（`schools.seed.ts` 無 chem/physics track 系所），不收，但原始檔留著備用（`raw/ust/{year}/chem-physics/`）。
 
@@ -102,7 +102,7 @@ question_type: mc
 points: {配分數字, 未標示則省略此行}
 source_url: ""
 license_status: school_official
-group: ""
+group: {題組代號, 不適用則省略此行}
 knowledge_points: [{zh短語}]
 knowledge_point_slugs: [{比對 knowledge-points.seed.ts 後的 canonical slug；該科目尚無分類池則留 []}]
 ---
@@ -125,24 +125,27 @@ A
 
 ## 欄位規則
 
-| 欄位                    | 說明                                                                                                               |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `question_id`           | `{school}-{year}-{paper}-q01`（子題 `q01a` / `q01b`），必須與路徑推導值一致                                        |
-| `question_type`         | `mc` 選擇題 / `essay` 問答申論 / `calc` 計算 / `proof` 推導證明                                                    |
-| `points`                | 題幹標示的配分 (如 `(5pts)`→`5`、`(10 points)`→`10`);未標示或全卷均一則省略此行                                    |
-| `subjects`              | 確定的 slug 才填，不確定留 `[]`                                                                                    |
-| `departments`           | 考此卷的系所 slugs；共用卷列多個，未知時先向用戶確認                                                               |
-| `knowledge_points`      | 中文短語，≤5 個                                                                                                    |
-| `knowledge_point_slugs` | 科目已在 seed 分類池中才填；比對 `knowledge_points` 與池中 slug 的 name/aliases，命中才填（可多筆）；未建池留 `[]` |
-| `license_status`        | `school_official`（預設）；政府統一考試用 `national_exam`                                                          |
-| `group`                 | 題組或分卷輔助 metadata；不確定或不適用時空字串 `""`                                                               |
-| `source_url`            | 用戶補填，輸出時留 `""`                                                                                            |
+| 欄位                    | 說明                                                                                                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `question_id`           | `{school}-{year}-{paper}-q01`（子題 `q01a` / `q01b`），必須與路徑推導值一致                                                                                   |
+| `question_type`         | `mc` 選擇、複選、是非 / `calc` 求數值、公式或逐步執行結果 / `proof` 論證 / `essay` 解釋、比較、設計演算法、寫程式、作文。一題多種要求時，以配分最多的部分決定 |
+| `points`                | 卷面標明該題或其區段每題配分就填 (如 `(5pts)`→`5`)；區段只印總分、題型單一且能整除時填平均值（30%、15 題→`2`）；全卷每題同分也逐題填；未標示則省略此行        |
+| `subjects`              | 依該題真正考的知識，通常一科，確實跨科才兩科；不確定留 `[]`                                                                                                   |
+| `departments`           | 考此卷的系所 slugs；共用卷列多個，未知時先向用戶確認                                                                                                          |
+| `knowledge_points`      | 繁體中文短語 2 到 3 個，最多 5 個，通行英文縮寫可保留。先查既有題目的寫法，同一概念用同一名稱                                                                 |
+| `knowledge_point_slugs` | 科目已在 seed 分類池中才填；比對 `knowledge_points` 與池中 slug 的 name/aliases，命中才填（可多筆）；未建池留 `[]`                                            |
+| `license_status`        | `school_official`（預設）；政府統一考試用 `national_exam`                                                                                                     |
+| `group`                 | 題組代號，如 `figure-01`、`table-01`、`code-01`、`case-01`、`reading-01`、`cloze-01`；不適用時省略此行                                                        |
+| `source_url`            | 用戶補填，輸出時留 `""`                                                                                                                                       |
 
 ## 區塊規則
 
 二級標題只用 [題目檔格式](../../docs/03-content-pipeline.md) 所列名稱。共用條件只在首題寫入 `## 題組篇章`，同組每題填相同的 `group`。
 
 - `mc`：輸出 `## 選項` + `## 答案`；多選答案：`A,C`（逗號無空格）
+- 選項用其他代號編排時，外層依序改成 A、B、C，原代號保留，如 `- (A) a. ...`。原卷沒有選項時不自行補
+- 是非題列兩個選項，用字照卷面（True／False、T／F、是／否、O／X）
+- 後面的題目用到前題題幹的定義時，把該定義也列進篇章，以「（補充）」開頭並註明印在第幾題
 - 非 `mc`：省略 `## 選項` 和 `## 答案`
 - **禁止輸出**：`## 標準解答` / `## 知識點延伸` / `model_used` / `confidence` / `review_status`
 
@@ -151,7 +154,10 @@ A
 - LaTeX 行內：`$...$`；獨立：`$$...$$`
 - 程式碼：fenced block + 語言標籤（如 ` ```c `）
 - 掃描模糊 / 手寫辨識不確定：用 `[?]` 標記
-- 子題相依（共享題幹）→ 整合成一題 `q{NN}`；各自獨立 → 拆成 `q{NN}a` / `q{NN}b`
+- 子題相依（共享題幹）→ 整合成一題 `q{NN}`，各子題配分留在題幹；各自獨立 → 拆成 `q{NN}a` / `q{NN}b`
+- 各區段各自從 1 編號時，檔名依卷面順序連續編號，題幹保留原區段與題號
+- **題幹照原卷**：不翻譯、不修正、不補充。錯字照抄，疑點留給解題階段在 `## 知識點延伸` 說明
+- **圖改寫成文字**，以「（圖示文字化）」開頭與原文分開，要能完整還原：樹列父子關係，圖論列頂點、邊與權重，電路與波形列節點、方向與轉折點。無法還原的圖列為例外回報，不引用圖片檔
 - **排版可自由重排**：不需複製原題換行位置，以 markdown 可讀性為準（段落自然換行、列表對齊即可）
 
 ## 每卷完成後輸出
