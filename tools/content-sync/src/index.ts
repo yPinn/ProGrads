@@ -141,16 +141,6 @@ async function main(): Promise<void> {
       }
     }
 
-    if (errors.length) {
-      console.error("  skip: results not synced due to earlier errors; cutoffs may be stale");
-    } else {
-      try {
-        await syncResults(prisma, results, deptsByExamSubject);
-      } catch (err) {
-        errors.push(`results: ${err instanceof Error ? err.message : String(err)}`);
-      }
-    }
-
     for (const rel of facultyFiles) {
       try {
         const raw = readFileSync(path.join(root, rel), "utf8");
@@ -171,6 +161,18 @@ async function main(): Promise<void> {
           facultyFiles: new Set(facultyFiles),
         })
       : null;
+
+    // After pruning, because results store each paper's maximum and must not count removed questions.
+    if (errors.length) {
+      console.error("  skip: results not synced due to earlier errors; cutoffs may be stale");
+    } else {
+      try {
+        await syncResults(prisma, results, deptsByExamSubject);
+      } catch (err) {
+        errors.push(`results: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+
     const lines = [
       `sync: ${errors.length > 0 ? `${errors.length} error(s), the rest was written` : "done"}`,
       `  questions: ${synced} synced, ${skipped} skipped`,
